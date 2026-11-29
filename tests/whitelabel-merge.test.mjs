@@ -21,4 +21,7 @@ for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
   assert.match(html, /id="ebAgencyConsent"/, `${file}: Agency consent missing`);
 }
 
+const pricingClient = readFileSync('whitelabel-pricing.js', 'utf8');
+assert.match(pricingClient, /Authorization:\s*['`]Bearer /, 'White-label offer request must pass the publishable key in Authorization');
+
 console.log('White-label merge: five Stripe currencies and guarded Wise payment paths generated in DE/EN.');

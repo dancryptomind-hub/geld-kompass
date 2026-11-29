@@ -1,6 +1,7 @@
 import {MARKETS,currencyForCountry} from '/whitelabel-policy.mjs';
 const EN=document.documentElement.lang==='en', select=document.getElementById('wlCurrency'), box=document.getElementById('wlOffer'), note=document.getElementById('wlCountryNote');
 const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel-offer';
+const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
 let currentOffer=null,manual=false,expiry;
 function money(amount,cur){return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,maximumFractionDigits:0}).format(amount/100);}
 function render(){
@@ -14,7 +15,7 @@ async function refresh(){
  clearTimeout(expiry);currentOffer=null;render();
  try{
   const started=performance.now();
-  const r=await fetch(endpoint,{cache:'no-store',headers:{apikey:'sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc'}});
+  const r=await fetch(endpoint,{cache:'no-store',headers:{apikey:publishableKey,Authorization:'Bearer '+publishableKey}});
   if(!r.ok)throw new Error('unavailable');const data=await r.json();
   const ttl=Date.parse(data.validUntil)-Date.parse(data.generatedAt)-(performance.now()-started);
   if(data.version!==1||ttl<=0||ttl>60000||JSON.stringify(data.prices)!==JSON.stringify(MARKETS))throw new Error('invalid_catalog');
