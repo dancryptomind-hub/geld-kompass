@@ -229,3 +229,14 @@ export async function verifyWiseSignature(
     return false;
   }
 }
+
+// Schlüssel je Gutschrift. resource.id ist die Konto-ID und bei jeder Einzahlung gleich.
+// Ohne transfer_reference (balances#credit) zählt die Kombination aus Zeitpunkt, Betrag und neuem Kontostand.
+export function wiseCreditKey(data: Record<string, unknown>): string | null {
+  const res = (data.resource && typeof data.resource === "object" ? data.resource : {}) as Record<string, unknown>;
+  const account = String(res.id ?? "");
+  if (!account) return null;
+  if (data.transfer_reference) return `ref:${account}:${data.transfer_reference}`;
+  if (!data.occurred_at) return null;
+  return `credit:${account}:${data.occurred_at}:${data.currency ?? ""}:${data.amount ?? ""}:${data.post_transaction_balance_amount ?? ""}`;
+}

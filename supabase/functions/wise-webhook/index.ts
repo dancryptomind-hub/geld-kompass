@@ -2,10 +2,12 @@
 // Prüft RSA-SHA256-Signatur (X-Signature-SHA256) gegen WISE_WEBHOOK_PUBLIC_KEY und markiert passende
 // billing.wise_payments-Einträge idempotent als bezahlt. Nur echte Gutschriften schalten frei.
 import { sql,refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
-import { extractWiseReference, verifyWiseSignature } from "../_shared/wise.ts";
+import { extractWiseReference, verifyWiseSignature, wiseCreditKey } from "../_shared/wise.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method_not_allowed", { status: 405 });
+  // Wises Test-Ping beim Anlegen ist unsigniert: nur bestätigen, nichts verarbeiten.
+  if (req.headers.get("x-test-notification") === "true") return new Response("test_ok", { status: 200 });
   const pubKey = Deno.env.get("WISE_WEBHOOK_PUBLIC_KEY") || "";
   if (!pubKey) return new Response("wise_webhook_not_configured", { status: 503 });
 
@@ -32,21 +34,19 @@ Deno.serve(async (req) => {
   const currency = String(data.currency || "EUR").toUpperCase();
   const amountNum = Number(data.amount || 0);
   const amountCents = Math.round(amountNum * 100);
-  const transferId = String(
-    (data.resource && typeof data.resource === "object" ? (data.resource as Record<string, unknown>).id : "") ||
-    data.transfer_id ||
-    "",
-  );
+  const transferId = wiseCreditKey(data) || "";
   const ref = extractWiseReference(
     String(data.reference || data.payment_reference || data.description || raw),
   );
   if (!ref || currency !== "EUR" || amountCents <= 0) {
+    // Gutschrift ohne Zuordnung: sichtbar protokollieren, damit sie manuell freigeschaltet werden kann.
+    console.warn("Wise-Gutschrift ohne Referenz", currency, amountCents, transferId);
     return new Response("no_matching_reference", { status: 200 });
   }
 
   const payments=await sql()`select id,whitelabel_checkout_id,lang from billing.wise_payments where reference=${ref} and currency='EUR' and status in('pending','paid') limit 1`;
   const payment=payments[0];
-  if(!payment)return new Response("no_matching_reference",{status:200});
+  if(!payment){console.warn("Wise-Gutschrift ohne offene Zahlung",ref,amountCents,transferId);return new Response("no_matching_reference",{status:200});}
   if(payment.whitelabel_checkout_id){
     if(!transferId)return new Response("missing_transfer_id",{status:400});
     const fulfilled=await sql()`select billing.fulfill_whitelabel_wise(${payment.id}::uuid,${transferId},${amountCents},${payment.lang||'de'}) as license_id`;
