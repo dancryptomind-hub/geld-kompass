@@ -112,6 +112,9 @@ def page(lang):
 </main>
 <footer><div class="wrap">{t['foot']}</div></footer>
 <script src="/embed.js"></script>
+<script src="/billing-config.js"></script>
+<script src="/assets/supabase-2.118.0.js"></script>
+<script src="/konto/config.js"></script>
 <script type="module" src="/whitelabel-pricing.js"></script>
 <script src="/embed-payment.js" defer></script>
 <script>{js}</script>

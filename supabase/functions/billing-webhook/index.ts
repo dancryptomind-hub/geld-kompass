@@ -2,7 +2,7 @@
 // Signatur wird geprüft, jedes Ereignis nur einmal verarbeitet (billing.webhook_events).
 import type Stripe from "npm:stripe@23.1.0";
 import { purchaseProduct } from "../_shared/fulfillment-policy.ts";
-import { stripe, cryptoProvider, sql, syncSubscription, refreshEntitlement } from "../_shared/billing.ts";
+import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
   if (!pi) return;
@@ -11,11 +11,11 @@ async function setPurchase(pi: string | null | undefined, status: string) {
   for (const r of affected) if (r.user_id) await refreshEntitlement(r.user_id as string);
 }
 async function fulfill(s: Stripe.Checkout.Session) {
-  const intent = s.metadata?.gk_intent || s.metadata?.gk_plus_intent || "";
+  const intent = s.metadata?.gk_intent || s.metadata?.gk_plus_intent || s.metadata?.gk_wl_intent || "";
   if (s.mode === "subscription") {
     const sub = typeof s.subscription === "string" ? s.subscription : s.subscription?.id;
     if (sub) {
-      await syncSubscription(sub);
+      if(!await syncWhiteLabelSubscription(sub))await syncSubscription(sub);
       if (intent && /^[0-9a-f-]{36}$/.test(intent)) {
         await sql()`update billing.plus_checkouts set state = 'complete', checkout_session_id = ${s.id} where id = ${intent}::uuid and item in ('plus_monthly','plus_yearly')`;
       }
@@ -40,6 +40,23 @@ async function fulfill(s: Stripe.Checkout.Session) {
   const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id || null;
   const email = s.customer_details?.email || null;
   await sql()`select billing.fulfill_purchase(${s.id}, ${pi}, ${email}, ${product}, ${s.amount_total}, ${s.currency})`;
+}
+async function suspendWhiteLabel(subId:string|null,reason:string){
+ if(!subId)return false;
+ const rows=await sql()`update billing.whitelabel_licenses set status='suspended',grace_until=null,updated_at=now() where provider='stripe' and provider_reference=${subId} and status<>'cancelled' returning user_id,id,lang`;
+ for(const r of rows){
+  await sql()`insert into billing.whitelabel_email_outbox(event_key,user_id,license_id,template,lang) values(${'stripe:'+subId+':'+reason},${r.user_id},${r.id},'license_cancelled',${r.lang==='en'?'en':'de'}) on conflict(event_key) do nothing`;
+  await refreshWhiteLabelEntitlement(r.user_id as string);
+ }
+ return rows.length>0;
+}
+async function subscriptionFromCharge(ch:Stripe.Charge){
+ const pi=typeof ch.payment_intent==='string'?ch.payment_intent:ch.payment_intent?.id;
+ if(!pi)return null;
+ const payments=await stripe().invoicePayments.list({payment:{type:'payment_intent',payment_intent:pi},limit:1,expand:['data.invoice']}).catch(()=>null);
+ const invoice=payments?.data[0]?.invoice;
+ if(!invoice||typeof invoice==='string'||invoice.deleted)return null;
+ return subFromInvoice(invoice);
 }
 function subFromInvoice(inv: Stripe.Invoice): string | null {
   const d = inv.parent?.subscription_details?.subscription;
@@ -67,18 +84,20 @@ Deno.serve(async (req) => {
         await fulfill(o as Stripe.Checkout.Session); break;
       case "checkout.session.expired": {
         const sess = o as Stripe.Checkout.Session;
-        const intent = sess.metadata?.gk_intent || sess.metadata?.gk_plus_intent || "";
+        const intent = sess.metadata?.gk_intent || sess.metadata?.gk_plus_intent || sess.metadata?.gk_wl_intent || "";
         if (intent && /^[0-9a-f-]{36}$/.test(intent)) {
           await db`update billing.plus_checkouts set state = 'expired' where id = ${intent}::uuid and (checkout_session_id is null or checkout_session_id = ${sess.id}) and state in ('reserved','pending')`;
+          await db`update billing.whitelabel_checkouts set state='expired',updated_at=now() where id=${intent}::uuid and provider='stripe' and state in('reserved','pending')`;
         }
         break;
       }
       case "checkout.session.async_payment_failed": {
         const sess = o as Stripe.Checkout.Session;
-        const intent = sess.metadata?.gk_intent || sess.metadata?.gk_plus_intent || "";
+        const intent = sess.metadata?.gk_intent || sess.metadata?.gk_plus_intent || sess.metadata?.gk_wl_intent || "";
         await db`update billing.purchases set status = 'failed' where checkout_session_id = ${sess.id} and status = 'open'`;
         if (intent && /^[0-9a-f-]{36}$/.test(intent)) {
           await db`update billing.plus_checkouts set state = 'failed' where id = ${intent}::uuid and state in ('reserved','pending')`;
+          await db`update billing.whitelabel_checkouts set state='failed',updated_at=now() where id=${intent}::uuid and provider='stripe' and state in('reserved','pending')`;
         }
         break;
       }
@@ -87,17 +106,27 @@ Deno.serve(async (req) => {
       case "customer.subscription.deleted":
       case "customer.subscription.paused":
       case "customer.subscription.resumed":
-        await syncSubscription((o as Stripe.Subscription).id); break;
+        if(!await syncWhiteLabelSubscription((o as Stripe.Subscription).id))await syncSubscription((o as Stripe.Subscription).id); break;
       case "invoice.paid":
       case "invoice.payment_failed": {
-        const sub = subFromInvoice(o as Stripe.Invoice); if (sub) await syncSubscription(sub); break; }
+        const sub = subFromInvoice(o as Stripe.Invoice); if(sub&&!await syncWhiteLabelSubscription(sub))await syncSubscription(sub); break; }
       case "charge.refunded": {
-        const ch = o as Stripe.Charge; if (ch.refunded) await setPurchase(typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id, "refunded"); break; }
+        const ch = o as Stripe.Charge;if(ch.refunded&&!await suspendWhiteLabel(await subscriptionFromCharge(ch),'refunded:'+ch.id))await setPurchase(typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id, "refunded");break; }
       case "charge.dispute.created": {
-        const dp = o as Stripe.Dispute; await setPurchase(typeof dp.payment_intent === "string" ? dp.payment_intent : dp.payment_intent?.id, "disputed");
+        const dp=o as Stripe.Dispute,pi=typeof dp.payment_intent==='string'?dp.payment_intent:dp.payment_intent?.id;let sub:string|null=null;
+        if(pi){const payment=await stripe().paymentIntents.retrieve(pi,{expand:['latest_charge']}).catch(()=>null),ch=payment?.latest_charge;if(ch&&typeof ch!=='string')sub=await subscriptionFromCharge(ch);}
+        if(!await suspendWhiteLabel(sub,'disputed:'+dp.id))await setPurchase(pi,"disputed");
         console.warn("Streitfall eröffnet", dp.id); break; }
+      case "charge.dispute.closed": {
+        const dp=o as Stripe.Dispute,pi=typeof dp.payment_intent==='string'?dp.payment_intent:dp.payment_intent?.id;let sub:string|null=null;
+        if(pi){const payment=await stripe().paymentIntents.retrieve(pi,{expand:['latest_charge']}).catch(()=>null),ch=payment?.latest_charge;if(ch&&typeof ch!=='string')sub=await subscriptionFromCharge(ch);}
+        if(dp.status==='won'&&sub){if(!await syncWhiteLabelSubscription(sub))await syncSubscription(sub);}
+        else if(sub)await suspendWhiteLabel(sub,'dispute_'+dp.status+':'+dp.id);
+        break; }
       case "radar.early_fraud_warning.created": {
-        const w = o as Stripe.Radar.EarlyFraudWarning; await setPurchase(typeof w.payment_intent === "string" ? w.payment_intent : w.payment_intent?.id, "flagged");
+        const w=o as Stripe.Radar.EarlyFraudWarning,pi=typeof w.payment_intent==='string'?w.payment_intent:w.payment_intent?.id;let sub:string|null=null;
+        if(pi){const payment=await stripe().paymentIntents.retrieve(pi,{expand:['latest_charge']}).catch(()=>null),ch=payment?.latest_charge;if(ch&&typeof ch!=='string')sub=await subscriptionFromCharge(ch);}
+        if(!await suspendWhiteLabel(sub,'flagged:'+w.id))await setPurchase(pi,"flagged");
         console.warn("Frühe Betrugswarnung", w.id); break; }
     }
     await db`update billing.webhook_events set processed_at = now() where id = ${event.id}`;

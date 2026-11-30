@@ -1,5 +1,6 @@
 import {strict as a} from 'node:assert';
-import {offerAt,currencyForCountry,quote,catalog,isPrivatePlusSubscription} from '../whitelabel-policy.mjs';
+import * as policy from '../whitelabel-policy.mjs';
+const {offerAt,currencyForCountry,quote,catalog,isPrivatePlusSubscription}=policy;
 const at=s=>Date.parse(s);
 for(const [time,expected] of [
  ['2026-11-26T22:59:59.999Z',null],['2026-11-26T23:00:00.000Z','black_friday_2026'],
@@ -18,6 +19,19 @@ a.equal(isPrivatePlusSubscription(wrap('gk_plus','gk_plus_monthly_eur')),true);
 a.equal(isPrivatePlusSubscription(wrap('gk_plus','gk_plus_yearly_eur')),true);
 a.equal(isPrivatePlusSubscription(wrap('gk_whitelabel_professional','gk_plus_monthly_eur')),false);
 a.equal(isPrivatePlusSubscription(wrap('gk_whitelabel_business','gk_whitelabel_business_monthly_eur')),false);
+
+a.equal(typeof policy.checkoutQuote,'function','server checkout quote must exist');
+const checkoutExpected={
+ professional:{limit:3,product:'gk_whitelabel_professional',EUR:7900,GBP:7900,CHF:7900,USD:8900,CAD:11900},
+ business:{limit:10,product:'gk_whitelabel_business',EUR:19900,GBP:19900,CHF:19900,USD:21900,CAD:29900}
+};
+for(const [plan,rule] of Object.entries(checkoutExpected))for(const currency of ['EUR','GBP','CHF','USD','CAD']){
+ const q=policy.checkoutQuote(plan,currency,Date.parse('2026-12-10T12:00:00Z'));
+ a.deepEqual(q,{plan,currency,amount:rule[currency],regularAmount:rule[currency],discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:rule.limit,product:rule.product,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`});
+}
+a.throws(()=>policy.checkoutQuote('agency','EUR',Date.now()),/invalid_selection/);
+const seasonal=policy.checkoutQuote('professional','EUR',Date.parse('2026-11-30T12:00:00Z'));
+a.equal(seasonal.amount,3900);a.equal(seasonal.regularAmount,7900);a.equal(seasonal.discountPayments,12);a.equal(seasonal.domainLimit,3);
 a.equal(isPrivatePlusSubscription({metadata:{gk_user:'spoofed'},items:{data:[]}}),false);
 const near=catalog(at('2026-12-07T22:59:50Z'));a.equal(near.validUntil,'2026-12-07T23:00:00.000Z');a.equal(near.checkoutEnabled,false);
 console.log('Policy: 8 time boundaries, 10 countries, 30 price/promotion cases, 5 product isolation cases passed. No Stripe billing simulation.');

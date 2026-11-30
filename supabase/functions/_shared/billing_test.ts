@@ -59,3 +59,34 @@ Deno.test('Managed Payments verwendet ausschließlich die Standardtexte von Link
  eq(checkoutText(true, 'Eigener Text'), {}, 'Keine nicht unterstützten Zusatztexte');
  eq(checkoutText(false, 'Kündbar'), {custom_text:{submit:{message:'Kündbar'}}}, 'Standard-Checkout behält seinen Text');
 });
+
+Deno.test('White-Label-Checkout akzeptiert ausschließlich den bestätigten aktiven Monats-Preis', async () => {
+ const module=await import('./billing.ts') as Record<string,unknown>;
+ const candidate=module.ensureWhiteLabelPrice;
+ eq(typeof candidate,'function','White-Label-Preisprüfung vorhanden');
+ const ensureWhiteLabelPrice=candidate as (quote:Record<string,unknown>,stripe:unknown)=>Promise<string>;
+ const quote={lookup:'gk_whitelabel_professional_monthly_eur',product:'gk_whitelabel_professional',currency:'EUR',regularAmount:7900};
+ const base={id:'price_wl',active:true,product:'gk_whitelabel_professional',currency:'eur',unit_amount:7900,tax_behavior:'inclusive',recurring:{interval:'month',interval_count:1}};
+ const fake=(price:unknown)=>({prices:{list:async()=>({data:price?[price]:[]})}});
+ eq(await ensureWhiteLabelPrice(quote,fake(base)),'price_wl','richtiger Preis');
+ for(const price of [null,{...base,active:false},{...base,product:'gk_plus'},{...base,currency:'usd'},{...base,unit_amount:3900},{...base,tax_behavior:'exclusive'},{...base,recurring:null},{...base,recurring:{interval:'year',interval_count:1}},{...base,recurring:{interval:'month',interval_count:2}}]){
+  let code='';try{await ensureWhiteLabelPrice(quote,fake(price));}catch(e){code=(e as HttpError).code;}
+  eq(code,'price_configuration_mismatch','falsche White-Label-Preisdefinition gesperrt');
+ }
+});
+
+Deno.test('White-Label-Aktion wird serverseitig auf 12 EUR-Monatszahlungen begrenzt', async () => {
+ const module=await import('./billing.ts') as Record<string,unknown>;
+ const candidate=module.ensureWhiteLabelOfferCoupon;eq(typeof candidate,'function','Aktionsprüfung vorhanden');
+ const ensure=candidate as (quote:Record<string,unknown>,stripe:unknown)=>Promise<string|null>;
+ const regular={plan:'professional',currency:'EUR',regularAmount:7900,amount:7900,discountPayments:0,product:'gk_whitelabel_professional',offer:null};
+ eq(await ensure(regular,{}),null,'ohne Aktion kein Gutschein');
+ let created:Record<string,unknown>|null=null;
+ const fake={coupons:{retrieve:async()=>{throw new Error('missing')},create:async(p:Record<string,unknown>)=>{created=p;return{id:'gk_wl_professional_12x39_2026'}}}};
+ const offer={...regular,amount:3900,discountPayments:12,offer:{id:'black_friday_2026'}};
+ eq(await ensure(offer,fake),'gk_wl_professional_12x39_2026','Gutschein-ID');
+ eq(created,{id:'gk_wl_professional_12x39_2026',name:'White-Label Professional · 12 × 39 EUR',amount_off:4000,currency:'eur',duration:'repeating',duration_in_months:12,applies_to:{products:['gk_whitelabel_professional']}},'exakt 12 Monate und 40 EUR Nachlass');
+ for(const bad of [{...offer,plan:'business'},{...offer,currency:'USD'},{...offer,amount:3800},{...offer,discountPayments:11},{...offer,regularAmount:7800}]){
+  let code='';try{await ensure(bad,fake);}catch(e){code=(e as HttpError).code;}eq(code,'offer_configuration_mismatch','falsche Aktion gesperrt');
+ }
+});

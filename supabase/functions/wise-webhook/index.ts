@@ -1,7 +1,7 @@
 // Wise Business Webhook-Empfänger (balances#credit / transfers#state-change).
 // Prüft RSA-SHA256-Signatur (X-Signature-SHA256) gegen WISE_WEBHOOK_PUBLIC_KEY und markiert passende
-// billing.wise_payments-Einträge idempotent als bezahlt. Stripe (billing-webhook) bleibt unverändert.
-import { sql } from "../_shared/billing.ts";
+// billing.wise_payments-Einträge idempotent als bezahlt. Nur echte Gutschriften schalten frei.
+import { sql,refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { extractWiseReference, verifyWiseSignature } from "../_shared/wise.ts";
 
 Deno.serve(async (req) => {
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   }
 
   const eventType = String(evt.event_type || "");
-  if (eventType !== "balances#credit" && eventType !== "transfers#state-change") {
+  if (eventType !== "balances#credit") {
     return new Response("ignored", { status: 200 });
   }
 
@@ -35,7 +35,6 @@ Deno.serve(async (req) => {
   const transferId = String(
     (data.resource && typeof data.resource === "object" ? (data.resource as Record<string, unknown>).id : "") ||
     data.transfer_id ||
-    evt.subscription_id ||
     "",
   );
   const ref = extractWiseReference(
@@ -45,16 +44,15 @@ Deno.serve(async (req) => {
     return new Response("no_matching_reference", { status: 200 });
   }
 
-  await sql()`
-    update billing.wise_payments
-    set status = 'paid',
-        wise_transfer_id = coalesce(wise_transfer_id, ${transferId || null}),
-        paid_at = coalesce(paid_at, now())
-    where reference = ${ref}
-      and currency = 'EUR'
-      and amount_cents <= ${amountCents}
-      and status = 'pending'
-  `;
+  const payments=await sql()`select id,whitelabel_checkout_id,lang from billing.wise_payments where reference=${ref} and currency='EUR' and status in('pending','paid') limit 1`;
+  const payment=payments[0];
+  if(!payment)return new Response("no_matching_reference",{status:200});
+  if(payment.whitelabel_checkout_id){
+    if(!transferId)return new Response("missing_transfer_id",{status:400});
+    const fulfilled=await sql()`select billing.fulfill_whitelabel_wise(${payment.id}::uuid,${transferId},${amountCents},${payment.lang||'de'}) as license_id`;
+    const owners=await sql()`select user_id from billing.whitelabel_licenses where id=${fulfilled[0].license_id}::uuid`;
+    if(owners[0]?.user_id)await refreshWhiteLabelEntitlement(owners[0].user_id as string);
+  }else await sql()`update billing.wise_payments set status='paid',wise_transfer_id=coalesce(wise_transfer_id,${transferId||null}),paid_at=coalesce(paid_at,now()) where id=${payment.id}::uuid and amount_cents<=${amountCents} and status='pending'`;
 
   return new Response("ok", { status: 200 });
 });

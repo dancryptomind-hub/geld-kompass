@@ -1,6 +1,7 @@
 // Geld-Kompass Pro · gemeinsame Stripe-Helfer für alle Billing-Funktionen.
 // Schlüssel kommen ausschließlich aus Supabase-Secrets (STRIPE_SECRET_KEY als eingeschränkter rk_…-Schlüssel, STRIPE_WEBHOOK_SECRET).
 import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
+import { whiteLabelSubscription } from "./fulfillment-policy.ts";
 import Stripe from "npm:stripe@23.1.0";
 import postgres from "npm:postgres@3.4.5";
 import { createClient, type User } from "npm:@supabase/supabase-js@2.49.4";
@@ -133,6 +134,40 @@ export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe
   return p.id;
 }
 
+export async function ensureWhiteLabelPrice(
+  quote: {lookup: unknown;product: unknown;currency: unknown;regularAmount: unknown},
+  s: Stripe = stripe(),
+): Promise<string> {
+  const lookup=String(quote.lookup||''),currency=String(quote.currency||'').toLowerCase(),product=String(quote.product||'');
+  const amount=Number(quote.regularAmount);
+  const found=await s.prices.list({lookup_keys:[lookup],active:true,limit:1});
+  const p=found.data[0],actualProduct=typeof p?.product==='string'?p.product:p?.product?.id;
+  if(!p||p.active===false||actualProduct!==product||p.currency!==currency||p.unit_amount!==amount||p.tax_behavior!=="inclusive"||p.recurring?.interval!=="month"||p.recurring.interval_count!==1){
+    throw new HttpError(503,"price_configuration_mismatch");
+  }
+  return p.id;
+}
+
+export async function ensureWhiteLabelOfferCoupon(
+  quote: {plan?: unknown;currency?: unknown;regularAmount?: unknown;amount?: unknown;discountPayments?: unknown;product?: unknown;offer?: unknown},
+  s: Stripe = stripe(),
+): Promise<string|null> {
+  if(!quote.offer)return null;
+  if(quote.plan!=="professional"||quote.currency!=="EUR"||quote.regularAmount!==7900||quote.amount!==3900||quote.discountPayments!==12||quote.product!=="gk_whitelabel_professional"){
+    throw new HttpError(503,"offer_configuration_mismatch");
+  }
+  const id="gk_wl_professional_12x39_2026";
+  try{
+    const c=await s.coupons.retrieve(id);
+    if(c.valid&&c.amount_off===4000&&c.currency==="eur"&&c.duration==="repeating"&&c.duration_in_months===12)return id;
+    throw new HttpError(503,"offer_configuration_mismatch");
+  }catch(e){
+    if(e instanceof HttpError)throw e;
+    const c=await s.coupons.create({id,name:"White-Label Professional · 12 × 39 EUR",amount_off:4000,currency:"eur",duration:"repeating",duration_in_months:12,applies_to:{products:["gk_whitelabel_professional"]}},{idempotencyKey:"coupon_"+id});
+    return c.id;
+  }
+}
+
 export async function ensureProduct(id: string) {
   const s = stripe(), P = PRODUCTS[id];
   try {
@@ -204,6 +239,26 @@ export async function syncSubscription(subId: string) {
     on conflict (stripe_subscription_id) do update set user_id = excluded.user_id, status = excluded.status, price_lookup_key = excluded.price_lookup_key,
       interval = excluded.interval, current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end, updated_at = now()`;
   if (userId) await refreshEntitlement(userId);
+}
+export async function syncWhiteLabelSubscription(subId: string) {
+  const sub=await stripe().subscriptions.retrieve(subId);
+  const wl=whiteLabelSubscription(sub);
+  if(!wl)return false;
+  const period=wl.currentPeriodEnd?new Date(wl.currentPeriodEnd*1000):null;
+  await sql()`select billing.sync_whitelabel_stripe(${wl.userId}::uuid,${sub.id},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${sub.metadata?.gk_lang==='en'?'en':'de'})`;
+  const intent=sub.metadata?.gk_wl_intent||'';
+  if(/^[0-9a-f-]{36}$/i.test(intent))await sql()`update billing.whitelabel_checkouts set state='complete',updated_at=now() where id=${intent}::uuid and provider='stripe'`;
+  await refreshWhiteLabelEntitlement(wl.userId);
+  return true;
+}
+export async function refreshWhiteLabelEntitlement(userId:string){
+  const rows=await sql()`select id,plan,status,domain_limit,current_period_end,grace_until,cancel_at_period_end from billing.whitelabel_licenses where user_id=${userId} order by case status when 'active' then 0 when 'past_due' then 1 else 2 end,current_period_end desc nulls last limit 1`;
+  const r=rows[0];
+  const now=Date.now(),period=r?.current_period_end?new Date(r.current_period_end as Date).getTime():0,grace=r?.grace_until?new Date(r.grace_until as Date).getTime():0;
+  const active=!!r&&(r.status==='active'&&period>now||r.status==='past_due'&&grace>now);
+  const gk_whitelabel=r?{active,status:r.status,plan:r.plan,domain_limit:r.domain_limit,until:period,grace_until:grace,cancel_at_period_end:!!r.cancel_at_period_end}:{active:false,status:'none',until:0};
+  const {data}=await admin().auth.admin.getUserById(userId);
+  await admin().auth.admin.updateUserById(userId,{app_metadata:{...(data?.user?.app_metadata||{}),gk_whitelabel}});
 }
 export async function refreshEntitlement(userId: string) {
   const rows = await sql()`select status, interval, current_period_end, cancel_at_period_end from billing.subscriptions where user_id = ${userId} order by current_period_end desc nulls last`;
