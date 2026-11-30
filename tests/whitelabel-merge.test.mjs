@@ -31,7 +31,8 @@ assert.match(pricingClient, /returnTo:'whitelabel'/, 'Stripe customer portal mus
 assert.match(pricingClient, /add_domain/, 'Domain registration client missing');
 const billingConfig = readFileSync('billing-config.js', 'utf8');
 assert.match(billingConfig, /whitelabelCheckoutEnabled:\s*false/, 'Stripe checkout must stay disabled before approval');
-assert.match(billingConfig, /whitelabelWiseEnabled:\s*false/, 'Wise checkout must stay disabled before approval');
+assert.match(billingConfig, /whitelabelWiseEnabled:\s*true/, 'Wise checkout was approved on 30.11.2026');
+assert.ok(pricingClient.includes(`closest('[data-wise="offer"],[data-wise="professional"],[data-wise="business"]')`), 'Every self-service Wise button must create an order first');
 assert.match(billingConfig, /whitelabel_pro_monthly:\s*79/, 'Professional regular price mismatch');
 assert.match(billingConfig, /whitelabel_business_monthly:\s*199/, 'Business regular price mismatch');
 

@@ -56,7 +56,7 @@ if(billing.whitelabelCheckoutEnabled){
  document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{a.textContent=EN?'Buy licence':'Lizenz kaufen';a.href='#ebPricing';a.addEventListener('click',e=>{e.preventDefault();buy(a.dataset.wlInquiry,'stripe');});});
 }
 if(billing.whitelabelWiseEnabled){
- document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
+ document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="offer"],[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise==='business'?'business':'professional','wise');},true);
 }
 
 async function licenseCall(access,body){
