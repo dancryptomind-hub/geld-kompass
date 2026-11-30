@@ -12,3 +12,46 @@ export function whiteLabelEmail(template:WhiteLabelMailTemplate,lang:'de'|'en',p
  const m=messages[template];
  return {subject:m.subject,text:`${m.body}\n\n${de?'Lizenz verwalten':'Manage licence'}: https://geld-kompass.com/${de?'einbinden':'en/embed'}/\n${de?'Kontakt':'Contact'}: kontakt@geld-kompass.com`};
 }
+
+export function parseEmailSender(raw:string):{email:string;name?:string}|null{
+ const trimmed=raw.trim();
+ if(!trimmed)return null;
+ const match=trimmed.match(/^(.+?)\s*<([^<>\s]+@[^<>\s]+)>$/);
+ if(match)return {name:match[1].trim().replace(/^["']|["']$/g,'')||undefined,email:match[2].trim()};
+ if(/^[^<>\s]+@[^<>\s]+$/.test(trimmed))return {email:trimmed};
+ return null;
+}
+
+export type MailProviderRequest={provider:'brevo'|'resend';url:string;headers:Record<string,string>;body:string};
+
+export function buildMailProviderRequest(params:{
+ brevoKey?:string;resendKey?:string;from:string;to:string;subject:string;text:string;eventKey:string;
+}):MailProviderRequest|null{
+ const sender=parseEmailSender(params.from);
+ if(!sender)return null;
+ const brevoKey=(params.brevoKey||'').trim();
+ if(brevoKey){
+  return {
+   provider:'brevo',
+   url:'https://api.brevo.com/v3/smtp/email',
+   headers:{'api-key':brevoKey,'Content-Type':'application/json','Accept':'application/json'},
+   body:JSON.stringify({
+    sender:sender.name?{name:sender.name,email:sender.email}:{email:sender.email},
+    to:[{email:params.to}],
+    subject:params.subject,
+    textContent:params.text,
+    headers:{'X-Idempotency-Key':params.eventKey},
+   }),
+  };
+ }
+ const resendKey=(params.resendKey||'').trim();
+ if(resendKey){
+  return {
+   provider:'resend',
+   url:'https://api.resend.com/emails',
+   headers:{Authorization:`Bearer ${resendKey}`,'Content-Type':'application/json','Idempotency-Key':params.eventKey},
+   body:JSON.stringify({from:params.from.trim(),to:[params.to],subject:params.subject,text:params.text}),
+  };
+ }
+ return null;
+}

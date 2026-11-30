@@ -1,5 +1,5 @@
 import {assertEquals,assertStringIncludes} from 'jsr:@std/assert@1';
-import {whiteLabelEmail} from './whitelabel-email.ts';
+import {buildMailProviderRequest,parseEmailSender,whiteLabelEmail} from './whitelabel-email.ts';
 
 Deno.test('White-Label-E-Mails sind kundengerecht auf Deutsch und Englisch',()=>{
  const de=whiteLabelEmail('license_active','de','professional');
@@ -10,4 +10,22 @@ Deno.test('White-Label-E-Mails sind kundengerecht auf Deutsch und Englisch',()=>
  const wise=whiteLabelEmail('wise_renewal_due','de','professional');
  assertStringIncludes(wise.text,'24 Stunden');
  assertStringIncludes(en.text,'kontakt@geld-kompass.com');
+});
+
+Deno.test('E-Mail-Provider bevorzugt Brevo und fällt auf Resend zurück',()=>{
+ assertEquals(parseEmailSender('Geld-Kompass <kontakt@geld-kompass.com>'),{name:'Geld-Kompass',email:'kontakt@geld-kompass.com'});
+ assertEquals(parseEmailSender('kontakt@geld-kompass.com'),{email:'kontakt@geld-kompass.com'});
+ const brevo=buildMailProviderRequest({
+  brevoKey:'xkeysib-test',resendKey:'re_test',from:'Geld-Kompass <kontakt@geld-kompass.com>',
+  to:'kunde@example.com',subject:'Test',text:'Hallo',eventKey:'evt-1',
+ });
+ assertEquals(brevo?.provider,'brevo');
+ assertEquals(brevo?.url,'https://api.brevo.com/v3/smtp/email');
+ assertEquals(brevo?.headers['api-key'],'xkeysib-test');
+ const resend=buildMailProviderRequest({
+  resendKey:'re_test',from:'Geld-Kompass <kontakt@geld-kompass.com>',
+  to:'kunde@example.com',subject:'Test',text:'Hallo',eventKey:'evt-2',
+ });
+ assertEquals(resend?.provider,'resend');
+ assertEquals(buildMailProviderRequest({from:'Geld-Kompass <kontakt@geld-kompass.com>',to:'a@b.de',subject:'s',text:'t',eventKey:'e'}),null);
 });
