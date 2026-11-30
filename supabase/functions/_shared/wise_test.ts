@@ -7,6 +7,7 @@ import {
   wiseCatalogItem,
   wiseEnabledError,
 } from "./wise.ts";
+import * as wiseModule from "./wise.ts";
 
 Deno.test("wise gating blocks when WISE_ENABLED != 1 or unconfigured", () => {
   assertEquals(wiseEnabledError({}), "wise_not_enabled");
@@ -18,12 +19,32 @@ Deno.test("wise gating blocks when WISE_ENABLED != 1 or unconfigured", () => {
   );
 });
 
+Deno.test("Wise White-Label uses confirmed prices and server campaign time", () => {
+  const candidate=(wiseModule as Record<string,unknown>).whiteLabelWiseItem;
+  assertEquals(typeof candidate,"function");
+  const item=candidate as (plan:string,interval:string,now:number)=>{key:string;item:{amountCents:number;needsUser:boolean}};
+  assertEquals(item("professional","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,7900);
+  assertEquals(item("professional","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,94800);
+  assertEquals(item("business","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,19900);
+  assertEquals(item("business","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,238800);
+  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,3900);
+  assertEquals(item("professional","year",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,46800);
+  assertEquals(item("professional","month",Date.now()).item.needsUser,true);
+  let rejected=false;try{item("agency","month",Date.now())}catch{rejected=true}assertEquals(rejected,true);
+});
+
 Deno.test("wise catalog & reference formatting", () => {
   const wb = wiseCatalogItem("workbook");
   assertEquals(wb?.item.amountCents, 999);
   assertEquals(wb?.item.needsUser, false);
-  const wl = wiseCatalogItem("whitelabel_pro_yearly");
-  assertEquals(wl?.item.amountCents, 46800);
+  const pro = wiseCatalogItem("whitelabel_professional_monthly");
+  assertEquals(pro?.item.amountCents, 7900);
+  assertEquals(pro?.item.needsUser, true);
+  const business = wiseCatalogItem("whitelabel_business_monthly");
+  assertEquals(business?.item.amountCents, 19900);
+  assertEquals(business?.item.needsUser, true);
+  assertEquals(wiseCatalogItem("whitelabel_pro_monthly"), null);
+  assertEquals(wiseCatalogItem("whitelabel_team_monthly"), null);
   assertEquals(wiseCatalogItem("unknown_xyz"), null);
 
   const ref = buildWiseReference("WB", new Uint8Array([0xab, 0xcd, 0x12, 0x34]));

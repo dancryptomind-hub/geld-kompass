@@ -22,6 +22,11 @@ export function quote(plan,currency,now=Date.now()) {
  const offer=plan==='professional'&&currency==='EUR'?offerAt(now):null;
  return {plan,currency,regularAmount:regular,amount:offer?3900:regular,discountPayments:offer?12:0,from:plan==='agency',taxBehavior:'inclusive',offer};
 }
+export function checkoutQuote(plan,currency,now=Date.now()) {
+ if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency))throw new Error('invalid_selection');
+ const q=quote(plan,currency,now);
+ return {plan,currency,amount:q.amount,regularAmount:q.regularAmount,discountPayments:q.discountPayments,taxBehavior:q.taxBehavior,offer:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`};
+}
 // Explicit allowlist: foreign subscriptions must never be imported into private Plus.
 export function isPrivatePlusSubscription(sub){
  const items=sub?.items?.data;

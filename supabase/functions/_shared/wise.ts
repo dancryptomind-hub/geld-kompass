@@ -1,6 +1,7 @@
 // Geld-Kompass Pro · Wise Business Helfer (zusätzliche Zahlungsalternative neben Stripe).
 // Alle Zugangsdaten (WISE_ENABLED, WISE_PAYMENT_LINKS_JSON, WISE_ACCOUNT_IBAN, WISE_ACCOUNT_HOLDER, WISE_ACCOUNT_BIC, WISE_WEBHOOK_PUBLIC_KEY)
 // kommen ausschließlich aus Supabase-Secrets — niemals aus dem Repository.
+import { checkoutQuote } from "../../../whitelabel-policy.mjs";
 
 export interface WiseCatalogItem {
   code: string;
@@ -52,39 +53,48 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
     labelDe: "Geld-Kompass Plus (10-Jahres-Pass)",
     labelEn: "Money Compass Plus (10-year pass)",
   },
-  whitelabel_pro_yearly: {
+  whitelabel_professional_yearly: {
     code: "WLPY",
-    amountCents: 46800,
+    amountCents: 94800,
     currency: "EUR",
-    needsUser: false,
-    labelDe: "White-Label Pro (jährlich)",
-    labelEn: "White-Label Pro (annual)",
+    needsUser: true,
+    labelDe: "White-Label Professional (jährlich)",
+    labelEn: "White-Label Professional (annual)",
   },
-  whitelabel_pro_monthly: {
+  whitelabel_professional_monthly: {
     code: "WLPM",
-    amountCents: 4900,
+    amountCents: 7900,
     currency: "EUR",
-    needsUser: false,
-    labelDe: "White-Label Pro (monatlich)",
-    labelEn: "White-Label Pro (monthly)",
+    needsUser: true,
+    labelDe: "White-Label Professional (monatlich)",
+    labelEn: "White-Label Professional (monthly)",
   },
-  whitelabel_team_yearly: {
+  whitelabel_business_yearly: {
     code: "WLTY",
-    amountCents: 142800,
+    amountCents: 238800,
     currency: "EUR",
-    needsUser: false,
-    labelDe: "White-Label Kanzlei & Teams (jährlich)",
-    labelEn: "White-Label Teams (annual)",
+    needsUser: true,
+    labelDe: "White-Label Business (jährlich)",
+    labelEn: "White-Label Business (annual)",
   },
-  whitelabel_team_monthly: {
+  whitelabel_business_monthly: {
     code: "WLTM",
-    amountCents: 14900,
+    amountCents: 19900,
     currency: "EUR",
-    needsUser: false,
-    labelDe: "White-Label Kanzlei & Teams (monatlich)",
-    labelEn: "White-Label Teams (monthly)",
+    needsUser: true,
+    labelDe: "White-Label Business (monatlich)",
+    labelEn: "White-Label Business (monthly)",
   },
 };
+
+export function whiteLabelWiseItem(plan:string,interval:string,now=Date.now()):{key:string;item:WiseCatalogItem;offerId:string|null;domainLimit:number}{
+  if(!["month","year"].includes(interval))throw new Error("invalid_selection");
+  const q=checkoutQuote(plan,"EUR",now);
+  const offer=!!q.offer;
+  const amount=interval==="year"?(offer?q.amount*12:q.regularAmount*12):q.amount;
+  const key=`whitelabel_${plan}_${offer?"offer_":""}${interval==='year'?'yearly':'monthly'}`;
+  return {key,item:{code:plan==='professional'?'WLP':'WLB',amountCents:amount,currency:"EUR",needsUser:true,labelDe:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'jährlich':'monatlich'})`,labelEn:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'annual':'monthly'})`},offerId:q.offer?.id||null,domainLimit:q.domainLimit};
+}
 
 export type WiseEnv = Record<string, string | undefined>;
 

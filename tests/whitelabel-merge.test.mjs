@@ -12,6 +12,7 @@ for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
     assert.match(html, new RegExp(`<option>${currency}</option>`), `${file}: ${currency} missing`);
   }
   assert.match(html, /src="\/whitelabel-pricing\.js"/, `${file}: Stripe pricing client missing`);
+  assert.match(html, /src="\/billing-config\.js"/, `${file}: billing feature gates missing`);
   assert.match(html, /data-wl-inquiry="professional"/, `${file}: Stripe Professional path missing`);
   assert.match(html, /data-wl-inquiry="business"/, `${file}: Stripe Business path missing`);
   assert.match(html, /src="\/embed-payment\.js"/, `${file}: Wise payment client missing`);
@@ -23,5 +24,15 @@ for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
 
 const pricingClient = readFileSync('whitelabel-pricing.js', 'utf8');
 assert.match(pricingClient, /Authorization:\s*['`]Bearer /, 'White-label offer request must pass the publishable key in Authorization');
+assert.match(pricingClient, /whitelabelCheckoutEnabled/, 'Stripe checkout must be feature gated');
+assert.match(pricingClient, /whitelabelWiseEnabled/, 'Wise checkout must be feature gated');
+assert.match(pricingClient, /whitelabel-license/, 'Licence and domain management client missing');
+assert.match(pricingClient, /returnTo:'whitelabel'/, 'Stripe customer portal must return to licence management');
+assert.match(pricingClient, /add_domain/, 'Domain registration client missing');
+const billingConfig = readFileSync('billing-config.js', 'utf8');
+assert.match(billingConfig, /whitelabelCheckoutEnabled:\s*false/, 'Stripe checkout must stay disabled before approval');
+assert.match(billingConfig, /whitelabelWiseEnabled:\s*false/, 'Wise checkout must stay disabled before approval');
+assert.match(billingConfig, /whitelabel_pro_monthly:\s*79/, 'Professional regular price mismatch');
+assert.match(billingConfig, /whitelabel_business_monthly:\s*199/, 'Business regular price mismatch');
 
 console.log('White-label merge: five Stripe currencies and guarded Wise payment paths generated in DE/EN.');

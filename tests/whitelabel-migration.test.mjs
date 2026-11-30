@@ -1,0 +1,24 @@
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+
+const sql=readFileSync('supabase/migrations/20261130_whitelabel_automation.sql','utf8');
+for(const table of ['whitelabel_licenses','whitelabel_domains','whitelabel_checkouts','whitelabel_email_outbox','wise_whitelabel_events'])assert.match(sql,new RegExp(`create table if not exists billing\\.${table}\\b`),`${table} missing`);
+assert.match(sql,/plan='professional' and domain_limit=3/,'Professional limit must be 3');
+assert.match(sql,/plan='business' and domain_limit=10/,'Business limit must be 10');
+assert.match(sql,/if used>=allowed then raise exception 'domain_limit_reached'/,'Domain limit guard missing');
+assert.match(sql,/status='past_due' and grace_until>now\(\)/,'Expired grace must block paid domain access immediately');
+assert.match(sql,/insert into billing\.wise_whitelabel_events[\s\S]*on conflict\(transfer_id\) do nothing/,'Wise webhook idempotency missing');
+assert.match(sql,/pg_advisory_xact_lock/,'Concurrent Wise renewals must be serialized');
+assert.match(sql,/greatest\(coalesce\(current_period_end,now\(\)\),now\(\)\)\+case/,'Wise renewal must extend existing term');
+assert.match(sql,/attempts<5/,'Email retries must be bounded');
+assert.match(sql,/for update skip locked/,'Email claims must be concurrency safe');
+assert.match(sql,/p_status in\('active','past_due','suspended','cancelled'\)/,'Pending subscriptions must not produce cancellation mail');
+assert.match(sql,/interval '24 hours'/,'Payment grace period must be exactly 24 hours');
+assert.match(sql,/coalesce\(billing\.whitelabel_licenses\.grace_until,excluded\.grace_until\)/,'Repeated Stripe webhooks must not restart grace period');
+assert.match(sql,/create or replace function billing\.reconcile_whitelabel_licenses\(\)/,'Automatic licence reconciliation missing');
+assert.match(sql,/set status='past_due',grace_until=now\(\)\+interval '24 hours'[\s\S]*where l\.provider='wise' and l\.status='active' and l\.current_period_end<=now\(\)/,'Wise expiry must start grace period');
+assert.match(sql,/where l\.status='past_due' and l\.grace_until<=now\(\)/,'Past-due licences must be suspended after grace period');
+assert.match(sql,/'wise_renewal_due'/,'Wise renewal reminder missing');
+assert.match(sql,/state in\('reserved','pending'\) and c\.created_at<=now\(\)-interval '2 days'/,'Stale checkouts must expire automatically');
+for(const fn of ['claim_whitelabel_emails\\(integer\\)','reconcile_whitelabel_licenses\\(\\)'])assert.match(sql,new RegExp(`revoke execute on function billing\\.${fn} from public,anon,authenticated`));
+console.log('White-label migration: limits, 24-hour grace, automatic suspension, Wise renewal and bounded email queue are present.');

@@ -1,0 +1,44 @@
+// Separater White-Label-Checkout. Bestehende Plus-/PDF-Checkouts werden nicht berührt.
+import { checkoutQuote } from "../../../whitelabel-policy.mjs";
+import { handle,json,HttpError,readJson,rateLimit,userFrom,sql,stripe,customerFor,ensureWhiteLabelPrice,ensureWhiteLabelOfferCoupon,SITE } from "../_shared/billing.ts";
+
+Deno.serve(handle(async(req)=>{
+ if(req.method!=="POST")throw new HttpError(405,"method_not_allowed");
+ if(Deno.env.get("WHITELABEL_CHECKOUT_ENABLED")!=="1")throw new HttpError(503,"whitelabel_checkout_not_enabled");
+ const body=await readJson(req),plan=String(body.plan||""),currency=String(body.currency||"").toUpperCase(),lang=body.lang==="en"?"en":"de";
+ let quote;
+ try{quote=checkoutQuote(plan,currency,Date.now());}catch{throw new HttpError(400,"invalid_selection");}
+ const user=await userFrom(req);
+ if(!user||!user.email_confirmed_at)throw new HttpError(401,"login_required");
+ await rateLimit(req,"whitelabel_checkout",10,600,user.id);
+ const live=await sql()`select id,plan,status from billing.whitelabel_licenses where user_id=${user.id} and status in('active','past_due') and (current_period_end is null or current_period_end>now()) order by current_period_end desc nulls last limit 1`;
+ if(live[0])return json(req,{already:true,plan:live[0].plan});
+ const previous=await sql()`select id,plan,currency,offer_id,checkout_session_id from billing.whitelabel_checkouts where user_id=${user.id} and provider='stripe' and state in('reserved','pending') order by created_at desc limit 1`;
+ if(previous[0]?.checkout_session_id){
+  const existing=await stripe().checkout.sessions.retrieve(previous[0].checkout_session_id as string).catch(()=>null);
+  if(existing?.status==="open"&&previous[0].plan===plan&&previous[0].currency===currency&&(previous[0].offer_id||null)===(quote.offer?.id||null)&&existing.url)return json(req,{url:existing.url});
+  if(existing?.status==="open")await stripe().checkout.sessions.expire(existing.id).catch(()=>null);
+  await sql()`update billing.whitelabel_checkouts set state='expired',updated_at=now() where id=${previous[0].id}::uuid and state in('reserved','pending')`;
+ }
+ const rows=await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state) values(${user.id},'stripe',${plan},${currency},${quote.amount},${quote.regularAmount},${quote.domainLimit},${quote.offer?.id||null},'reserved') returning id`;
+ const intent=String(rows[0].id),price=await ensureWhiteLabelPrice(quote),coupon=await ensureWhiteLabelOfferCoupon(quote),customer=await customerFor(user);
+ const integrationSuffix=intent.replace(/[^a-f]/gi,'').slice(-8).padStart(8,'a').toLowerCase();
+ try{
+  const session=await stripe().checkout.sessions.create({
+   mode:"subscription",customer,line_items:[{price,quantity:1}],client_reference_id:user.id,locale:lang,
+   integration_identifier:`geldkompass_whitelabel_${integrationSuffix}`,
+   success_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=success`,cancel_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=cancelled`,
+   billing_address_collection:"required",customer_update:{address:"auto",name:"auto"},
+   ...(coupon?{discounts:[{coupon}]}:{}),
+   ...(!coupon?{allow_promotion_codes:false}:{}),
+   ...(!Deno.env.get("TOS_CONSENT")||Deno.env.get("TOS_CONSENT")==="1"?{consent_collection:{terms_of_service:"required" as const}}:{}),
+   subscription_data:{metadata:{gk_scope:"whitelabel",gk_plan:plan,gk_user:user.id,gk_lang:lang,gk_wl_intent:intent}},
+   metadata:{gk_scope:"whitelabel",gk_plan:plan,gk_user:user.id,gk_lang:lang,gk_wl_intent:intent},
+  },{idempotencyKey:"gk-wl-"+intent});
+  await sql()`update billing.whitelabel_checkouts set state='pending',checkout_session_id=${session.id},updated_at=now() where id=${intent}::uuid`;
+  return json(req,{url:session.url});
+ }catch(e){
+  await sql()`update billing.whitelabel_checkouts set state='failed',updated_at=now() where id=${intent}::uuid and state='reserved'`.catch(()=>{});
+  throw e;
+ }
+}));

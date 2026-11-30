@@ -24,9 +24,10 @@ Deno.serve(handle(async (req) => {
   if (!user) throw new HttpError(401, "login_required");
   const body = await readJson(req);
   const lang = body.lang === "en" ? "en" : "de";
+  const returnUrl=body.returnTo==="whitelabel"?`${SITE}/${lang==="en"?"en/embed":"einbinden"}/`:`${SITE}/app/?lang=${lang}#data`;
   const rows = await sql()`select stripe_customer_id from billing.customers where user_id = ${user.id}`;
   if (!rows[0]) throw new HttpError(404, "no_customer");
   const configuration = await portalConfig();
-  const session = await stripe().billingPortal.sessions.create({ customer: rows[0].stripe_customer_id as string, return_url: `${SITE}/app/?lang=${lang}#data`, locale: lang, ...(configuration ? { configuration } : {}) });
+  const session = await stripe().billingPortal.sessions.create({ customer: rows[0].stripe_customer_id as string, return_url:returnUrl, locale: lang, ...(configuration ? { configuration } : {}) });
   return json(req, { url: session.url });
 }));

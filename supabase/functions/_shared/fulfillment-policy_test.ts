@@ -1,4 +1,5 @@
 import { purchaseProduct } from './fulfillment-policy.ts';
+import * as fulfillment from './fulfillment-policy.ts';
 function eq(a:unknown,b:unknown){if(a!==b)throw new Error(`${a} != ${b}`);}
 Deno.test('Nur bestätigte eigene Einmalprodukte erhalten einen Download',()=>{
  const s={mode:'payment',payment_status:'paid',metadata:{gk_item:'workbook'}};
@@ -8,4 +9,33 @@ Deno.test('Nur bestätigte eigene Einmalprodukte erhalten einen Download',()=>{
  for(const payment_status of ['unpaid','unknown',''])eq(purchaseProduct({...s,payment_status}),null);
  eq(purchaseProduct({...s,mode:'subscription'}),null);
  eq(purchaseProduct({...s,payment_status:'no_payment_required'}),'gk_workbook_de');
+});
+
+Deno.test('Nur eigene Professional- und Business-Abos werden als White-Label-Lizenz erkannt',()=>{
+ const candidate=(fulfillment as Record<string,unknown>).whiteLabelSubscription;
+ eq(typeof candidate,'function');
+ const whiteLabelSubscription=candidate as (subscription:Record<string,unknown>)=>Record<string,unknown>|null;
+ const subscription=(plan:string,status='active')=>({
+  id:'sub_fixture',status,customer:'cus_fixture',cancel_at_period_end:false,
+  metadata:{gk_scope:'whitelabel',gk_plan:plan,gk_user:'11111111-1111-4111-8111-111111111111'},
+  items:{data:[{current_period_end:1800000000,price:{currency:'eur',lookup_key:`gk_whitelabel_${plan}_monthly_eur`,product:`gk_whitelabel_${plan}`}}]},
+ });
+ eq(JSON.stringify(whiteLabelSubscription(subscription('professional'))),JSON.stringify({plan:'professional',userId:'11111111-1111-4111-8111-111111111111',domainLimit:3,status:'active',currency:'EUR',lookup:'gk_whitelabel_professional_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
+ eq(JSON.stringify(whiteLabelSubscription(subscription('business','past_due'))),JSON.stringify({plan:'business',userId:'11111111-1111-4111-8111-111111111111',domainLimit:10,status:'past_due',currency:'EUR',lookup:'gk_whitelabel_business_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
+ for(const status of ['trialing','paused','canceled','unpaid','incomplete','incomplete_expired']){
+  const expected={trialing:'active',paused:'suspended',canceled:'cancelled',unpaid:'past_due',incomplete:'pending',incomplete_expired:'cancelled'}[status];
+  eq(whiteLabelSubscription(subscription('professional',status))?.status,expected);
+ }
+ eq(whiteLabelSubscription(subscription('agency')),null);
+ const foreign=subscription('professional');foreign.metadata.gk_scope='plus';eq(whiteLabelSubscription(foreign),null);
+ const wrongProduct=subscription('professional');wrongProduct.items.data[0].price.product='gk_plus';eq(whiteLabelSubscription(wrongProduct),null);
+ const wrongLookup=subscription('business');wrongLookup.items.data[0].price.lookup_key='gk_whitelabel_professional_monthly_eur';eq(whiteLabelSubscription(wrongLookup),null);
+ const missingUser=subscription('professional');missingUser.metadata.gk_user='spoofed';eq(whiteLabelSubscription(missingUser),null);
+});
+
+Deno.test('White-Label-Domains werden eindeutig normalisiert und unsichere Eingaben abgewiesen',()=>{
+ const candidate=(fulfillment as Record<string,unknown>).normalizeWhiteLabelDomain;eq(typeof candidate,'function');
+ const normalize=candidate as (value:unknown)=>string|null;
+ for(const [raw,want] of [['Example.COM.','example.com'],['  app.example.co.uk  ','app.example.co.uk'],['xn--bcher-kva.example','xn--bcher-kva.example']])eq(normalize(raw),want);
+ for(const raw of ['',null,'localhost','https://example.com','*.example.com','example.com/path','-bad.example','bad-.example','two..example.com','example'])eq(normalize(raw),null);
 });
