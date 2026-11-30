@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch } from "jsr:@std/assert@1";
-import {
+import { wiseCreditKey,
   buildWiseReference,
   extractWiseReference,
   resolveWiseInstruction,
@@ -91,4 +91,13 @@ Deno.test("wise webhook RSA-SHA256 signature verification accepts valid and reje
   assertEquals(await verifyWiseSignature(payload, sigB64, pem), true);
   assertEquals(await verifyWiseSignature(payload + " ", sigB64, pem), false);
   assertEquals(await verifyWiseSignature(payload, "", pem), false);
+});
+
+Deno.test("wise credit key is unique per deposit and stable across redeliveries", () => {
+  const d = { resource: { id: 12345, type: "balance-account" }, amount: 79, currency: "EUR", occurred_at: "2026-12-01T10:00:00Z", post_transaction_balance_amount: 79 };
+  const key = wiseCreditKey(d)!;
+  assertEquals(wiseCreditKey({ ...d }), key);
+  assertEquals(wiseCreditKey({ ...d, occurred_at: "2027-01-01T10:00:00Z", post_transaction_balance_amount: 158 }) === key, false);
+  assertEquals(wiseCreditKey({ resource: { id: 12345 }, amount: 79, currency: "EUR" }), null);
+  assertEquals(wiseCreditKey({ ...d, transfer_reference: "BNK-1", step_id: 7 }), "ref:12345:BNK-1");
 });
