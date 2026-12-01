@@ -19,7 +19,8 @@ for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
   assert.match(html, /data-wise="offer"/, `${file}: Wise offer missing`);
   assert.match(html, /data-wise="professional"/, `${file}: Wise Professional path missing`);
   assert.match(html, /data-wise="business"/, `${file}: Wise Business path missing`);
-  assert.match(html, /id="ebAgencyConsent"/, `${file}: Agency consent missing`);
+  assert.ok(!html.includes('wise.com/pay/'), `${file}: no payment link without a saved order`);
+  assert.match(html, /subject=White-Label%20Agency%20Wise/, `${file}: Agency quote request missing`);
 }
 
 const pricingClient = readFileSync('whitelabel-pricing.js', 'utf8');

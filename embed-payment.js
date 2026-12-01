@@ -22,16 +22,16 @@
     document.querySelectorAll('[data-price-mo]').forEach(function(el){el.textContent=el.getAttribute('data-price-'+interval);});
     document.querySelectorAll('[data-period]').forEach(function(el){el.textContent=interval==='yr'?(en?'One payment for 12 months':'Einmalig für 12 Monate'):(en?'Per month · manually recurring payment':'Pro Monat · selbst wiederkehrend zahlen');});
     document.querySelectorAll('[data-wise]').forEach(function(a){
-      var allowed=(a.dataset.wise!=='offer'||!!active)&&(a.dataset.wise!=='agency'||document.getElementById('ebAgencyConsent').checked);
       a.textContent=a.getAttribute('data-label-'+interval);
-      a.setAttribute('aria-disabled',String(!allowed));
-      if(allowed)a.href=a.getAttribute('data-link-'+interval);else a.removeAttribute('href');
+      // Während einer Aktion gilt für Professional nur der Aktionspreis.
+      // .eb-cta setzt display:flex und übergeht das hidden-Attribut.
+      a.style.display=a.dataset.wise==='professional'&&!!active?'none':'';
+      a.disabled=a.dataset.wise==='offer'&&!active;
     });
   }
   document.querySelectorAll('[data-ebbill]').forEach(function(b){b.addEventListener('click',function(){interval=b.dataset.ebbill;render();});});
-  document.getElementById('ebAgencyConsent').addEventListener('change',render);
   // Recheck expiry even when a page has been left open or restored from browser history.
-  document.querySelectorAll('[data-wise]').forEach(function(a){a.addEventListener('click',function(e){render();if(!a.hasAttribute('href'))e.preventDefault();});});
+  if(!(window.GK_BILLING||{}).whitelabelWiseEnabled){var section=document.getElementById('ebWise');if(section)section.hidden=true;}
   window.addEventListener('pageshow',render);document.addEventListener('visibilitychange',render);
   render();setInterval(render,30000);
 })();

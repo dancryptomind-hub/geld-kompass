@@ -38,6 +38,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();
 
 async function token(){const r=authClient?await authClient.auth.getSession().catch(()=>null):null;return r?.data?.session?.access_token||null;}
 function status(text,error=false){let el=document.getElementById('wlCheckoutStatus');if(!el){el=document.createElement('p');el.id='wlCheckoutStatus';el.setAttribute('aria-live','polite');document.getElementById('ebPricing')?.after(el);}el.textContent=text;el.dataset.error=String(error);}
+// Bestellung ist gespeichert: erst Betrag und Referenz zeigen, dann zu Wise.
+function wiseOrder(data){
+ document.getElementById('wlWiseOrder')?.remove();status('');
+ const panel=document.createElement('div');panel.id='wlWiseOrder';panel.setAttribute('role','status');
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;panel.append(el);return el;};
+ add('h3',EN?'Your order is saved':'Deine Bestellung ist gespeichert');
+ add('p',(EN?'Amount: ':'Betrag: ')+new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(data.amount_eur));
+ add('p',(EN?'Payment reference: ':'Zahlungsreferenz: ')+data.reference).style.fontWeight='800';
+ if(data.mode==='bank_transfer')add('p',data.beneficiary+' · IBAN '+data.iban+(data.bic?' · BIC '+data.bic:''));
+ add('p',EN?'Enter this reference with your payment. If Wise offers no field for it, email it to kontakt@geld-kompass.com. Your licence is activated once the payment has been received and checked.':'Gib diese Referenz bei der Zahlung an. Bietet Wise dafür kein Feld, sende sie an kontakt@geld-kompass.com. Deine Lizenz wird nach geprüftem Zahlungseingang freigeschaltet.');
+ if(/^https:\/\/(wise\.com|pay\.wise\.com)\//.test(data.url||'')){const a=add('a',EN?'Continue to Wise':'Weiter zu Wise');a.className='eb-cta';a.href=data.url;a.target='_blank';a.rel='noopener noreferrer';}
+ document.getElementById('ebWise').append(panel);panel.scrollIntoView({block:'nearest'});
+}
 async function buy(plan,provider){
  const access=await token();
  if(!access){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
@@ -47,9 +60,9 @@ async function buy(plan,provider){
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
+ if(provider==='wise'&&data.reference){wiseOrder(data);return;}
  const url=data.url||data.paymentUrl;
  if(url&&/^https:\/\//.test(url)){location.href=url;return;}
- if(data.mode==='bank_transfer'){status((EN?'Bank transfer: ':'Banküberweisung: ')+data.amount_eur+' EUR · '+data.beneficiary+' · '+data.iban+(data.bic?' · BIC '+data.bic:'')+' · '+(EN?'Reference ':'Referenz ')+data.reference);return;}
  status(EN?'Checkout is currently unavailable.':'Die Kasse ist derzeit nicht verfügbar.',true);
 }
 if(billing.whitelabelCheckoutEnabled){
