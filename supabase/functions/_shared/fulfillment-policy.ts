@@ -34,3 +34,10 @@ export function normalizeWhiteLabelDomain(value:unknown):string|null{
  if(!/^[a-z]{2,63}$/.test(labels.at(-1)||""))return null;
  return host;
 }
+
+// Eingetragene Domain gilt mit und ohne www.
+export function embedHosts(value:unknown):string[]{
+ const host=normalizeWhiteLabelDomain(value);
+ if(!host)return [];
+ return [host,host.startsWith("www.")?host.slice(4):"www."+host];
+}

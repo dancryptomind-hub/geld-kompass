@@ -76,6 +76,16 @@ async function licenseCall(access,body){
  const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'whitelabel-license',{method:body?'POST':'GET',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'request_failed');return data;
 }
+// Eigene Marke: Die Angaben wandern in den Einbettungscode oben auf der Seite.
+function brandFields(panel){
+ const note=document.createElement('p');note.textContent=EN?'1. Add your domain. 2. Enter your brand. 3. Copy the embed code at the top of this page to your website.':'1. Domain hinzufügen. 2. Marke eintragen. 3. Einbettungscode oben auf der Seite kopieren und auf deiner Website einfügen.';panel.append(note);
+ const brand=window.__gkBrand||(window.__gkBrand={});
+ for(const [key,type,label] of [['name','text',EN?'Company name':'Firmenname'],['logo','url',EN?'Logo address (https://…)':'Logo-Adresse (https://…)'],['accent','color',EN?'Accent colour':'Akzentfarbe']]){
+  const wrap=document.createElement('label'),field=document.createElement('input');wrap.textContent=label+' ';field.type=type;field.name='wl-'+key;field.value=brand[key]||(type==='color'?'#b8862f':'');
+  field.addEventListener('input',()=>{brand[key]=field.value.trim();document.getElementById('ebCalc')?.dispatchEvent(new Event('change',{bubbles:true}));});
+  wrap.style.display='block';wrap.append(field);panel.append(wrap);
+ }
+}
 function licensePanel(data,access){
  let panel=document.getElementById('wlLicensePanel');
  if(!data.license){if(new URLSearchParams(location.search).get('wl_checkout')==='success')status(EN?'Payment received. Your licence will appear here after confirmation.':'Zahlung empfangen. Deine Lizenz erscheint hier nach der Bestätigung.');return;}
@@ -86,6 +96,7 @@ function licensePanel(data,access){
  if(data.license.provider==='stripe'){
   const portal=document.createElement('button');portal.type='button';portal.className='eb-cta';portal.textContent=EN?'Manage payment and subscription':'Zahlung und Abo verwalten';portal.addEventListener('click',async()=>{portal.disabled=true;try{const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'billing-portal',{method:'POST',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({lang:EN?'en':'de',returnTo:'whitelabel'})}),data=await r.json().catch(()=>({}));if(!r.ok||!/^https:\/\//.test(data.url||''))throw new Error();location.href=data.url;}catch{portal.disabled=false;status(EN?'Subscription management is currently unavailable.':'Die Abo-Verwaltung ist derzeit nicht erreichbar.',true);}});panel.append(portal);
  }
+ brandFields(panel);
  const form=document.createElement('form'),input=document.createElement('input'),button=document.createElement('button');
  input.type='text';input.name='hostname';input.placeholder=EN?'company.example':'firma.de';input.required=true;input.autocomplete='url';button.type='submit';button.className='eb-cta';button.textContent=EN?'Add domain':'Domain hinzufügen';form.append(input,button);panel.append(form);
  const list=document.createElement('ul');for(const domain of data.domains){const item=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');label.textContent=domain.hostname+' · '+domain.status;remove.type='button';remove.textContent=EN?'Remove':'Entfernen';remove.addEventListener('click',async()=>{try{licensePanel(await licenseCall(access,{action:'remove_domain',hostname:domain.hostname}),access);}catch{status(EN?'The domain could not be removed.':'Die Domain konnte nicht entfernt werden.',true);}});item.append(label,' ',remove);list.append(item);}panel.append(list);

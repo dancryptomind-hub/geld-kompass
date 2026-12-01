@@ -69,8 +69,10 @@ def page(lang):
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": t['h1'], "url": url, "inLanguage": lang, "description": t['desc']}, ensure_ascii=False)
     js = """(function(){var C=%s,L='%s';var $=function(i){return document.getElementById(i);};
  function code(){var c=C[+$('ebCalc').value],l=$('ebLang').value,cur=$('ebCur').value,path=l==='en'?'/en/calculators/'+c[2]+'/':'/rechner/'+c[0]+'/',name=l==='en'?c[3]:c[1];
-  var th=$('ebTheme').value,qs='?embed=1'+(cur?'&cur='+cur:'')+(th?'&theme='+th:''),src='https://geld-kompass.com'+path+qs;
-  $('ebCode').value='<iframe data-gk src="'+src+'" title="'+name+' · Geld-Kompass Pro" loading="lazy" style="width:100%%;max-width:760px;height:'+c[4]+'px;border:0;border-radius:12px"></iframe>\\n<script src="https://geld-kompass.com/embed.js" async></'+'script>';
+  var th=$('ebTheme').value,qs='?embed=1'+(cur?'&cur='+cur:'')+(th?'&theme='+th:''),B=window.__gkBrand||{},title=(B.name||'Geld-Kompass Pro').replace(/["<>&]/g,'');
+  ['name','logo','accent'].forEach(function(k){if(B[k])qs+='&'+(k==='name'?'brand':k)+'='+encodeURIComponent(k==='accent'?B[k].replace('#',''):B[k]);});
+  var src='https://geld-kompass.com'+path+qs;
+  $('ebCode').value='<iframe data-gk referrerpolicy="strict-origin-when-cross-origin" src="'+src+'" title="'+name+' · '+title+'" loading="lazy" style="width:100%%;max-width:760px;height:'+c[4]+'px;border:0;border-radius:12px"></iframe>\\n<script src="https://geld-kompass.com/embed.js" async></'+'script>';
   var f=$('ebFrame'),p=path+qs;if(f.getAttribute('src')!==p){f.style.height=c[4]+'px';f.setAttribute('src',p);}}
  ['ebCalc','ebLang','ebCur','ebTheme'].forEach(function(i){$(i).addEventListener('change',code);});
  $('ebCopy').addEventListener('click',function(){var t=$('ebCode'),b=this,done=function(){b.textContent='%s';setTimeout(function(){b.textContent='%s';},1800);};
