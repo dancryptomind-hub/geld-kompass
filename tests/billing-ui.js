@@ -7,6 +7,7 @@ const fs = require('fs');
   await require("./embed-payments")();
   await require("./whitelabel-wise-ui")();
   await require("./whitelabel-embed-ui")();
+  await require("./whitelabel-guest-ui")();
   const engine=process.env.GK_TEST_BROWSER==='webkit'?require('playwright').webkit:chromium; const base=process.env.GK_TEST_BASE||'http://localhost:8765'; const b = await engine.launch(); const bad = [];
   const cfg = fs.readFileSync(__dirname + '/../billing-config.js', 'utf8');
   const appSource = fs.readFileSync(__dirname + '/../app/index.html', 'utf8');

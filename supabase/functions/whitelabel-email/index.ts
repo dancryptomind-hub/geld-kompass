@@ -12,10 +12,11 @@ Deno.serve(async(req)=>{
  let sent=0,failed=0;
  for(const row of rows){
   try{
-   const [{data},licenses]=await Promise.all([admin().auth.admin.getUserById(row.user_id as string),sql()`select plan from billing.whitelabel_licenses where id=${row.license_id} and user_id=${row.user_id}`]);
-   const email=data?.user?.email,plan=String(licenses[0]?.plan||'');
+   const guest=!row.user_id;
+   const [account,licenses]=await Promise.all([guest?Promise.resolve(null):admin().auth.admin.getUserById(row.user_id as string),sql()`select plan,claim_email from billing.whitelabel_licenses where id=${row.license_id}`]);
+   const email=guest?String(row.email||licenses[0]?.claim_email||''):account?.data?.user?.email,plan=String(licenses[0]?.plan||'');
    if(!email||!['professional','business'].includes(plan))throw new Error('recipient_not_found');
-   const content=whiteLabelEmail(row.template as WhiteLabelMailTemplate,row.lang==='en'?'en':'de',plan);
+   const content=whiteLabelEmail(row.template as WhiteLabelMailTemplate,row.lang==='en'?'en':'de',plan,guest);
    const mailReq=buildMailProviderRequest({brevoKey,resendKey,from,to:email,subject:content.subject,text:content.text,eventKey:String(row.event_key)});
    if(!mailReq)throw new Error('not_configured');
    const response=await fetch(mailReq.url,{method:'POST',headers:mailReq.headers,body:mailReq.body});

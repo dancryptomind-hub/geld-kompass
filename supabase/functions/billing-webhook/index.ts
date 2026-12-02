@@ -43,10 +43,10 @@ async function fulfill(s: Stripe.Checkout.Session) {
 }
 async function suspendWhiteLabel(subId:string|null,reason:string){
  if(!subId)return false;
- const rows=await sql()`update billing.whitelabel_licenses set status='suspended',grace_until=null,updated_at=now() where provider='stripe' and provider_reference=${subId} and status<>'cancelled' returning user_id,id,lang`;
+ const rows=await sql()`update billing.whitelabel_licenses set status='suspended',grace_until=null,updated_at=now() where provider='stripe' and provider_reference=${subId} and status<>'cancelled' returning user_id,id,lang,claim_email`;
  for(const r of rows){
-  await sql()`insert into billing.whitelabel_email_outbox(event_key,user_id,license_id,template,lang) values(${'stripe:'+subId+':'+reason},${r.user_id},${r.id},'license_cancelled',${r.lang==='en'?'en':'de'}) on conflict(event_key) do nothing`;
-  await refreshWhiteLabelEntitlement(r.user_id as string);
+  await sql()`insert into billing.whitelabel_email_outbox(event_key,user_id,email,license_id,template,lang) values(${'stripe:'+subId+':'+reason},${r.user_id},${r.claim_email},${r.id},'license_cancelled',${r.lang==='en'?'en':'de'}) on conflict(event_key) do nothing`;
+  if(r.user_id)await refreshWhiteLabelEntitlement(r.user_id as string);
  }
  return rows.length>0;
 }

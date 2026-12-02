@@ -1,5 +1,5 @@
 // Angemeldete Käufer lesen ihre White-Label-Lizenz und verwalten ausschließlich eigene Domains.
-import { handle, HttpError, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
+import { handle, HttpError, json, rateLimit, readJson, refreshWhiteLabelEntitlement, sql, userFrom } from "../_shared/billing.ts";
 import { normalizeWhiteLabelDomain } from "../_shared/fulfillment-policy.ts";
 
 async function currentLicense(userId:string){
@@ -12,6 +12,9 @@ Deno.serve(handle(async(req)=>{
  const user=await userFrom(req);
  if(!user||!user.email_confirmed_at)throw new HttpError(401,'login_required');
  await rateLimit(req,'whitelabel_license',60,600,user.id);
+ // Ohne Konto bezahlt: Lizenz mit der bestätigten Adresse dieses Kontos übernehmen.
+ const claimed=await sql()`select billing.claim_whitelabel_licenses(${user.id}::uuid) as n`;
+ if(Number(claimed[0]?.n)>0)await refreshWhiteLabelEntitlement(user.id);
  const license=await currentLicense(user.id);
  if(!license)return json(req,{license:null,domains:[]});
  if(req.method==='POST'){
