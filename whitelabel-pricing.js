@@ -38,6 +38,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();
 
 async function token(){const r=authClient?await authClient.auth.getSession().catch(()=>null):null;return r?.data?.session?.access_token||null;}
 function status(text,error=false){let el=document.getElementById('wlCheckoutStatus');if(!el){el=document.createElement('p');el.id='wlCheckoutStatus';el.setAttribute('aria-live','polite');document.getElementById('ebPricing')?.after(el);}el.textContent=text;el.dataset.error=String(error);}
+// Bestellung ist gespeichert: erst Betrag und Referenz zeigen, dann zu Wise.
+function wiseOrder(data){
+ document.getElementById('wlWiseOrder')?.remove();status('');
+ const panel=document.createElement('div');panel.id='wlWiseOrder';panel.setAttribute('role','status');
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;panel.append(el);return el;};
+ add('h3',EN?'Your order is saved':'Deine Bestellung ist gespeichert');
+ add('p',(EN?'Amount: ':'Betrag: ')+new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(data.amount_eur));
+ add('p',(EN?'Payment reference: ':'Zahlungsreferenz: ')+data.reference).style.fontWeight='800';
+ if(data.mode==='bank_transfer')add('p',data.beneficiary+' · IBAN '+data.iban+(data.bic?' · BIC '+data.bic:''));
+ add('p',EN?'Enter this reference with your payment. If Wise offers no field for it, email it to kontakt@geld-kompass.com. Your licence is activated once the payment has been received and checked.':'Gib diese Referenz bei der Zahlung an. Bietet Wise dafür kein Feld, sende sie an kontakt@geld-kompass.com. Deine Lizenz wird nach geprüftem Zahlungseingang freigeschaltet.');
+ if(/^https:\/\/(wise\.com|pay\.wise\.com)\//.test(data.url||'')){const a=add('a',EN?'Continue to Wise':'Weiter zu Wise');a.className='eb-cta';a.href=data.url;a.target='_blank';a.rel='noopener noreferrer';}
+ document.getElementById('ebWise').append(panel);panel.scrollIntoView({block:'nearest'});
+}
 async function buy(plan,provider){
  const access=await token();
  if(!access){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
@@ -47,21 +60,31 @@ async function buy(plan,provider){
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
+ if(provider==='wise'&&data.reference){wiseOrder(data);return;}
  const url=data.url||data.paymentUrl;
  if(url&&/^https:\/\//.test(url)){location.href=url;return;}
- if(data.mode==='bank_transfer'){status((EN?'Bank transfer: ':'Banküberweisung: ')+data.amount_eur+' EUR · '+data.beneficiary+' · '+data.iban+(data.bic?' · BIC '+data.bic:'')+' · '+(EN?'Reference ':'Referenz ')+data.reference);return;}
  status(EN?'Checkout is currently unavailable.':'Die Kasse ist derzeit nicht verfügbar.',true);
 }
 if(billing.whitelabelCheckoutEnabled){
  document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{a.textContent=EN?'Buy licence':'Lizenz kaufen';a.href='#ebPricing';a.addEventListener('click',e=>{e.preventDefault();buy(a.dataset.wlInquiry,'stripe');});});
 }
 if(billing.whitelabelWiseEnabled){
- document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
+ document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="offer"],[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise==='business'?'business':'professional','wise');},true);
 }
 
 async function licenseCall(access,body){
  const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'whitelabel-license',{method:body?'POST':'GET',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'request_failed');return data;
+}
+// Eigene Marke: Die Angaben wandern in den Einbettungscode oben auf der Seite.
+function brandFields(panel){
+ const note=document.createElement('p');note.textContent=EN?'1. Add your domain. 2. Enter your brand. 3. Copy the embed code at the top of this page to your website.':'1. Domain hinzufügen. 2. Marke eintragen. 3. Einbettungscode oben auf der Seite kopieren und auf deiner Website einfügen.';panel.append(note);
+ const brand=window.__gkBrand||(window.__gkBrand={});
+ for(const [key,type,label] of [['name','text',EN?'Company name':'Firmenname'],['logo','url',EN?'Logo address (https://…)':'Logo-Adresse (https://…)'],['accent','color',EN?'Accent colour':'Akzentfarbe']]){
+  const wrap=document.createElement('label'),field=document.createElement('input');wrap.textContent=label+' ';field.type=type;field.name='wl-'+key;field.value=brand[key]||(type==='color'?'#b8862f':'');
+  field.addEventListener('input',()=>{brand[key]=field.value.trim();document.getElementById('ebCalc')?.dispatchEvent(new Event('change',{bubbles:true}));});
+  wrap.style.display='block';wrap.append(field);panel.append(wrap);
+ }
 }
 function licensePanel(data,access){
  let panel=document.getElementById('wlLicensePanel');
@@ -73,6 +96,7 @@ function licensePanel(data,access){
  if(data.license.provider==='stripe'){
   const portal=document.createElement('button');portal.type='button';portal.className='eb-cta';portal.textContent=EN?'Manage payment and subscription':'Zahlung und Abo verwalten';portal.addEventListener('click',async()=>{portal.disabled=true;try{const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'billing-portal',{method:'POST',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({lang:EN?'en':'de',returnTo:'whitelabel'})}),data=await r.json().catch(()=>({}));if(!r.ok||!/^https:\/\//.test(data.url||''))throw new Error();location.href=data.url;}catch{portal.disabled=false;status(EN?'Subscription management is currently unavailable.':'Die Abo-Verwaltung ist derzeit nicht erreichbar.',true);}});panel.append(portal);
  }
+ brandFields(panel);
  const form=document.createElement('form'),input=document.createElement('input'),button=document.createElement('button');
  input.type='text';input.name='hostname';input.placeholder=EN?'company.example':'firma.de';input.required=true;input.autocomplete='url';button.type='submit';button.className='eb-cta';button.textContent=EN?'Add domain':'Domain hinzufügen';form.append(input,button);panel.append(form);
  const list=document.createElement('ul');for(const domain of data.domains){const item=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');label.textContent=domain.hostname+' · '+domain.status;remove.type='button';remove.textContent=EN?'Remove':'Entfernen';remove.addEventListener('click',async()=>{try{licensePanel(await licenseCall(access,{action:'remove_domain',hostname:domain.hostname}),access);}catch{status(EN?'The domain could not be removed.':'Die Domain konnte nicht entfernt werden.',true);}});item.append(label,' ',remove);list.append(item);}panel.append(list);

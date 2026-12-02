@@ -1,6 +1,12 @@
 import { purchaseProduct } from './fulfillment-policy.ts';
 import * as fulfillment from './fulfillment-policy.ts';
 function eq(a:unknown,b:unknown){if(a!==b)throw new Error(`${a} != ${b}`);}
+Deno.test('Einbettungs-Domain passt mit und ohne www, Unsinn nicht',()=>{
+ eq(JSON.stringify(fulfillment.embedHosts('www.Firma.de')),JSON.stringify(['www.firma.de','firma.de']));
+ eq(JSON.stringify(fulfillment.embedHosts('firma.de')),JSON.stringify(['firma.de','www.firma.de']));
+ eq(JSON.stringify(fulfillment.embedHosts("x'; drop")),'[]');
+ eq(JSON.stringify(fulfillment.embedHosts(null)),'[]');
+});
 Deno.test('Nur bestätigte eigene Einmalprodukte erhalten einen Download',()=>{
  const s={mode:'payment',payment_status:'paid',metadata:{gk_item:'workbook'}};
  eq(purchaseProduct(s),'gk_workbook_de');
