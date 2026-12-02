@@ -4,7 +4,6 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  await require("./embed-payments")();
   await require("./whitelabel-wise-ui")();
   await require("./whitelabel-embed-ui")();
   await require("./whitelabel-guest-ui")();

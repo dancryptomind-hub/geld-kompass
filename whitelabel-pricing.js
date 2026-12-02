@@ -23,11 +23,12 @@ function render(){
    const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);
    const note=document.createElement('p');note.className='eb-offer-note';note.textContent=EN?'for the first 12 months, then '+regular+' per month':'für die ersten 12 Monate, danach '+regular+' pro Monat';el.after(note);
   }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
+ // Wise (EUR): Einmalzahlung für 12 Monate. Im Aktionsfenster gilt für Professional der Aktionspreis, den der Server berechnet.
+ document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise,total=plan==='professional'&&live?46800:(plan==='professional'?94800:238800);
+  btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
  document.querySelectorAll('[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
  box.hidden=!live;
  if(live)box.textContent=offerTexts(o).banner;
- // Wise-Bereich (embed-payment.js) übernimmt Titel und Text aus derselben Quelle.
- window.__gkOffer=o?{id:o.id,...offerTexts(o)}:null;document.dispatchEvent(new CustomEvent('gk:offer',{detail:window.__gkOffer}));
 }
 async function refresh(){
  clearTimeout(expiry);currentOffer=null;render();
@@ -65,13 +66,13 @@ function wiseOrder(data){
  if(data.mode==='bank_transfer')add('p',data.beneficiary+' · IBAN '+data.iban+(data.bic?' · BIC '+data.bic:''));
  add('p',EN?'Enter this reference with your payment. If Wise offers no field for it, email it to kontakt@geld-kompass.com. Your licence is activated once the payment has been received and checked.':'Gib diese Referenz bei der Zahlung an. Bietet Wise dafür kein Feld, sende sie an kontakt@geld-kompass.com. Deine Lizenz wird nach geprüftem Zahlungseingang freigeschaltet.');
  if(/^https:\/\/(wise\.com|pay\.wise\.com)\//.test(data.url||'')){const a=add('a',EN?'Continue to Wise':'Weiter zu Wise');a.className='eb-cta';a.href=data.url;a.target='_blank';a.rel='noopener noreferrer';}
- document.getElementById('ebWise').append(panel);panel.scrollIntoView({block:'nearest'});
+ (document.getElementById('wlWiseSlot')||document.body).append(panel);panel.scrollIntoView({block:'nearest'});
 }
 async function buy(plan,provider){
  const access=await token();
  // Stripe: ohne Konto zahlen, das Konto entsteht danach. Wise braucht vorab ein Konto für die Bestellung.
  if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
- const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?(document.querySelector('[data-ebbill][aria-pressed="true"]')?.dataset.ebbill==='yr'?'year':'month'):'month';
+ const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
  const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de'})});
  const data=await r.json().catch(()=>({}));
@@ -86,7 +87,7 @@ if(billing.whitelabelCheckoutEnabled){
  document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{a.textContent=EN?'Buy licence':'Lizenz kaufen';a.href='#ebPricing';a.addEventListener('click',e=>{e.preventDefault();buy(a.dataset.wlInquiry,'stripe');});});
 }
 if(billing.whitelabelWiseEnabled){
- document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="offer"],[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise==='business'?'business':'professional','wise');},true);
+ document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
 }
 
 async function licenseCall(access,body){

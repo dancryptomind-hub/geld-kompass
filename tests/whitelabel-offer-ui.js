@@ -51,13 +51,13 @@ module.exports = async function () {
       check(/39/.test(s.now), url + ': Angebotspreis 39 nicht groß sichtbar (' + s.price + ')');
       check(s.badge.includes('Black Friday'), url + ': Plakette fehlt (' + s.badge + ')');
       check(s.business.includes('199'), url + ': Business darf sich nicht ändern');
-      check(!/Berlin/i.test(s.banner + s.wise), url + ': Berlin steht noch im Angebotstext');
-      check(de ? /Genfer Zeit/.test(s.banner) && /Genfer Zeit/.test(s.wise) : /Geneva time/.test(s.banner) && /Geneva time/.test(s.wise), url + ': Genfer Zeit fehlt (' + s.banner + ' | ' + s.wise + ')');
+      check(!/Berlin/i.test(s.banner), url + ': Berlin steht noch im Angebotstext');
+      check(de ? /Genfer Zeit/.test(s.banner) : /Geneva time/.test(s.banner), url + ': Genfer Zeit fehlt (' + s.banner + ')');
       check(/7\.? (Dezember|December) 2026|7 December 2026/.test(s.banner) && /23:59/.test(s.banner), url + ': Enddatum 7. Dezember 23:59 fehlt (' + s.banner + ')');
 
       await later(p, '2026-12-08T09:00:00Z');
       s = await state(p);
-      check(s.struck.length === 0 && s.badge === '' && s.banner === '' && s.wise === '' && /79/.test(s.price), url + ': Angebot bleibt nach Ende sichtbar ' + JSON.stringify(s));
+      check(s.struck.length === 0 && s.badge === '' && s.banner === '' && /79/.test(s.price), url + ': Angebot bleibt nach Ende sichtbar ' + JSON.stringify(s));
 
       await later(p, '2026-12-24T09:00:00Z');
       s = await state(p);
