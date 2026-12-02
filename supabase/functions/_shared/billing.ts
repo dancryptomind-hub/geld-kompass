@@ -230,13 +230,24 @@ export async function syncSubscription(subId: string) {
   if (!isPrivatePlusSubscription(sub)) return; // White-label and all foreign products are isolated.
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const owner = await db`select user_id from billing.customers where stripe_customer_id = ${customerId}`;
-  const userId: string | null = (owner[0]?.user_id as string) || (sub.metadata?.gk_user as string) || null;
+  let userId: string | null = (owner[0]?.user_id as string) || (sub.metadata?.gk_user as string) || null;
+  let claimEmail: string | null = null;
+  if (!userId) {
+    // Ohne Konto bezahlt: Die Adresse der Zahlung entscheidet, wem das Abo gehört.
+    const customer = await s.customers.retrieve(customerId).catch(() => null);
+    const mail = customer && !("deleted" in customer && customer.deleted) ? customer.email : null;
+    if (!mail) throw new Error("guest_subscription_without_email");
+    claimEmail = mail.trim().toLowerCase();
+    const known = await db`select id from auth.users where lower(email) = ${claimEmail} and email_confirmed_at is not null limit 1`;
+    userId = (known[0]?.id as string) || null;
+    if (userId) await db`insert into billing.customers (user_id, stripe_customer_id) values (${userId}, ${customerId}) on conflict (user_id) do nothing`;
+  }
   const item = sub.items.data[0];
   const end = item?.current_period_end ? new Date(item.current_period_end * 1000) : null;
   const lookup = item?.price?.lookup_key || null, interval = item?.price?.recurring?.interval || null;
-  await db`insert into billing.subscriptions (stripe_subscription_id, user_id, stripe_customer_id, status, price_lookup_key, interval, current_period_end, cancel_at_period_end, updated_at)
-    values (${sub.id}, ${userId}, ${customerId}, ${sub.status}, ${lookup}, ${interval}, ${end}, ${!!sub.cancel_at_period_end}, now())
-    on conflict (stripe_subscription_id) do update set user_id = excluded.user_id, status = excluded.status, price_lookup_key = excluded.price_lookup_key,
+  await db`insert into billing.subscriptions (stripe_subscription_id, user_id, claim_email, stripe_customer_id, status, price_lookup_key, interval, current_period_end, cancel_at_period_end, updated_at)
+    values (${sub.id}, ${userId}, ${claimEmail}, ${customerId}, ${sub.status}, ${lookup}, ${interval}, ${end}, ${!!sub.cancel_at_period_end}, now())
+    on conflict (stripe_subscription_id) do update set user_id = coalesce(billing.subscriptions.user_id, excluded.user_id), claim_email = coalesce(billing.subscriptions.claim_email, excluded.claim_email), status = excluded.status, price_lookup_key = excluded.price_lookup_key,
       interval = excluded.interval, current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end, updated_at = now()`;
   if (userId) await refreshEntitlement(userId);
 }

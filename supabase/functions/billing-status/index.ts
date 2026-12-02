@@ -19,7 +19,7 @@ Deno.serve(handle(async (req) => {
     if (s.mode === "subscription") {
       const sub = typeof s.subscription === "string" ? s.subscription : s.subscription?.id;
       const live = sub ? await sql()`select status from billing.subscriptions where stripe_subscription_id = ${sub}` : [];
-      return json(req, { kind: "plus", trialDays: Number(pass[0]?.trial_days) || 0, status: live[0]?.status || (s.status === "complete" ? "processing" : s.status) });
+      return json(req, { kind: "plus", guest: s.metadata?.gk_guest === "1", trialDays: Number(pass[0]?.trial_days) || 0, status: live[0]?.status || (s.status === "complete" ? "processing" : s.status) });
     }
     if (["plus_5y", "plus_10y"].includes(s.metadata?.gk_item || "")) {
       return json(req, { kind: "plus", status: pass[0]?.blocked_status ? pass[0].blocked_status : (pass[0]?.state === "complete" ? "active" : (s.status === "complete" ? "processing" : s.status)) });

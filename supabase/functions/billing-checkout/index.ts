@@ -1,5 +1,5 @@
 // POST {item: "plus_monthly"|"plus_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
-// Plus braucht ein angemeldetes Konto (Freischaltung hängt am Konto). Arbeitsbuch geht auch als Gast.
+// Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
@@ -16,16 +16,17 @@ Deno.serve(handle(async (req) => {
   if (c.enabledEnv && Deno.env.get(c.enabledEnv) !== "1") throw new HttpError(404, "not_available");
   const lang = body.lang === "en" ? "en" : "de";
   const user = await userFrom(req);
-  if (c.needsUser && (!user || !user.email_confirmed_at)) throw new HttpError(401, "login_required");
-  if (user) await rateLimit(req, "checkout_user", 20, 3600, user.id);
+  const guestPlus = (item === "plus_monthly" || item === "plus_yearly") && (!user || !user.email_confirmed_at);
+  if (c.needsUser && !guestPlus && (!user || !user.email_confirmed_at)) throw new HttpError(401, "login_required");
+  if (user && !guestPlus) await rateLimit(req, "checkout_user", 20, 3600, user.id);
 
   const isPlus = item.startsWith("plus_");
-  if (c.mode === "subscription" && user) {
+  if (c.mode === "subscription" && user && !guestPlus) {
     const live = await sql()`select 1 from billing.subscriptions where user_id = ${user.id} and status in ('active','trialing','past_due') limit 1`;
     if (live.length) return json(req, { already: true });
   }
   let trialDays = 0, plusIntentId: string | null = null;
-  if (isPlus && user) {
+  if (isPlus && user && !guestPlus) {
     const rawTrial = typeof body.trial === "string" && body.trial ? body.trial : "";
     if (rawTrial && !/^cs_(test|live)_[A-Za-z0-9]{20,}$/.test(rawTrial)) throw new HttpError(400, "trial_invalid");
     const prev = await sql()`select id, item, workbook_session, state, checkout_session_id from billing.plus_checkouts where user_id = ${user.id} and state in ('reserved','pending') limit 1`;
@@ -58,7 +59,7 @@ Deno.serve(handle(async (req) => {
     trialDays = Number(r.trial_days) || 0;
   }
   const price = await ensurePrice(item);
-  const customer = user ? await customerFor(user) : undefined;
+  const customer = user && !guestPlus ? await customerFor(user) : undefined;
   const promo = item === "workbook" && typeof body.code === "string" && /^[A-Za-z0-9]{3,20}$/.test(body.code) ? await ensurePromo(body.code) : null;
   if (!promo && item === "workbook") await ensurePromo("KOMPASS20").catch(() => null); // Code existiert dann auch für manuelle Eingabe
   const mp = managedPayments();
@@ -69,19 +70,19 @@ Deno.serve(handle(async (req) => {
       mode: c.mode,
       line_items: [{ price, quantity: 1 }],
       ...(customer ? { customer } : { customer_creation: c.mode === "payment" ? "always" : undefined }),
-      client_reference_id: user?.id,
+      client_reference_id: guestPlus ? undefined : user?.id,
       success_url: `${SITE}/plus/danke/?session_id={CHECKOUT_SESSION_ID}&lang=${lang}`,
       cancel_url: back,
       locale: lang,
       ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
       ...(mp ? { managed_payments: { enabled: true } } : { billing_address_collection: "auto" as const }),
       integration_identifier: "gk_app_checkout_QWMRTZKB",
-      ...(c.mode === "subscription" ? { subscription_data: { metadata: { gk_user: user!.id, gk_item: item }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
+      ...(c.mode === "subscription" ? { subscription_data: { metadata: guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
       ...(!mp && Deno.env.get("TOS_CONSENT") === "1" ? { consent_collection: { terms_of_service: "required" } } : {}),
       ...checkoutText(mp, lang === "en"
         ? (isPlus ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : "You can cancel anytime in your account. Plus stays active until the end of the paid period.")) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
         : (isPlus ? (c.mode === "payment" ? "Plus startet sofort für die volle Laufzeit, ohne automatische Verlängerung." : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : "Jederzeit kündbar im Konto. Plus bleibt bis zum Ende des bezahlten Zeitraums aktiv.")) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
-      metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
+      metadata: { gk_item: item, ...(guestPlus ? { gk_guest: "1" } : {}), ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
     }, plusIntentId ? { idempotencyKey: "gk-plus-" + plusIntentId } : undefined);
   } catch (e) {
     if (plusIntentId) await sql()`delete from billing.plus_checkouts where id = ${plusIntentId}::uuid and state = 'reserved'`.catch(() => {});
