@@ -58,6 +58,7 @@ Deno.serve(handle(async (req) => {
     plusIntentId = String(r.id);
     trialDays = Number(r.trial_days) || 0;
   }
+  if (guestPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
   const price = await ensurePrice(item);
   const customer = user && !guestPlus ? await customerFor(user) : undefined;
   const promo = item === "workbook" && typeof body.code === "string" && /^[A-Za-z0-9]{3,20}$/.test(body.code) ? await ensurePromo(body.code) : null;

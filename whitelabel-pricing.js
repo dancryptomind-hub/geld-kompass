@@ -17,10 +17,10 @@ function offerTexts(o){
 function render(){
  const cur=select.value,o=currentOffer,live=!!(o&&cur==='EUR');
  document.querySelectorAll('[data-wl-price]').forEach(el=>{const plan=el.dataset.wlPrice,i=['professional','business','agency'].indexOf(plan);const regular=money(i<0?0:MARKETS[cur][i],cur);
-  const card=el.parentElement;card.querySelector('.eb-offer-badge')?.remove();card.querySelector('.eb-offer-note')?.remove();
+  const card=el.parentElement;card.querySelector('.eb-offer-badge')?.remove();card.querySelector('.eb-offer-note')?.remove();card.querySelector('.eb-sale')?.remove();card.classList.remove('eb-on-sale');
   if(plan==='professional'&&live){
    const t=offerTexts(o);el.textContent='';const old=document.createElement('s');old.textContent=regular;const now=document.createElement('strong');now.textContent=money(3900,cur);el.append(old,' ',now);
-   const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);
+   const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);const pct=Math.round((1-3900/MARKETS.EUR[0])*100),sale=document.createElement('div');sale.className='eb-sale';sale.setAttribute('aria-hidden','true');sale.innerHTML='<b>SALE</b><span>−'+pct+' %</span>';card.append(sale);card.classList.add('eb-on-sale');
    const note=document.createElement('p');note.className='eb-offer-note';note.textContent=EN?'for the first 12 months, then '+regular+' per month':'für die ersten 12 Monate, danach '+regular+' pro Monat';el.after(note);
   }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
  // Wise (EUR): Einmalzahlung für 12 Monate. Im Aktionsfenster gilt für Professional der Aktionspreis, den der Server berechnet.
