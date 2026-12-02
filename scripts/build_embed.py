@@ -56,7 +56,7 @@ CSS += """
 .eb-cta:focus-visible,.eb-bill button:focus-visible,.eb-mode button:focus-visible,.eb-btn:focus-visible,.eb-copyinq:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 #ebPricing,#ebCode{scroll-margin-top:110px}
 @media(max-width:700px){.eb-tiers,.eb-anchor{grid-template-columns:minmax(0,1fr)}.eb-tiers>div,.eb-anchor>div{grid-row:auto;grid-template-rows:none}.eb-tiers .eb-cta{min-height:48px}.eb-wl{flex-wrap:wrap}}
-.eb-pay-actions{display:grid;gap:8px}#ebWise button.eb-cta{width:100%;font:inherit;font-weight:800;background:transparent;cursor:pointer}.eb-pay-actions label{font-size:.9rem}.eb-pay-actions .eb-cta{display:flex;justify-content:center}.eb-risk h2{margin-top:0}
+.eb-pay-actions{display:grid;gap:8px}.eb-offer-badge{display:inline-block;align-self:flex-start;width:fit-content;margin:0 0 8px;padding:4px 12px;border-radius:999px;background:var(--gold);color:#1a1405;font-weight:800;font-size:.8rem;letter-spacing:.02em}.eb-price s{opacity:.55;font-weight:600;margin-right:6px;font-size:.7em}.eb-price strong{font-weight:800}.eb-offer-note{margin:2px 0 8px;font-size:.85rem;color:var(--gold);font-weight:700}#ebWise button.eb-cta{width:100%;font:inherit;font-weight:800;background:transparent;cursor:pointer}.eb-pay-actions label{font-size:.9rem}.eb-pay-actions .eb-cta{display:flex;justify-content:center}.eb-risk h2{margin-top:0}
 """
 
 def page(lang):

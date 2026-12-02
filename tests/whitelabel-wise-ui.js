@@ -1,8 +1,10 @@
 /* White-Label per Wise: keine Zahlung ohne Bestellung.
    Bestellung anlegen, Betrag + Referenz zeigen, erst dann Link zu Wise. Agency nur auf Anfrage. */
 const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url'), nodePath = require('node:path');
 module.exports = async function () {
   const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
+  const { catalog } = await import(pathToFileURL(nodePath.join(__dirname, '..', 'whitelabel-policy.mjs')).href);
   const b = await chromium.launch();
   const bad = [];
   const check = (ok, name) => { if (!ok) bad.push(name); };
@@ -19,6 +21,7 @@ module.exports = async function () {
     await p.route('https://cwznthfefbeglamnwyry.supabase.co/functions/v1/**', r => {
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (r.request().url().includes('whitelabel-offer')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(catalog(Date.parse(now))) });
       if (r.request().url().includes('wise-checkout')) {
         p.orders.push(JSON.parse(r.request().postData()));
         return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ mode: 'payment_link', url: payUrl, reference, amount_eur: 2388 }) });
