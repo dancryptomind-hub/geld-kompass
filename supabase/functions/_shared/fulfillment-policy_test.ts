@@ -45,3 +45,14 @@ Deno.test('White-Label-Domains werden eindeutig normalisiert und unsichere Einga
  for(const [raw,want] of [['Example.COM.','example.com'],['  app.example.co.uk  ','app.example.co.uk'],['xn--bcher-kva.example','xn--bcher-kva.example']])eq(normalize(raw),want);
  for(const raw of ['',null,'localhost','https://example.com','*.example.com','example.com/path','-bad.example','bad-.example','two..example.com','example'])eq(normalize(raw),null);
 });
+
+Deno.test('Gast-Abo ohne Konto wird mit userId null als White-Label-Lizenz erkannt',()=>{
+ const whiteLabelSubscription=(fulfillment as Record<string,unknown>).whiteLabelSubscription as (subscription:Record<string,unknown>)=>Record<string,unknown>|null;
+ const guest=(metadata:Record<string,string>)=>({status:'active',cancel_at_period_end:false,metadata,
+  items:{data:[{current_period_end:1800000000,price:{currency:'eur',lookup_key:'gk_whitelabel_professional_monthly_eur',product:'gk_whitelabel_professional'}}]}});
+ const ok=whiteLabelSubscription(guest({gk_scope:'whitelabel',gk_plan:'professional',gk_guest:'1'}));
+ eq(ok?.userId,null);eq(ok?.plan,'professional');eq(ok?.domainLimit,3);
+ eq(whiteLabelSubscription(guest({gk_scope:'whitelabel',gk_plan:'professional'})),null);
+ eq(whiteLabelSubscription(guest({gk_scope:'whitelabel',gk_plan:'professional',gk_guest:'1',gk_user:'kein-uuid'}))?.userId,null);
+ eq(whiteLabelSubscription(guest({gk_scope:'other',gk_plan:'professional',gk_guest:'1'})),null);
+});

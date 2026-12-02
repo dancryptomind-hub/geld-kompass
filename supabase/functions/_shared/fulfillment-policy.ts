@@ -12,8 +12,10 @@ type WhiteLabelSubscriptionInput = {
 };
 export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  const planValue=sub.metadata?.gk_plan;
- const userId=sub.metadata?.gk_user||'';
- if(sub.metadata?.gk_scope!=='whitelabel'||!['professional','business'].includes(planValue||'')||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))return null;
+ const rawUser=sub.metadata?.gk_user||'',validUser=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawUser);
+ // Ohne Konto bezahlt: userId bleibt leer, die Lizenz wartet auf die E-Mail-Adresse der Zahlung.
+ const userId=validUser?rawUser:null;
+ if(sub.metadata?.gk_scope!=='whitelabel'||!['professional','business'].includes(planValue||'')||(!validUser&&sub.metadata?.gk_guest!=='1'))return null;
  const plan=planValue as 'professional'|'business';
  const items=sub.items?.data;
  if(!Array.isArray(items)||items.length!==1)return null;

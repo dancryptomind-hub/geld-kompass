@@ -1,6 +1,6 @@
 export type WhiteLabelMailTemplate='license_active'|'payment_failed'|'license_cancelled'|'wise_payment_confirmed'|'wise_renewal_due';
 
-export function whiteLabelEmail(template:WhiteLabelMailTemplate,lang:'de'|'en',plan:string){
+export function whiteLabelEmail(template:WhiteLabelMailTemplate,lang:'de'|'en',plan:string,guest=false){
  const de=lang==='de',name=plan==='business'?'Business':'Professional';
  const messages={
   license_active:{subject:de?'Deine White-Label-Lizenz ist aktiv':'Your white-label licence is active',body:de?`Deine Geld-Kompass White-Label-Lizenz ${name} ist jetzt aktiv. Melde dich an, um deine Unternehmensdomains zu verwalten.`:`Your Geld-Kompass ${name} white-label licence is now active. Sign in to manage your company domains.`},
@@ -10,7 +10,8 @@ export function whiteLabelEmail(template:WhiteLabelMailTemplate,lang:'de'|'en',p
   license_cancelled:{subject:de?'Status deiner White-Label-Lizenz':'Status of your white-label licence',body:de?'Deine White-Label-Lizenz wurde beendet oder aus Sicherheitsgründen angehalten. Bitte kontaktiere uns, wenn du den Status klären möchtest.':'Your white-label licence has ended or was paused for security reasons. Please contact us if you would like to clarify its status.'},
  } as const;
  const m=messages[template];
- return {subject:m.subject,text:`${m.body}\n\n${de?'Lizenz verwalten':'Manage licence'}: https://geld-kompass.com/${de?'einbinden':'en/embed'}/\n${de?'Kontakt':'Contact'}: kontakt@geld-kompass.com`};
+ const account=guest?`\n\n${de?'Erstelle dein Konto mit dieser E-Mail-Adresse, dann gehört die Lizenz direkt dazu':'Create your account with this email address and the licence is attached to it right away'}: https://geld-kompass.com/konto/?lang=${lang}&action=signup&next=whitelabel`:'';
+ return {subject:m.subject,text:`${m.body}${account}\n\n${de?'Lizenz verwalten':'Manage licence'}: https://geld-kompass.com/${de?'einbinden':'en/embed'}/\n${de?'Kontakt':'Contact'}: kontakt@geld-kompass.com`};
 }
 
 export function parseEmailSender(raw:string):{email:string;name?:string}|null{

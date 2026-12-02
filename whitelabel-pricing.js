@@ -53,10 +53,11 @@ function wiseOrder(data){
 }
 async function buy(plan,provider){
  const access=await token();
- if(!access){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
+ // Stripe: ohne Konto zahlen, das Konto entsteht danach. Wise braucht vorab ein Konto für die Bestellung.
+ if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
  const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?(document.querySelector('[data-ebbill][aria-pressed="true"]')?.dataset.ebbill==='yr'?'year':'month'):'month';
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de'})});
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de'})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
@@ -102,4 +103,13 @@ function licensePanel(data,access){
  const list=document.createElement('ul');for(const domain of data.domains){const item=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');label.textContent=domain.hostname+' · '+domain.status;remove.type='button';remove.textContent=EN?'Remove':'Entfernen';remove.addEventListener('click',async()=>{try{licensePanel(await licenseCall(access,{action:'remove_domain',hostname:domain.hostname}),access);}catch{status(EN?'The domain could not be removed.':'Die Domain konnte nicht entfernt werden.',true);}});item.append(label,' ',remove);list.append(item);}panel.append(list);
  form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;try{licensePanel(await licenseCall(access,{action:'add_domain',hostname:input.value}),access);status(EN?'Domain saved.':'Domain gespeichert.');}catch(err){const limit=String(err.message)==='domain_limit_reached';status(limit?(EN?'Your domain limit has been reached.':'Dein Domainlimit ist erreicht.'):(EN?'The domain could not be saved.':'Die Domain konnte nicht gespeichert werden.'),true);}finally{button.disabled=false;}});
 }
-token().then(async access=>{if(access)licensePanel(await licenseCall(access).catch(()=>({license:null,domains:[]})),access);});
+// Nach der Zahlung ohne Konto: Konto mit der E-Mail-Adresse der Zahlung erstellen, dann gehört die Lizenz dazu.
+function guestSuccess(){
+ status(EN?'Payment received. Create your account with the email address you used for payment and your licence is attached right away.':'Zahlung empfangen. Erstelle jetzt dein Konto mit der E-Mail-Adresse deiner Zahlung, dann gehört die Lizenz direkt dazu.');
+ const a=document.createElement('a');a.className='eb-cta';a.href='/konto/?lang='+(EN?'en':'de')+'&action=signup&next=whitelabel';a.textContent=EN?'Create account':'Konto erstellen';
+ document.getElementById('wlCheckoutStatus')?.after(a);
+}
+token().then(async access=>{
+ if(access)licensePanel(await licenseCall(access).catch(()=>({license:null,domains:[]})),access);
+ else if(new URLSearchParams(location.search).get('wl_checkout')==='success')guestSuccess();
+});

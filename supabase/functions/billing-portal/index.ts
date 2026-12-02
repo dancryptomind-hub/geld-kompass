@@ -25,8 +25,11 @@ Deno.serve(handle(async (req) => {
   const body = await readJson(req);
   const lang = body.lang === "en" ? "en" : "de";
   const returnUrl=body.returnTo==="whitelabel"?`${SITE}/${lang==="en"?"en/embed":"einbinden"}/`:`${SITE}/app/?lang=${lang}#data`;
-  const rows = await sql()`select stripe_customer_id from billing.customers where user_id = ${user.id}`;
-  if (!rows[0]) throw new HttpError(404, "no_customer");
+  // White-Label: Kunde, dessen Abo die Lizenz bezahlt (auch bei Zahlung ohne Konto), sonst das Konto-Kundenkonto.
+  const rows = body.returnTo === "whitelabel"
+    ? await sql()`select coalesce((select stripe_customer_id from billing.whitelabel_licenses where user_id = ${user.id} and provider = 'stripe' and stripe_customer_id is not null order by updated_at desc limit 1), (select stripe_customer_id from billing.customers where user_id = ${user.id})) as stripe_customer_id`
+    : await sql()`select stripe_customer_id from billing.customers where user_id = ${user.id}`;
+  if (!rows[0]?.stripe_customer_id) throw new HttpError(404, "no_customer");
   const configuration = await portalConfig();
   const session = await stripe().billingPortal.sessions.create({ customer: rows[0].stripe_customer_id as string, return_url:returnUrl, locale: lang, ...(configuration ? { configuration } : {}) });
   return json(req, { url: session.url });

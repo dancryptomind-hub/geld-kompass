@@ -244,11 +244,22 @@ export async function syncWhiteLabelSubscription(subId: string) {
   const sub=await stripe().subscriptions.retrieve(subId);
   const wl=whiteLabelSubscription(sub);
   if(!wl)return false;
-  const period=wl.currentPeriodEnd?new Date(wl.currentPeriodEnd*1000):null;
-  await sql()`select billing.sync_whitelabel_stripe(${wl.userId}::uuid,${sub.id},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${sub.metadata?.gk_lang==='en'?'en':'de'})`;
+  const period=wl.currentPeriodEnd?new Date(wl.currentPeriodEnd*1000):null,lang=sub.metadata?.gk_lang==='en'?'en':'de';
+  let userId=wl.userId;
+  if(userId)await sql()`select billing.sync_whitelabel_stripe(${userId}::uuid,${sub.id},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang})`;
+  else{
+   // Ohne Konto bezahlt: Adresse und Kunde kommen von Stripe.
+   const customerId=typeof sub.customer==='string'?sub.customer:sub.customer?.id||null;
+   const customer=customerId?await stripe().customers.retrieve(customerId).catch(()=>null):null;
+   const email=customer&&!('deleted' in customer&&customer.deleted)?customer.email:null;
+   if(!email)throw new Error('guest_subscription_without_email');
+   const rows=await sql()`select billing.sync_whitelabel_stripe_guest(${sub.id},${email},${customerId},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang}) as id`;
+   const owner=await sql()`select user_id from billing.whitelabel_licenses where id=${rows[0].id}::uuid`;
+   userId=(owner[0]?.user_id as string|null)||null;
+  }
   const intent=sub.metadata?.gk_wl_intent||'';
   if(/^[0-9a-f-]{36}$/i.test(intent))await sql()`update billing.whitelabel_checkouts set state='complete',updated_at=now() where id=${intent}::uuid and provider='stripe'`;
-  await refreshWhiteLabelEntitlement(wl.userId);
+  if(userId)await refreshWhiteLabelEntitlement(userId);
   return true;
 }
 export async function refreshWhiteLabelEntitlement(userId:string){

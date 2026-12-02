@@ -29,3 +29,12 @@ Deno.test('E-Mail-Provider bevorzugt Brevo und fällt auf Resend zurück',()=>{
  assertEquals(resend?.provider,'resend');
  assertEquals(buildMailProviderRequest({from:'Geld-Kompass <kontakt@geld-kompass.com>',to:'a@b.de',subject:'s',text:'t',eventKey:'e'}),null);
 });
+
+Deno.test('Gast-Mail erklärt, wie das Konto zur Lizenz kommt',()=>{
+ const de=whiteLabelEmail('license_active','de','professional',true);
+ assertStringIncludes(de.text,'/konto/?lang=de&action=signup&next=whitelabel');
+ assertStringIncludes(de.text,'dieser E-Mail-Adresse');
+ const en=whiteLabelEmail('license_active','en','business',true);
+ assertStringIncludes(en.text,'/konto/?lang=en&action=signup&next=whitelabel');
+ assertEquals(whiteLabelEmail('license_active','de','professional').text.includes('action=signup'),false);
+});
