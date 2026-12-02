@@ -30,6 +30,9 @@ assert.match(pricingClient, /whitelabelWiseEnabled/, 'Wise checkout must be feat
 assert.match(pricingClient, /whitelabel-license/, 'Licence and domain management client missing');
 assert.match(pricingClient, /returnTo:'whitelabel'/, 'Stripe customer portal must return to licence management');
 assert.match(pricingClient, /add_domain/, 'Domain registration client missing');
+const checkoutSource = readFileSync('supabase/functions/whitelabel-checkout/index.ts', 'utf8');
+assert.ok(!checkoutSource.includes('consent_collection'), 'White-label checkout must not demand a terms URL that does not exist');
+assert.ok(checkoutSource.includes('custom_text'), 'White-label checkout must state the licence scope at payment');
 const billingConfig = readFileSync('billing-config.js', 'utf8');
 assert.match(billingConfig, /whitelabelCheckoutEnabled:\s*true/, 'Stripe checkout was approved on 01.12.2026');
 assert.match(billingConfig, /whitelabelWiseEnabled:\s*true/, 'Wise checkout was approved on 30.11.2026');

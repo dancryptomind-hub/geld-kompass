@@ -33,7 +33,8 @@ Deno.serve(handle(async(req)=>{
    billing_address_collection:"required",...(customer?{customer_update:{address:"auto",name:"auto"}}:{}),
    ...(coupon?{discounts:[{coupon}]}:{}),
    ...(!coupon?{allow_promotion_codes:false}:{}),
-   ...(!Deno.env.get("TOS_CONSENT")||Deno.env.get("TOS_CONSENT")==="1"?{consent_collection:{terms_of_service:"required" as const}}:{}),
+   // Keine Pflicht-Zustimmung: Stripe verlangt dafür eine AGB-Adresse in den Geschäftsdaten, die es noch nicht gibt. Der Umfang steht vor dem Kauf auf der Kasse.
+   custom_text:{submit:{message:lang==='en'?'Digital licence for 11 embeddable calculators on your registered company domains (Professional: up to 3, Business: up to 10). No client websites or reseller rights. Cancel any time at the end of the billing period in the customer portal.':'Digitale Lizenz für 11 einbettbare Rechner auf deinen eingetragenen Unternehmensdomains (Professional: bis zu 3, Business: bis zu 10). Keine Kundenwebsites oder Reseller-Rechte. Zum Ende des Abrechnungszeitraums jederzeit im Kundenportal kündbar.'}},
    subscription_data:{metadata:{gk_scope:"whitelabel",gk_plan:plan,...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent}},
    metadata:{gk_scope:"whitelabel",gk_plan:plan,...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent},
   },{idempotencyKey:"gk-wl-"+intent});
