@@ -36,6 +36,7 @@ module.exports = async function () {
       now: card?.querySelector('[data-wl-price] strong')?.innerText.trim() || '',
       struck: [...(card?.querySelectorAll('s, del') || [])].filter(visible).map(e => e.innerText.trim()),
       badge: card?.querySelector('.eb-offer-badge') && visible(card.querySelector('.eb-offer-badge')) ? card.querySelector('.eb-offer-badge').innerText.trim() : '',
+      sale: card?.querySelector('.eb-sale') && visible(card.querySelector('.eb-sale')) ? card.querySelector('.eb-sale').innerText.replace(/\s+/g, ' ').trim() : '',
       banner: visible(document.getElementById('wlOffer')) ? document.getElementById('wlOffer').innerText.replace(/\s+/g, ' ') : '',
       wise: visible(document.getElementById('gk-seasonal-offer')) ? document.getElementById('gk-seasonal-offer').innerText.replace(/\s+/g, ' ') : '',
       business: document.querySelector('[data-wl-price="business"]')?.innerText.trim(),
@@ -50,6 +51,7 @@ module.exports = async function () {
       check(/79/.test(s.struck.join(' ')), url + ': alter Preis 79 nicht durchgestrichen (' + JSON.stringify(s.struck) + ')');
       check(/39/.test(s.now), url + ': Angebotspreis 39 nicht groß sichtbar (' + s.price + ')');
       check(s.badge.includes('Black Friday'), url + ': Plakette fehlt (' + s.badge + ')');
+      check(/SALE/.test(s.sale) && /51/.test(s.sale), url + ': SALE-Siegel mit -51 % fehlt (' + s.sale + ')');
       check(s.business.includes('199'), url + ': Business darf sich nicht ändern');
       check(!/Berlin/i.test(s.banner), url + ': Berlin steht noch im Angebotstext');
       check(de ? /Genfer Zeit/.test(s.banner) : /Geneva time/.test(s.banner), url + ': Genfer Zeit fehlt (' + s.banner + ')');
@@ -57,7 +59,7 @@ module.exports = async function () {
 
       await later(p, '2026-12-08T09:00:00Z');
       s = await state(p);
-      check(s.struck.length === 0 && s.badge === '' && s.banner === '' && /79/.test(s.price), url + ': Angebot bleibt nach Ende sichtbar ' + JSON.stringify(s));
+      check(s.struck.length === 0 && s.badge === '' && s.sale === '' && s.banner === '' && /79/.test(s.price), url + ': Angebot bleibt nach Ende sichtbar ' + JSON.stringify(s));
 
       await later(p, '2026-12-24T09:00:00Z');
       s = await state(p);
@@ -67,7 +69,7 @@ module.exports = async function () {
 
       await p.selectOption('#wlCurrency', 'USD');
       s = await state(p);
-      check(s.struck.length === 0 && s.badge === '' && /89/.test(s.price), url + ': Angebot darf nur in Euro gelten (' + s.price + ')');
+      check(s.struck.length === 0 && s.badge === '' && s.sale === '' && /89/.test(s.price), url + ': Angebot darf nur in Euro gelten (' + s.price + ')');
       check(p.errs.length === 0, url + ': JS-Fehler ' + p.errs[0]);
       await p.context().close();
     }
