@@ -1,4 +1,4 @@
-import {MARKETS,currencyForCountry} from '/whitelabel-policy.mjs';
+import {MARKETS,currencyForCountry,OFFER_TIMEZONE} from '/whitelabel-policy.mjs';
 const EN=document.documentElement.lang==='en', select=document.getElementById('wlCurrency'), box=document.getElementById('wlOffer'), note=document.getElementById('wlCountryNote');
 const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel-offer';
 const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
@@ -6,12 +6,29 @@ let currentOffer=null,manual=false,expiry;
 const billing=window.GK_BILLING||{},account=window.GK_ACCOUNT_CONFIG||{};
 const authClient=window.supabase&&account.url&&account.key?window.supabase.createClient(account.url,account.key,{auth:{storageKey:'gk.account.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}}):null;
 function money(amount,cur){return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,maximumFractionDigits:0}).format(amount/100);}
+// Letzte gültige Minute des Fensters in Genfer Zeit, z. B. „7. Dezember 2026, 23:59 Uhr“.
+function offerEnd(o){const d=new Date(Date.parse(o.end)-60000);return new Intl.DateTimeFormat(EN?'en-GB':'de-DE',{timeZone:OFFER_TIMEZONE,day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(',',EN?' at':',')+(EN?'':' Uhr');}
+function offerTexts(o){
+ const end=offerEnd(o),zone=EN?'Geneva time':'Genfer Zeit';
+ return {title:o.title[EN?'en':'de'],badge:o.badge[EN?'en':'de'],
+  banner:o.title[EN?'en':'de']+': '+(EN?'€39 per month for the first 12 payments, then currently €79 per month. Valid until '+end+' ('+zone+'). Includes applicable indirect taxes.':'39 € pro Monat für die ersten 12 Zahlungen, danach derzeit 79 € pro Monat. Gültig bis '+end+' ('+zone+'). Einschließlich anfallender indirekter Steuern.'),
+  wise:EN?'Professional: €39 per month for the first 12 months (€468 in total), or €468 paid once upfront. Valid until '+end+' ('+zone+'). Afterwards the current standard price is €79 per month. Offer eligibility is checked before payment.':'Professional: 39 EUR pro Monat für die ersten 12 Monate (insgesamt 468 EUR) oder einmalig 468 EUR vorauszahlen. Gültig bis '+end+' ('+zone+'). Danach aktuell 79 EUR pro Monat. Die Angebotsberechtigung wird vor Zahlung geprüft.'};
+}
 function render(){
- const cur=select.value;
- document.querySelectorAll('[data-wl-price]').forEach(el=>{const plan=el.dataset.wlPrice,i=['professional','business','agency'].indexOf(plan);el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+money(i<0?0:(plan==='professional'&&cur==='EUR'&&currentOffer?3900:MARKETS[cur][i]),cur);});
+ const cur=select.value,o=currentOffer,live=!!(o&&cur==='EUR');
+ document.querySelectorAll('[data-wl-price]').forEach(el=>{const plan=el.dataset.wlPrice,i=['professional','business','agency'].indexOf(plan);const regular=money(i<0?0:MARKETS[cur][i],cur);
+  const card=el.parentElement;card.querySelector('.eb-offer-badge')?.remove();card.querySelector('.eb-offer-note')?.remove();
+  if(plan==='professional'&&live){
+   const t=offerTexts(o);el.textContent='';const old=document.createElement('s');old.textContent=regular;const now=document.createElement('strong');now.textContent=money(3900,cur);el.append(old,' ',now);
+   const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);
+   const note=document.createElement('p');note.className='eb-offer-note';note.textContent=EN?'for the first 12 months, then '+regular+' per month':'für die ersten 12 Monate, danach '+regular+' pro Monat';el.after(note);
+  }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
+ // Wise (EUR): Einmalzahlung für 12 Monate. Im Aktionsfenster gilt für Professional der Aktionspreis, den der Server berechnet.
+ document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise,total=plan==='professional'&&live?46800:(plan==='professional'?94800:238800);
+  btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
  document.querySelectorAll('[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
- const o=currentOffer;box.hidden=!(o&&cur==='EUR');
- if(!box.hidden)box.textContent=o.label+': '+(EN?'€39 per month for the first 12 monthly payments, then currently €79 per month. New agreements through ':'39 € pro Monat für die ersten 12 monatlichen Zahlungen, danach derzeit 79 € pro Monat. Neue Abschlüsse bis einschließlich ')+o.endDate+(EN?', 23:59 Europe/Berlin. Includes applicable indirect taxes.':', 23:59 Uhr Europe/Berlin. Einschließlich anfallender indirekter Steuern.');
+ box.hidden=!live;
+ if(live)box.textContent=offerTexts(o).banner;
 }
 async function refresh(){
  clearTimeout(expiry);currentOffer=null;render();
@@ -49,13 +66,13 @@ function wiseOrder(data){
  if(data.mode==='bank_transfer')add('p',data.beneficiary+' · IBAN '+data.iban+(data.bic?' · BIC '+data.bic:''));
  add('p',EN?'Enter this reference with your payment. If Wise offers no field for it, email it to kontakt@geld-kompass.com. Your licence is activated once the payment has been received and checked.':'Gib diese Referenz bei der Zahlung an. Bietet Wise dafür kein Feld, sende sie an kontakt@geld-kompass.com. Deine Lizenz wird nach geprüftem Zahlungseingang freigeschaltet.');
  if(/^https:\/\/(wise\.com|pay\.wise\.com)\//.test(data.url||'')){const a=add('a',EN?'Continue to Wise':'Weiter zu Wise');a.className='eb-cta';a.href=data.url;a.target='_blank';a.rel='noopener noreferrer';}
- document.getElementById('ebWise').append(panel);panel.scrollIntoView({block:'nearest'});
+ (document.getElementById('wlWiseSlot')||document.body).append(panel);panel.scrollIntoView({block:'nearest'});
 }
 async function buy(plan,provider){
  const access=await token();
  // Stripe: ohne Konto zahlen, das Konto entsteht danach. Wise braucht vorab ein Konto für die Bestellung.
  if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
- const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?(document.querySelector('[data-ebbill][aria-pressed="true"]')?.dataset.ebbill==='yr'?'year':'month'):'month';
+ const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
  const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de'})});
  const data=await r.json().catch(()=>({}));
@@ -70,7 +87,7 @@ if(billing.whitelabelCheckoutEnabled){
  document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{a.textContent=EN?'Buy licence':'Lizenz kaufen';a.href='#ebPricing';a.addEventListener('click',e=>{e.preventDefault();buy(a.dataset.wlInquiry,'stripe');});});
 }
 if(billing.whitelabelWiseEnabled){
- document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="offer"],[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise==='business'?'business':'professional','wise');},true);
+ document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
 }
 
 async function licenseCall(access,body){

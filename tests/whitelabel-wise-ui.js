@@ -1,8 +1,10 @@
 /* White-Label per Wise: keine Zahlung ohne Bestellung.
    Bestellung anlegen, Betrag + Referenz zeigen, erst dann Link zu Wise. Agency nur auf Anfrage. */
 const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url'), nodePath = require('node:path');
 module.exports = async function () {
   const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
+  const { catalog } = await import(pathToFileURL(nodePath.join(__dirname, '..', 'whitelabel-policy.mjs')).href);
   const b = await chromium.launch();
   const bad = [];
   const check = (ok, name) => { if (!ok) bad.push(name); };
@@ -19,6 +21,7 @@ module.exports = async function () {
     await p.route('https://cwznthfefbeglamnwyry.supabase.co/functions/v1/**', r => {
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (r.request().url().includes('whitelabel-offer')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(catalog(Date.parse(now))) });
       if (r.request().url().includes('wise-checkout')) {
         p.orders.push(JSON.parse(r.request().postData()));
         return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ mode: 'payment_link', url: payUrl, reference, amount_eur: 2388 }) });
@@ -33,10 +36,13 @@ module.exports = async function () {
   for (const path of ['/einbinden/', '/en/embed/']) {
     const offer = await open(path, '2026-12-01T12:00:00Z', true);
     check(!(await offer.content()).includes('wise.com/pay/'), path + ': fester Wise-Link auf der Seite');
-    check(await offer.locator('[data-wise="offer"]').isVisible(), path + ': Aktionsknopf fehlt');
-    check(!(await offer.locator('[data-wise="professional"]').isVisible()), path + ': regulaerer Professional-Knopf waehrend Aktion sichtbar');
-    check((await offer.locator('#ebWise a[href^="mailto:"][href*="Agency"]').count()) === 1, path + ': Agency-Anfrage fehlt');
-    check((await offer.locator('[data-wise="agency"]').count()) === 0, path + ': Agency-Zahlknopf noch da');
+    check(!/Wise Business/i.test(await offer.locator('body').innerText()), path + ': "Wise Business" steht noch auf der Seite');
+    check((await offer.locator('[data-wise]').count()) === 2, path + ': genau ein Wise-Knopf je Paket erwartet, gefunden ' + await offer.locator('[data-wise]').count());
+    const labelPro = (await offer.locator('[data-wise="professional"]').innerText()).replace(/\s+/g, ' ');
+    check(/^(Mit Wise zahlen|Pay with Wise)/.test(labelPro) && /468/.test(labelPro), path + ': Professional-Wise-Knopf waehrend Aktion falsch: ' + labelPro);
+    check(/2[.,]?388/.test(await offer.locator('[data-wise="business"]').innerText()), path + ': Business-Wise-Knopf ohne 2.388');
+    check((await offer.locator('#ebWise, #gk-seasonal-offer, [data-wise="agency"], [data-wise="offer"]').count()) === 0, path + ': alter Wise-Bereich noch da');
+    check((await offer.locator('a[href^="mailto:"][data-wl-inquiry="agency"]').count()) === 1, path + ': Agency-Anfrage fehlt');
     await offer.locator('[data-wise="business"]').click();
     await offer.waitForTimeout(500);
     check(offer.orders.length === 1 && offer.orders[0].plan === 'business' && offer.orders[0].interval === 'year', path + ': Bestellung falsch ' + JSON.stringify(offer.orders));
@@ -49,8 +55,7 @@ module.exports = async function () {
     check(offer.errs.length === 0, path + ': JS-Fehler ' + offer.errs);
 
     const regular = await open(path, '2026-12-10T12:00:00Z', true);
-    check(await regular.locator('[data-wise="professional"]').isVisible(), path + ': Professional ausserhalb der Aktion fehlt');
-    check(!(await regular.locator('[data-wise="offer"]').isVisible()), path + ': Aktionsknopf ausserhalb der Aktion sichtbar');
+    check(/948/.test(await regular.locator('[data-wise="professional"]').innerText()), path + ': Professional-Wise-Knopf ausserhalb der Aktion ohne 948');
 
     const guest = await open(path, '2026-12-10T12:00:00Z', false);
     await guest.locator('[data-wise="professional"]').click();

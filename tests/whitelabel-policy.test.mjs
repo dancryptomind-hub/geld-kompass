@@ -35,3 +35,21 @@ a.equal(seasonal.amount,3900);a.equal(seasonal.regularAmount,7900);a.equal(seaso
 a.equal(isPrivatePlusSubscription({metadata:{gk_user:'spoofed'},items:{data:[]}}),false);
 const near=catalog(at('2026-12-07T22:59:50Z'));a.equal(near.validUntil,'2026-12-07T23:00:00.000Z');a.equal(near.checkoutEnabled,false);
 console.log('Policy: 8 time boundaries, 10 countries, 30 price/promotion cases, 5 product isolation cases passed. No Stripe billing simulation.');
+
+// Angebotsfenster: Zeitzone Genf, jedes Fenster mit eigenen Texten (DE/EN), keine Überschneidung.
+{
+ const { WINDOWS, catalog } = await import('../whitelabel-policy.mjs');
+ const ids = new Set();
+ let previousEnd = 0;
+ for (const w of [...WINDOWS].sort((x, y) => Date.parse(x.start) - Date.parse(y.start))) {
+  a.ok(!ids.has(w.id), 'unique window id ' + w.id); ids.add(w.id);
+  a.ok(Date.parse(w.start) < Date.parse(w.end), w.id + ' starts before it ends');
+  a.ok(Date.parse(w.start) >= previousEnd, w.id + ' must not overlap');
+  previousEnd = Date.parse(w.end);
+  for (const field of ['title', 'badge']) for (const lang of ['de', 'en']) a.ok(String(w[field]?.[lang] || '').length > 2, w.id + ' ' + field + ' ' + lang);
+ }
+ const live = catalog(Date.parse('2026-12-01T12:00:00Z')).offer;
+ a.equal(live.timezone, 'Europe/Zurich');
+ a.equal(live.badge.en, 'Black Friday');
+ a.equal(catalog(Date.parse('2026-12-10T12:00:00Z')).offer, null);
+}
