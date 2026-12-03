@@ -75,7 +75,7 @@ Deno.test('White-Label-Checkout akzeptiert ausschließlich den bestätigten akti
  }
 });
 
-Deno.test('White-Label-Aktion wird serverseitig auf 12 EUR-Monatszahlungen begrenzt', async () => {
+Deno.test('White-Label-Aktion wird serverseitig auf die erste EUR-Monatszahlung begrenzt', async () => {
  const module=await import('./billing.ts') as Record<string,unknown>;
  const candidate=module.ensureWhiteLabelOfferCoupon;eq(typeof candidate,'function','Aktionsprüfung vorhanden');
  const ensure=candidate as (quote:Record<string,unknown>,stripe:unknown)=>Promise<string|null>;
@@ -86,6 +86,10 @@ Deno.test('White-Label-Aktion wird serverseitig auf 12 EUR-Monatszahlungen begre
  const offer={...regular,amount:3900,discountPayments:1,offer:{id:'black_friday_2026'}};
  eq(await ensure(offer,fake),'gk_wl_professional_first_month_eur_2026','Gutschein-ID');
  eq(created,{id:'gk_wl_professional_first_month_eur_2026',name:'White-Label Professional · 40 EUR Rabatt im ersten Monat',amount_off:4000,currency:'eur',duration:'once',applies_to:{products:['gk_whitelabel_professional']}},'exakt einmalig 40 EUR Nachlass');
+ const stored={valid:true,amount_off:4000,currency:'eur',duration:'once'};
+ eq(await ensure(offer,{coupons:{retrieve:async()=>stored}}),'gk_wl_professional_first_month_eur_2026','vorhandenen einmaligen Gutschein nutzen');
+ let oldCode='';try{await ensure(offer,{coupons:{retrieve:async()=>({...stored,duration:'repeating',duration_in_months:12})}});}catch(e){oldCode=(e as HttpError).code;}
+ eq(oldCode,'offer_configuration_mismatch','wiederkehrenden Gutschein gesperrt');
  for(const bad of [{...offer,plan:'business'},{...offer,currency:'USD'},{...offer,amount:3800},{...offer,discountPayments:12},{...offer,regularAmount:7800}]){
   let code='';try{await ensure(bad,fake);}catch(e){code=(e as HttpError).code;}eq(code,'offer_configuration_mismatch','falsche Aktion gesperrt');
  }
