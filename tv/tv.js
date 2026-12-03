@@ -43,7 +43,7 @@
     );
     acts.innerHTML =
       '<a class="btn pri" id="tvLoginBtn" href="/konto/?lang=' + (en ? 'en' : 'de') + '&next=tv">' + T('Mit Konto anmelden', 'Sign in with account') + '</a>' +
-      '<a class="btn" id="tvPlusBtn" href="/app/?lang=' + (en ? 'en' : 'de') + '#plus">' + T('Plus entdecken', 'Discover Plus') + '</a>';
+      '<a class="btn sec" id="tvPlusBtn" href="/app/?lang=' + (en ? 'en' : 'de') + '#plus">' + T('Plus entdecken', 'Discover Plus') + '</a>';
   }
 
   function renderNoPlus(email) {
@@ -55,7 +55,7 @@
     );
     acts.innerHTML =
       '<a class="btn pri" id="tvPlusBtn" href="/app/?lang=' + (en ? 'en' : 'de') + '#plus">' + T('Geld-Kompass Plus freischalten', 'Unlock Money Compass Plus') + '</a>' +
-      '<a class="btn" href="/konto/?lang=' + (en ? 'en' : 'de') + '&next=tv">' + T('Konto wechseln', 'Switch account') + '</a>';
+      '<a class="btn sec" href="/konto/?lang=' + (en ? 'en' : 'de') + '&next=tv">' + T('Konto wechseln', 'Switch account') + '</a>';
   }
 
   function triggerDownload(token, btn) {
@@ -97,7 +97,7 @@
       'Plus active for ' + email + '. Version ' + ((info && info.version) || '1.0.0') + (kb ? ' (' + kb + ')' : '') + ' is ready.'
     );
     acts.innerHTML = '<button class="btn pri" type="button" id="tvDownloadBtn">' + T('Geld-Kompass-Pro-TV.zip herunterladen', 'Download Geld-Kompass-Pro-TV.zip') + '</button>' +
-      '<a class="btn" href="/app/?lang=' + (en ? 'en' : 'de') + '#data">' + T('Backup (.json) exportieren', 'Export backup (.json)') + '</a>';
+      '<a class="btn sec" href="/app/?lang=' + (en ? 'en' : 'de') + '#data">' + T('Backup (.json) exportieren', 'Export backup (.json)') + '</a>';
     $('tvDownloadBtn').addEventListener('click', function () { triggerDownload(token, this); });
   }
 
