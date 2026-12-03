@@ -16,7 +16,7 @@ module.exports = async function () {
     await p.clock.install({ time: new Date('2026-12-03T12:00:00Z') });
     await c.route('**/billing-config.js*', async r => {
       const res = await r.fetch(); let body = await res.text();
-      if (enabled) body = body.replace('cryptoEnabled: false', 'cryptoEnabled: true');
+      body = enabled ? body.replace('cryptoEnabled: false', 'cryptoEnabled: true') : body.replace('cryptoEnabled: true', 'cryptoEnabled: false');
       return r.fulfill({ response: res, body });
     });
     await c.route('https://cwznthfefbeglamnwyry.supabase.co/functions/v1/**', r => {

@@ -49,7 +49,7 @@ export function addressFor(network: Network): string {
 /** Erlaubte Kombinationen: BTC nur auf Bitcoin, Stablecoins nur auf den Netzen aus TOKENS. */
 export function decimalsFor(asset: Asset, network: Network): number | null {
   if (asset === "BTC") return network === "bitcoin" ? 8 : null;
-  const list = TOKENS[asset][network as Exclude<Network, "bitcoin">];
+  const list = (TOKENS as Record<string, Record<string, Array<{ decimals: number }>>>)[asset]?.[network];
   return list && list.length ? list[0].decimals : null;
 }
 
