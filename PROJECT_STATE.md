@@ -64,3 +64,10 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 
 1. In `/Users/dancryptomind/Developer/geld-kompass` auf Branch `codex/whitelabel-billing-nov28` einen Pull Request gegen `main` öffnen (oder nach Merge von PR #2 `scripts/build_embed.py` um die Wise-Zahlungsoption für White-Label-Tarife erweitern) und die GitHub-Actions-CI inkl. Playwright (`tests/billing-ui.js` & `tests/wise-billing.js`) prüfen.
 2. Nach Dans Freigabe und Hinterlegung der Wise-Secrets in Supabase: Migration + `wise-checkout`/`wise-webhook` deployen, testen und `wiseEnabled: true` schalten.
+
+## Ergänzung 2026-12-03 · Realistische Weltkugel (separater Entwurf)
+
+- PR #19, Branch `dot/realistic-world-globe`, auf Main `49f70ed` abgeglichen. Kein eigener Eingriff in Stripe, Wise, Kontoabläufe oder CI-Konfiguration.
+- Vollbildansicht mit 63 Städten. Suche nach Stadt, Land oder Währung auf Deutsch/Englisch, inkl. Tastatursteuerung. Bei Ausfall des 3D-Renderers bleibt der 2D-Globus bedienbar. Bildquellen siehe `globus/SOURCES.md`; Wetter ist nicht Teil dieser Version.
+- Nächster Schritt: GitHub-Checks zum neuen Stand prüfen, lokale Mac-Änderungen mit Claude abgleichen und die Veröffentlichung separat freigeben. Keine Arbeiten am Zahlungsweg daran koppeln.
+- White-Label erst nach Abnahme des eigenen Globus: Partner-Branding und responsive Einbettung festlegen, Domain-/Lizenzregeln serverseitig anwenden, Quellenhinweise erhalten und Einbettung in einer echten Partner-Testseite prüfen. Noch kein Verkaufsversprechen.

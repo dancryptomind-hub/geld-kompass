@@ -47,3 +47,10 @@ radial-gradient(ellipse at 43% 53%,#1c40699c 0,#0c1631a6 38%,transparent 74%),#0
 
 .lp-globe .nomad-art{border-radius:.9rem;background:radial-gradient(circle at 8% 18%,#e6efff80 0 1px,transparent 1.7px) 0 0/127px 113px,radial-gradient(circle at 45% 54%,#223a61,#090f20 72%);padding-bottom:.4rem;color:#f2f4ff}
 .lp-globe .globe-help,.lp-globe .globe-open{margin-inline:.5rem}
+
+.earth-search-label{display:block;color:#c3cfe6;font-size:.82rem;margin-bottom:.35rem}
+.earth-city-search{display:block;width:100%;min-height:2.75rem;border:1px solid #778db6;background:#080f22;color:#f0f4ff;border-radius:.55rem;padding:.45rem .65rem;font:inherit}
+.earth-city-search::placeholder{color:#aebbd3}
+.earth-search-status{font-size:.8rem;color:#c3cfe6;margin:.35rem 0}
+.earth-search-status:empty{margin:0}
+.globe-full .globe-tabs button[hidden]{display:none}

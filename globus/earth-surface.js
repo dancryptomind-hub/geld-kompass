@@ -68,7 +68,7 @@
     const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     const a=gl.getAttribLocation(p,'pos'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    let ready=false,lost=false;
+    let ready=false,lost=false,resize=null;
     function load(file,index) {
       return new Promise((ok,no)=>{
         const img=new Image();
@@ -84,18 +84,23 @@
       });
     }
     svg.before(canvas);
-    canvas.addEventListener('webglcontextlost',()=>{
-      lost=true; ready=false; canvas.remove(); svg.parentElement.classList.remove('earth-ready');
-    });
+    function useFallback(){
+      if(lost)return;
+      lost=true; ready=false;
+      if(resize)resize.disconnect();
+      canvas.remove();
+      svg.parentElement.classList.remove('earth-ready');
+      redraw();
+    }
+    canvas.addEventListener('webglcontextlost',useFallback,{once:true});
     Promise.all([load('earth-day.webp',0),load('earth-night.webp',1)]).then(()=>{
       if(lost)return;
       gl.uniform1i(loc.dayMap,0);gl.uniform1i(loc.nightMap,1);
       ready=true; svg.parentElement.classList.add('earth-ready'); redraw();
-    }).catch(()=>canvas.remove());
+    }).catch(useFallback);
     if(window.ResizeObserver){
-      const resize=new ResizeObserver(()=>redraw());
+      resize=new ResizeObserver(()=>redraw());
       resize.observe(svg);
-      canvas.addEventListener('webglcontextlost',()=>resize.disconnect(),{once:true});
     }
     return function draw(lon,lat,zoom) {
       if(!ready)return;

@@ -51,6 +51,8 @@ const fs = require('fs');
   await p.click('#plusGo');
   await p.waitForURL(/checkout\.stripe\.com/, { timeout: 5000 }).catch(() => bad.push('Plus-Abo ohne Konto führt nicht zur Kasse: ' + p.url()));
   if (!p.calls.some(c => /billing-checkout/.test(c) && /plus_yearly/.test(c))) bad.push('Plus-Abo ohne Konto: Kasse nicht aufgerufen ' + JSON.stringify(p.calls));
+  { const call = p.calls.find(c => /billing-checkout/.test(c) && /plus_yearly/.test(c)) || ''; const st = await p.context().storageState(); const org = (st.origins || []).find(o => o.origin === new URL(base).origin) || { localStorage: [] }; const sec = (org.localStorage.find(x => x.name === 'gk-plus-secret') || {}).value || '';
+    const want = require('crypto').createHash('sha256').update(sec).digest('hex'); if (!/^[a-f0-9]{64}$/.test(sec) || !call.includes('"claim_hash":"' + want + '"')) bad.push('Plus-Gastkauf ohne Kaufgeheimnis/Hash: ' + call.slice(0, 200)); }
   // Pässe (5/10 Jahre) brauchen weiter erst das Konto.
   await p.goto(base + '/app/?lang=de#plus'); await p.waitForTimeout(1500);
   await p.evaluate(() => { const r = document.querySelector('#plusDlg input[value=plus_5y]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } });

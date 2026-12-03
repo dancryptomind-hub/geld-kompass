@@ -12,7 +12,7 @@
 <script src="/visuals.js" defer></script>
 <script defer src="/vendor/d3-geo/d3-array-3.2.4.min.js"></script>
 <script defer src="/vendor/d3-geo/d3-geo-3.1.1.min.js"></script>
-<link rel="stylesheet" href="/globus/globe.css?v1"><script defer src="/globus/earth-surface.js?v1"></script><script defer src="/home-globe.js?v20261203earth"></script>
+<link rel="stylesheet" href="/globus/globe.css?v2"><script defer src="/globus/earth-surface.js?v2"></script><script defer src="/home-globe.js?v20261203earth2"></script>
 </head>
 <body class="globe-full">
 <header class="earth-header"><a href="/" data-earth-home>Geld-Kompass Pro</a><a href="?lang=en" data-earth-language>English</a></header>
@@ -26,7 +26,11 @@
   <aside class="earth-panel">
     <div class="globe-readout" data-globe-readout aria-live="polite"><div><small>Stadt</small><b data-globe-city>Lissabon</b></div><div><small>Land</small><b data-globe-country-name>Portugal</b></div><div><small>Währung</small><b data-globe-currency>EUR</b></div></div>
     <div class="globe-details" data-globe-details><div><small data-earth-en="Local time">Ortszeit</small><b data-geo-clock></b><span data-geo-date></span><span data-geo-zone></span></div><div><small data-earth-en="Sun · elevation">Sonne · Höhe</small><b data-geo-sun></b></div><div><small data-earth-en="Moon · approx. illumination">Mond · ungefähre Beleuchtung</small><b data-geo-moon></b></div></div>
-    <h2 data-earth-en="Choose a city">Stadt auswählen</h2><div class="globe-tabs" data-globe-tabs role="group" aria-label="Stadt auswählen"></div>
+    <h2 data-earth-en="Choose a city">Stadt auswählen</h2>
+    <label for="earth-city-search" class="earth-search-label" data-earth-en="Search by city, country or currency">Stadt, Land oder Währung suchen</label>
+    <input type="search" id="earth-city-search" class="earth-city-search" aria-controls="earth-city-list" autocomplete="off" spellcheck="false" placeholder="z. B. Kuala Lumpur">
+    <p class="earth-search-status" data-earth-search-status role="status"></p>
+    <div id="earth-city-list" class="globe-tabs" data-globe-tabs role="group" aria-label="Stadt auswählen"></div>
   </aside>
 </main>
 </body>

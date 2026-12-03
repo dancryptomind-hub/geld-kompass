@@ -112,10 +112,11 @@ def page(lang):
 </main>
 <footer><div class="wrap">{t['foot']}</div></footer>
 <script src="/embed.js"></script>
-<script src="/billing-config.js"></script>
+<script src="/billing-config.js?v20261203"></script>
+<script src="/crypto-pay.js?v20261203" defer></script>
 <script src="/assets/supabase-2.118.0.js"></script>
 <script src="/konto/config.js"></script>
-<script type="module" src="/whitelabel-pricing.js"></script>
+<script type="module" src="/whitelabel-pricing.js?v20261203"></script>
 <script>{js}</script>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>

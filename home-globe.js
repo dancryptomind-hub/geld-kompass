@@ -112,7 +112,43 @@ function init(){
   }
 
   function cityButton(c){var b=document.createElement('button');b.type='button';b.dataset.globeCity=c.id;b.dataset.globeCountry=c.code;b.setAttribute('aria-pressed',String(c.id===selected.id));b.innerHTML='<span class="globe-flag" aria-hidden="true">'+c.flag+'</span><span class="globe-cityname">'+c.city+'</span>'+(c.capital?'<small>'+(en?'Capital':'Hauptstadt')+'</small>':'');var time=document.createElement('time');time.className='globe-clock';time.dataset.cityClock=c.id;b.appendChild(time);return b;}
-  function buildTabs(){if(!tabs)return;tabs.replaceChildren();cities.forEach(function(c){tabs.appendChild(cityButton(c));});tabs.addEventListener('click',function(e){var b=e.target.closest('[data-globe-city]');if(b)choose(b.dataset.globeCity);});}
+  function normalizeCityQuery(value){
+    return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function buildTabs(){
+    if(!tabs)return;
+    tabs.replaceChildren();
+    var entries=cities.map(function(c){
+      var b=cityButton(c);
+      tabs.appendChild(b);
+      return {id:c.id,button:b,text:normalizeCityQuery([c.city,c.country,c.currency,c.id].join(' '))};
+    });
+    tabs.addEventListener('click',function(e){var b=e.target.closest('[data-globe-city]');if(b)choose(b.dataset.globeCity);});
+    var search=document.getElementById('earth-city-search'),status=document.querySelector('[data-earth-search-status]');
+    if(!search||!status)return;
+    if(en)search.placeholder='e.g. Kuala Lumpur';
+    var visible=entries;
+    function filter(){
+      var query=normalizeCityQuery(search.value),terms=query?query.split(' '):[];
+      visible=entries.filter(function(entry){
+        var match=terms.every(function(term){return entry.text.includes(term);});
+        entry.button.hidden=!match;
+        return match;
+      });
+      tabs.scrollTop=0;
+      status.textContent=!query?'':!visible.length?(en?'No matching cities.':'Keine passenden Städte.'):(en?visible.length+(visible.length===1?' city found':' cities found'):visible.length+(visible.length===1?' Stadt gefunden':' Städte gefunden'));
+    }
+    search.addEventListener('input',filter);
+    search.addEventListener('keydown',function(e){
+      if(e.isComposing)return;
+      if(e.key==='Enter'&&visible.length){
+        e.preventDefault();choose(visible[0].id);visible[0].button.focus();
+      }else if(e.key==='Escape'&&search.value){
+        e.preventDefault();search.value='';filter();
+      }
+    });
+    filter();
+  }
   function draw(){if(drawSurface)drawSurface(lon,lat,zoom);projection.rotate([-lon,-lat]).scale(zoom);svg.dataset.rotation=lon.toFixed(1)+','+lat.toFixed(1);svg.dataset.zoom=Math.round(zoom);if(land)landNode.setAttribute('d',path(land)||'');gridNode.setAttribute('d',path(grid)||'');routes.setAttribute('d',path({type:'LineString',coordinates:cities.filter(function(c){return c.capital;}).map(function(c){return c.coord;})})||'');pins.replaceChildren();var realistic=svg.parentElement.classList.contains('earth-ready'),visibleAngle=realistic?Math.PI/2:Math.asin(Math.min(1,154/zoom));cities.forEach(function(c){if(d3.geoDistance([lon,lat],c.coord)>=visibleAngle)return;var xy=projection(c.coord);if(xy[0]<8||xy[0]>592||xy[1]<8||xy[1]>392)return;var g=document.createElementNS('http://www.w3.org/2000/svg','g'),on=c.id===selected.id,title=document.createElementNS('http://www.w3.org/2000/svg','title');g.classList.add('globe-pin');g.dataset.globePin=c.id;g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',c.city+', '+c.country+', '+c.currency);g.setAttribute('transform','translate('+xy[0].toFixed(2)+','+xy[1].toFixed(2)+')');title.textContent=c.city+', '+c.country;g.appendChild(title);var halo=document.createElementNS('http://www.w3.org/2000/svg','circle');halo.setAttribute('r',on?'13':'9');halo.setAttribute('fill',on?'#f3cf83':'#75cfc2');halo.setAttribute('opacity','.16');g.appendChild(halo);var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('r',on?'5':'3.4');dot.setAttribute('fill',on?'#f3cf83':'#75cfc2');dot.setAttribute('stroke','#0e1c34');dot.setAttribute('stroke-width','1.4');g.appendChild(dot);if(on){var text=document.createElementNS('http://www.w3.org/2000/svg','text');text.setAttribute('x','11');text.setAttribute('y','-8');text.setAttribute('fill','#f7e7bf');text.setAttribute('font-size','12');text.setAttribute('font-family','Figtree,sans-serif');text.setAttribute('paint-order','stroke');text.setAttribute('stroke','#0e1c34');text.setAttribute('stroke-width','3');text.setAttribute('stroke-linejoin','round');text.textContent=c.city;g.appendChild(text);}pins.appendChild(g);});}
   function setZoom(value){zoom=Math.max(158,Math.min(880,value));draw();document.querySelectorAll('[data-globe-zoom]').forEach(function(b){if(b.dataset.globeZoom==='in')b.disabled=zoom>=880;if(b.dataset.globeZoom==='out')b.disabled=zoom<=158;});}
   function choose(id){var city=cities.find(function(c){return c.id===id;});if(!city)return;selected=city;document.querySelectorAll('[data-globe-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.globeCity===id));});var read=document.querySelector('[data-globe-readout]');read.querySelector('[data-globe-city]').textContent=city.city;read.querySelector('[data-globe-country-name]').textContent=city.country;read.querySelector('[data-globe-currency]').textContent=city.currency;updateTimes();var a=lon,b=lat,end=city.coord[0],targetLat=Math.max(-78,Math.min(78,city.coord[1])),delta=((end-a+540)%360)-180,start=performance.now();cancelAnimationFrame(frame);if(matchMedia('(prefers-reduced-motion:reduce)').matches){lon=end;lat=targetLat;draw();return;}function tick(now){var t=Math.min(1,(now-start)/650),ease=1-Math.pow(1-t,3);lon=a+delta*ease;lat=b+(targetLat-b)*ease;draw();if(t<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
