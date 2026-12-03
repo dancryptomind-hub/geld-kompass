@@ -1,7 +1,7 @@
 // Geld-Kompass Pro · Wise Business Helfer (zusätzliche Zahlungsalternative neben Stripe).
 // Alle Zugangsdaten (WISE_ENABLED, WISE_PAYMENT_LINKS_JSON, WISE_ACCOUNT_IBAN, WISE_ACCOUNT_HOLDER, WISE_ACCOUNT_BIC, WISE_WEBHOOK_PUBLIC_KEY)
 // kommen ausschließlich aus Supabase-Secrets — niemals aus dem Repository.
-import { checkoutQuote } from "../../../whitelabel-policy.mjs";
+import { annualPrepayAmount, checkoutQuote } from "../../../whitelabel-policy.mjs";
 
 export interface WiseCatalogItem {
   code: string;
@@ -90,10 +90,13 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
 export function whiteLabelWiseItem(plan:string,interval:string,now=Date.now()):{key:string;item:WiseCatalogItem;offerId:string|null;domainLimit:number}{
   if(!["month","year"].includes(interval))throw new Error("invalid_selection");
   const q=checkoutQuote(plan,"EUR",now);
-  const offer=!!q.offer;
-  const amount=interval==="year"?(offer?q.amount*12:q.regularAmount*12):q.amount;
-  const key=`whitelabel_${plan}_${offer?"offer_":""}${interval==='year'?'yearly':'monthly'}`;
-  return {key,item:{code:plan==='professional'?'WLP':'WLB',amountCents:amount,currency:"EUR",needsUser:true,labelDe:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'jährlich':'monatlich'})`,labelEn:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'annual':'monthly'})`},offerId:q.offer?.id||null,domainLimit:q.domainLimit};
+  const offer=interval==="year"?q.offer:null;
+  // Only the annual Wise prepayment receives the first-month discount. Monthly
+  // orders have no recurring mandate or first-payment eligibility check.
+  const amount=interval==="year"?annualPrepayAmount(q.regularAmount,offer?q.amount:q.regularAmount):q.regularAmount;
+  // Do not reuse a potentially fixed-amount legacy €468 payment link.
+  const key=`whitelabel_${plan}_${offer?"offer_first_month_":""}${interval==='year'?'yearly':'monthly'}`;
+  return {key,item:{code:plan==='professional'?'WLP':'WLB',amountCents:amount,currency:"EUR",needsUser:true,labelDe:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'jährlich':'monatlich'})`,labelEn:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'annual':'monthly'})`},offerId:offer?.id||null,domainLimit:q.domainLimit};
 }
 
 export type WiseEnv = Record<string, string | undefined>;

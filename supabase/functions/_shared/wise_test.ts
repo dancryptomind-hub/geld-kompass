@@ -27,8 +27,11 @@ Deno.test("Wise White-Label uses confirmed prices and server campaign time", () 
   assertEquals(item("professional","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,94800);
   assertEquals(item("business","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,19900);
   assertEquals(item("business","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,238800);
-  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,3900);
-  assertEquals(item("professional","year",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,46800);
+  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,7900);
+  const annualOffer = item("professional","year",Date.parse("2026-11-30T00:00:00Z"));
+  assertEquals(annualOffer.item.amountCents,90800);
+  assertEquals(annualOffer.key,"whitelabel_professional_offer_first_month_yearly");
+  assertEquals(annualOffer.offerId,"black_friday_2026");
   assertEquals(item("professional","month",Date.now()).item.needsUser,true);
   let rejected=false;try{item("agency","month",Date.now())}catch{rejected=true}assertEquals(rejected,true);
 });

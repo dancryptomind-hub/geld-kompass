@@ -39,7 +39,7 @@ module.exports = async function () {
     check(!/Wise Business/i.test(await offer.locator('body').innerText()), path + ': "Wise Business" steht noch auf der Seite');
     check((await offer.locator('[data-wise]').count()) === 2, path + ': genau ein Wise-Knopf je Paket erwartet, gefunden ' + await offer.locator('[data-wise]').count());
     const labelPro = (await offer.locator('[data-wise="professional"]').innerText()).replace(/\s+/g, ' ');
-    check(/^(Mit Wise zahlen|Pay with Wise)/.test(labelPro) && /468/.test(labelPro), path + ': Professional-Wise-Knopf waehrend Aktion falsch: ' + labelPro);
+    check(/^(Mit Wise zahlen|Pay with Wise)/.test(labelPro) && /908/.test(labelPro), path + ': Professional-Wise-Knopf waehrend Aktion falsch: ' + labelPro);
     check(/2[.,]?388/.test(await offer.locator('[data-wise="business"]').innerText()), path + ': Business-Wise-Knopf ohne 2.388');
     check((await offer.locator('#ebWise, #gk-seasonal-offer, [data-wise="agency"], [data-wise="offer"]').count()) === 0, path + ': alter Wise-Bereich noch da');
     check((await offer.locator('a[href^="mailto:"][data-wl-inquiry="agency"]').count()) === 1, path + ': Agency-Anfrage fehlt');

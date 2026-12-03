@@ -82,11 +82,11 @@ Deno.test('White-Label-Aktion wird serverseitig auf 12 EUR-Monatszahlungen begre
  const regular={plan:'professional',currency:'EUR',regularAmount:7900,amount:7900,discountPayments:0,product:'gk_whitelabel_professional',offer:null};
  eq(await ensure(regular,{}),null,'ohne Aktion kein Gutschein');
  let created:Record<string,unknown>|null=null;
- const fake={coupons:{retrieve:async()=>{throw new Error('missing')},create:async(p:Record<string,unknown>)=>{created=p;return{id:'gk_wl_professional_12x39_2026'}}}};
- const offer={...regular,amount:3900,discountPayments:12,offer:{id:'black_friday_2026'}};
- eq(await ensure(offer,fake),'gk_wl_professional_12x39_2026','Gutschein-ID');
- eq(created,{id:'gk_wl_professional_12x39_2026',name:'White-Label Professional · 12 × 39 EUR',amount_off:4000,currency:'eur',duration:'repeating',duration_in_months:12,applies_to:{products:['gk_whitelabel_professional']}},'exakt 12 Monate und 40 EUR Nachlass');
- for(const bad of [{...offer,plan:'business'},{...offer,currency:'USD'},{...offer,amount:3800},{...offer,discountPayments:11},{...offer,regularAmount:7800}]){
+ const fake={coupons:{retrieve:async()=>{throw new Error('missing')},create:async(p:Record<string,unknown>)=>{created=p;return{id:'gk_wl_professional_first_month_eur_2026'}}}};
+ const offer={...regular,amount:3900,discountPayments:1,offer:{id:'black_friday_2026'}};
+ eq(await ensure(offer,fake),'gk_wl_professional_first_month_eur_2026','Gutschein-ID');
+ eq(created,{id:'gk_wl_professional_first_month_eur_2026',name:'White-Label Professional · 40 EUR Rabatt im ersten Monat',amount_off:4000,currency:'eur',duration:'once',applies_to:{products:['gk_whitelabel_professional']}},'exakt einmalig 40 EUR Nachlass');
+ for(const bad of [{...offer,plan:'business'},{...offer,currency:'USD'},{...offer,amount:3800},{...offer,discountPayments:12},{...offer,regularAmount:7800}]){
   let code='';try{await ensure(bad,fake);}catch(e){code=(e as HttpError).code;}eq(code,'offer_configuration_mismatch','falsche Aktion gesperrt');
  }
 });

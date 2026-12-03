@@ -11,7 +11,7 @@ for(const [cc,c] of Object.entries({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP'
 const expected={EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]};
 for(const [c,prices] of Object.entries(expected))for(const [i,p] of ['professional','business','agency'].entries()){
  a.equal(quote(p,c,at('2026-12-10T00:00:00Z')).amount,prices[i]);
- const q=quote(p,c,at('2026-11-28T12:00:00Z'));a.equal(q.amount,c==='EUR'&&i===0?3900:prices[i]);a.equal(q.discountPayments,c==='EUR'&&i===0?12:0);a.equal(q.from,i===2);
+ const q=quote(p,c,at('2026-11-28T12:00:00Z'));a.equal(q.amount,c==='EUR'&&i===0?3900:prices[i]);a.equal(q.discountPayments,c==='EUR'&&i===0?1:0);a.equal(q.from,i===2);
 }
 a.throws(()=>quote('professional','AUD'));a.throws(()=>quote('__proto__','EUR'));a.throws(()=>offerAt(NaN));
 const wrap=(product,lookup)=>({items:{data:[{price:{product,lookup_key:lookup}}]}});
@@ -31,7 +31,7 @@ for(const [plan,rule] of Object.entries(checkoutExpected))for(const currency of 
 }
 a.throws(()=>policy.checkoutQuote('agency','EUR',Date.now()),/invalid_selection/);
 const seasonal=policy.checkoutQuote('professional','EUR',Date.parse('2026-11-30T12:00:00Z'));
-a.equal(seasonal.amount,3900);a.equal(seasonal.regularAmount,7900);a.equal(seasonal.discountPayments,12);a.equal(seasonal.domainLimit,3);
+a.equal(seasonal.amount,3900);a.equal(seasonal.regularAmount,7900);a.equal(seasonal.discountPayments,1);a.equal(seasonal.domainLimit,3);
 a.equal(isPrivatePlusSubscription({metadata:{gk_user:'spoofed'},items:{data:[]}}),false);
 const near=catalog(at('2026-12-07T22:59:50Z'));a.equal(near.validUntil,'2026-12-07T23:00:00.000Z');a.equal(near.checkoutEnabled,false);
 console.log('Policy: 8 time boundaries, 10 countries, 30 price/promotion cases, 5 product isolation cases passed. No Stripe billing simulation.');
