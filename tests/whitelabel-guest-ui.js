@@ -1,4 +1,6 @@
-/* White-Label-Kauf ohne Konto: Kasse öffnet ohne Anmeldung, danach führt die Seite zur Konto-Erstellung. */
+/* White-Label-Kauf ohne Konto: Kasse öffnet ohne Anmeldung (mit Hash eines Kaufgeheimnisses), danach führt die Seite deutlich zu Konto anlegen / Anmelden.
+   Nach der Anmeldung übergibt die Seite Session-Nummer UND Geheimnis zur Zuordnung; die Session-Nummer allein wird nie geschickt. */
+const crypto = require('crypto');
 const { chromium } = require('playwright');
 module.exports = async function () {
   const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
@@ -7,8 +9,9 @@ module.exports = async function () {
   const check = (ok, name) => { if (!ok) bad.push(name); };
   const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_gast';
 
-  async function open(path, signedIn) {
+  async function open(path, signedIn, store) {
     const c = await b.newContext({ serviceWorkers: 'block' });
+    if (store) await c.addInitScript(st => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); } }, store);
     const p = await c.newPage();
     p.calls = []; p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message));
@@ -22,7 +25,9 @@ module.exports = async function () {
         p.calls.push({ auth: req.headers()['authorization'] || null, body: JSON.parse(req.postData() || '{}') });
         return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ url: checkoutUrl }) });
       }
-      return r.fulfill({ contentType: 'application/json', headers: cors, body: url.includes('whitelabel-license') ? JSON.stringify({ license: null, domains: [] }) : '{}' });
+      if (url.includes('whitelabel-license')) { const body = JSON.parse(req.postData() || '{}'); p.lic = (p.lic || []).concat([{ method: req.method(), body }]);
+        return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(body.action === 'claim' ? { claimed: 1, license: { plan: 'professional', status: 'active' } } : { license: null, domains: [] }) }); }
+      return r.fulfill({ contentType: 'application/json', headers: cors, body: '{}' });
     });
     await p.route(checkoutUrl, r => r.fulfill({ contentType: 'text/html', body: '<h1>Stripe Kasse (Test)</h1>' }));
     await p.goto(base + path, { waitUntil: 'load', timeout: 90000 });
@@ -37,12 +42,26 @@ module.exports = async function () {
       await guest.waitForURL(checkoutUrl, { timeout: 5000 }).catch(() => {});
       check(guest.url() === checkoutUrl, path + ': Gast kommt nicht zur Kasse (' + guest.url() + ')');
       check(guest.calls.length === 1 && guest.calls[0].auth === null && guest.calls[0].body.plan === 'professional', path + ': Kasse ohne Anmeldung falsch aufgerufen ' + JSON.stringify(guest.calls));
+      const st = await guest.context().storageState(); const org = (st.origins || []).find(o => o.origin === new URL(base).origin) || { localStorage: [] };
+      const sec = (org.localStorage.find(x => x.name === 'gk-wl-secret') || {}).value || null;
+      const hash = guest.calls[0] && guest.calls[0].body.claim_hash;
+      check(/^[a-f0-9]{64}$/.test(sec || '') && hash === crypto.createHash('sha256').update(sec || '').digest('hex'), path + ': Kaufgeheimnis fehlt oder Hash passt nicht');
 
-      const back = await open(path + '?wl_checkout=success', false);
-      const link = back.locator(`a[href="/konto/?lang=${lang}&action=signup&next=whitelabel"]`);
+      const SID = 'cs_live_' + 'b'.repeat(40);
+      const back = await open(path + '?wl_checkout=success&session_id=' + SID, false);
+      const link = back.locator(`#wlGuestNext a[href="/konto/?lang=${lang}&action=signup&next=whitelabel"]`);
       check((await link.count()) === 1, path + ': Link zur Konto-Erstellung nach Zahlung fehlt');
-      const text = (await back.locator('#wlCheckoutStatus').textContent().catch(() => '')) || '';
-      check(/E-Mail|email/i.test(text), path + ': Hinweis auf E-Mail-Adresse fehlt');
+      check((await back.locator(`#wlGuestNext a[href="/konto/?lang=${lang}&next=whitelabel"]`).count()) === 1, path + ': Anmelden-Link nach Zahlung fehlt');
+      const text = (await back.locator('#wlGuestNext').textContent().catch(() => '')) || '';
+      check(/E-Mail|email/i.test(text) && (await back.locator('#wlGuestNext').isVisible()), path + ': Hinweis auf E-Mail-Adresse fehlt oder Kasten unsichtbar');
+      check((await back.evaluate(() => localStorage.getItem('gk-wl-claim'))) === SID, path + ': Kaufbeleg nicht gemerkt');
+
+      const claimer = await open(path, true, { 'gk-wl-claim': SID, 'gk-wl-secret': 'c'.repeat(64) });
+      const cl = (claimer.lic || []).find(x => x.body.action === 'claim');
+      check(cl && cl.method === 'POST' && cl.body.session_id === SID && cl.body.secret === 'c'.repeat(64), path + ': Zuordnung ohne Nachweis aufgerufen ' + JSON.stringify(claimer.lic));
+      check(!(await claimer.evaluate(() => localStorage.getItem('gk-wl-claim') || localStorage.getItem('gk-wl-secret'))), path + ': Nachweis nach Zuordnung nicht gelöscht');
+      const lonely = await open(path, true, { 'gk-wl-claim': SID });
+      check(!(lonely.lic || []).some(x => x.body.action === 'claim'), path + ': Session-Nummer ohne Geheimnis darf nicht gesendet werden');
       check(back.errs.length === 0, path + ': JS-Fehler ' + back.errs);
 
       const wise = await open(path, false);
@@ -53,7 +72,7 @@ module.exports = async function () {
       const signed = await open(path, true);
       await signed.locator('[data-wl-inquiry="professional"]').click();
       await signed.waitForURL(checkoutUrl, { timeout: 5000 }).catch(() => {});
-      check(signed.calls.length === 1 && signed.calls[0].auth === 'Bearer t', path + ': angemeldeter Kauf ohne Konto-Token');
+      check(signed.calls.length === 1 && signed.calls[0].auth === 'Bearer t' && !signed.calls[0].body.claim_hash, path + ': angemeldeter Kauf ohne Konto-Token oder mit unnötigem Kaufgeheimnis');
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error(bad.join('\n'));

@@ -74,7 +74,7 @@ async function buy(plan,provider){
  if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
  const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de'})});
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{})})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
@@ -120,13 +120,29 @@ function licensePanel(data,access){
  const list=document.createElement('ul');for(const domain of data.domains){const item=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');label.textContent=domain.hostname+' · '+domain.status;remove.type='button';remove.textContent=EN?'Remove':'Entfernen';remove.addEventListener('click',async()=>{try{licensePanel(await licenseCall(access,{action:'remove_domain',hostname:domain.hostname}),access);}catch{status(EN?'The domain could not be removed.':'Die Domain konnte nicht entfernt werden.',true);}});item.append(label,' ',remove);list.append(item);}panel.append(list);
  form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;try{licensePanel(await licenseCall(access,{action:'add_domain',hostname:input.value}),access);status(EN?'Domain saved.':'Domain gespeichert.');}catch(err){const limit=String(err.message)==='domain_limit_reached';status(limit?(EN?'Your domain limit has been reached.':'Dein Domainlimit ist erreicht.'):(EN?'The domain could not be saved.':'Die Domain konnte nicht gespeichert werden.'),true);}finally{button.disabled=false;}});
 }
-// Nach der Zahlung ohne Konto: Konto mit der E-Mail-Adresse der Zahlung erstellen, dann gehört die Lizenz dazu.
+// Kaufnachweis für Gastkäufe: Das Geheimnis bleibt in diesem Browser, zur Kasse geht nur sein Hash.
+async function claimHash(){try{const a=new Uint8Array(32);crypto.getRandomValues(a);const sec=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('gk-wl-secret',sec);const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sec));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return undefined;}}
+// Nach der Zahlung ohne Konto: deutlicher letzter Schritt — Konto anlegen oder anmelden, dann gehört die Lizenz dazu.
 function guestSuccess(){
- status(EN?'Payment received. Create your account with the email address you used for payment and your licence is attached right away.':'Zahlung empfangen. Erstelle jetzt dein Konto mit der E-Mail-Adresse deiner Zahlung, dann gehört die Lizenz direkt dazu.');
- const a=document.createElement('a');a.className='eb-cta';a.href='/konto/?lang='+(EN?'en':'de')+'&action=signup&next=whitelabel';a.textContent=EN?'Create account':'Konto erstellen';
- document.getElementById('wlCheckoutStatus')?.after(a);
+ const sid=new URLSearchParams(location.search).get('session_id')||'';
+ if(/^cs_(live|test)_[A-Za-z0-9]{20,}$/.test(sid)){try{localStorage.setItem('gk-wl-claim',sid);}catch(e){}}
+ status('');
+ const lg=EN?'en':'de',box=document.createElement('section');box.id='wlGuestNext';box.className='eb-guest-next';box.setAttribute('role','status');
+ const h=document.createElement('h2');h.textContent=EN?'Payment received – one last step':'Zahlung erhalten – letzter Schritt';
+ const p=document.createElement('p');p.textContent=EN?'Create your free account or sign in. Your licence is then added to your account automatically and you can register your domains.':'Lege dein kostenloses Konto an oder melde dich an. Deine Lizenz wird deinem Konto dann automatisch zugeordnet und du kannst deine Domains eintragen.';
+ const a=document.createElement('a');a.className='eb-cta';a.href='/konto/?lang='+lg+'&action=signup&next=whitelabel';a.textContent=EN?'Create account':'Konto anlegen';
+ const b=document.createElement('a');b.className='eb-guest-login';b.href='/konto/?lang='+lg+'&next=whitelabel';b.textContent=EN?'Sign in':'Anmelden';
+ const small=document.createElement('small');small.textContent=EN?'Easiest in this browser. Otherwise, use the email address your payment receipt was sent to.':'Am einfachsten in diesem Browser. Sonst mit der E-Mail-Adresse, an die dein Zahlungsbeleg ging.';
+ box.append(h,p,a,b,small);
+ const anchor=document.getElementById('ebPricing')||document.querySelector('main')||document.body;anchor.before(box);
+ if(!document.getElementById('wlGuestNextCss')){const st=document.createElement('style');st.id='wlGuestNextCss';st.textContent='.eb-guest-next{max-width:760px;margin:18px auto;padding:18px 20px;border:1px solid var(--gold,#e3b55a);border-radius:16px;background:rgba(227,181,90,.08);text-align:center}.eb-guest-next h2{margin:0 0 8px}.eb-guest-next p{margin:0 0 14px}.eb-guest-next .eb-guest-login{display:inline-block;margin-left:14px;font-weight:600;color:var(--gold,#e3b55a)}.eb-guest-next small{display:block;margin-top:12px;opacity:.8}';document.head.append(st);}
+ box.scrollIntoView({block:'center'});
 }
 token().then(async access=>{
- if(access)licensePanel(await licenseCall(access).catch(()=>({license:null,domains:[]})),access);
+ if(access){
+  let sid='',sec='';try{sid=localStorage.getItem('gk-wl-claim')||'';sec=localStorage.getItem('gk-wl-secret')||'';}catch(e){}
+  if(sid&&sec){const c=await licenseCall(access,{action:'claim',session_id:sid,secret:sec}).catch(()=>null);if(c&&c.license){try{localStorage.removeItem('gk-wl-claim');localStorage.removeItem('gk-wl-secret');}catch(e){}}}
+  licensePanel(await licenseCall(access).catch(()=>({license:null,domains:[]})),access);
+ }
  else if(new URLSearchParams(location.search).get('wl_checkout')==='success')guestSuccess();
 });

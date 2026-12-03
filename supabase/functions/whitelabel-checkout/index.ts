@@ -1,5 +1,6 @@
 // Separater White-Label-Checkout. Bestehende Plus-/PDF-Checkouts werden nicht berührt.
 import { checkoutQuote } from "../../../whitelabel-policy.mjs";
+import { claimHashFrom } from "../_shared/claim.ts";
 import { handle,json,HttpError,readJson,rateLimit,userFrom,sql,stripe,customerFor,ensureWhiteLabelPrice,ensureWhiteLabelOfferCoupon,SITE } from "../_shared/billing.ts";
 
 Deno.serve(handle(async(req)=>{
@@ -30,14 +31,14 @@ Deno.serve(handle(async(req)=>{
   const session=await stripe().checkout.sessions.create({
    mode:"subscription",...(customer?{customer}:{}),line_items:[{price,quantity:1}],...(guest?{}:{client_reference_id:user!.id}),locale:lang,
    integration_identifier:`geldkompass_whitelabel_${integrationSuffix}`,
-   success_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=success`,cancel_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=cancelled`,
+   success_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=success&session_id={CHECKOUT_SESSION_ID}`,cancel_url:`${SITE}/${lang==='en'?'en/embed':'einbinden'}/?wl_checkout=cancelled`,
    billing_address_collection:"required",...(customer?{customer_update:{address:"auto",name:"auto"}}:{}),
    ...(coupon?{discounts:[{coupon}]}:{}),
    ...(!coupon?{allow_promotion_codes:false}:{}),
    // Keine Pflicht-Zustimmung: Stripe verlangt dafür eine AGB-Adresse in den Geschäftsdaten, die es noch nicht gibt. Der Umfang steht vor dem Kauf auf der Kasse.
    custom_text:{submit:{message:lang==='en'?'Digital licence for 11 embeddable calculators on your registered company domains (Professional: up to 3, Business: up to 10). No client websites or reseller rights. Cancel any time at the end of the billing period in the customer portal.':'Digitale Lizenz für 11 einbettbare Rechner auf deinen eingetragenen Unternehmensdomains (Professional: bis zu 3, Business: bis zu 10). Keine Kundenwebsites oder Reseller-Rechte. Zum Ende des Abrechnungszeitraums jederzeit im Kundenportal kündbar.'}},
    subscription_data:{metadata:{gk_scope:"whitelabel",gk_plan:plan,...(quote.offer?{gk_wl_offer_revision:offerRevision}:{}),...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent}},
-   metadata:{gk_scope:"whitelabel",gk_plan:plan,...(quote.offer?{gk_wl_offer_revision:offerRevision}:{}),...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent},
+   metadata:{gk_scope:"whitelabel",gk_plan:plan,...(quote.offer?{gk_wl_offer_revision:offerRevision}:{}),...(guest?{gk_guest:"1",...(claimHashFrom(body)?{gk_claim_hash:claimHashFrom(body)!}:{})}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent},
   },{idempotencyKey:"gk-wl-"+intent});
   await sql()`update billing.whitelabel_checkouts set state='pending',checkout_session_id=${session.id},updated_at=now() where id=${intent}::uuid`;
   return json(req,{url:session.url});

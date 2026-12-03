@@ -1,5 +1,6 @@
 // POST {item: "plus_monthly"|"plus_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
 // Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
+import { claimHashFrom } from "../_shared/claim.ts";
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
@@ -83,7 +84,7 @@ Deno.serve(handle(async (req) => {
       ...checkoutText(mp, lang === "en"
         ? (isPlus ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : "You can cancel anytime in your account. Plus stays active until the end of the paid period.")) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
         : (isPlus ? (c.mode === "payment" ? "Plus startet sofort für die volle Laufzeit, ohne automatische Verlängerung." : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : "Jederzeit kündbar im Konto. Plus bleibt bis zum Ende des bezahlten Zeitraums aktiv.")) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
-      metadata: { gk_item: item, ...(guestPlus ? { gk_guest: "1" } : {}), ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
+      metadata: { gk_item: item, ...(guestPlus ? { gk_guest: "1", ...(claimHashFrom(body) ? { gk_claim_hash: claimHashFrom(body)! } : {}) } : {}), ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
     }, plusIntentId ? { idempotencyKey: "gk-plus-" + plusIntentId } : undefined);
   } catch (e) {
     if (plusIntentId) await sql()`delete from billing.plus_checkouts where id = ${plusIntentId}::uuid and state = 'reserved'`.catch(() => {});
