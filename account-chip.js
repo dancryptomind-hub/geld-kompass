@@ -24,9 +24,10 @@
     a.textContent = en ? 'Sign in' : 'Anmelden';
   }
   var css = document.createElement('style');
-  css.textContent = '.gk-acct{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600}.gk-acct.in{padding:5px 12px;border:1px solid rgba(46,204,113,.55);border-radius:999px;background:rgba(46,204,113,.12)}.gk-acct i{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}.gk-acct span{display:flex;flex-direction:column;line-height:1.15;text-align:left}.gk-acct b{font-size:12px}.gk-acct small{font-size:11px;opacity:.85;font-weight:500}@media (max-width:560px){.gk-acct.in small{display:none}.gk-acct.in{padding:5px 9px}}';
+  css.textContent = '.gk-acct{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;margin-left:auto;margin-right:14px;white-space:nowrap}.gk-acct.in{padding:5px 12px;border:1px solid rgba(46,204,113,.55);border-radius:999px;background:rgba(46,204,113,.12)}.gk-acct i{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}.gk-acct span{display:flex;flex-direction:column;line-height:1.15;text-align:left}.gk-acct b{font-size:12px}.gk-acct small{font-size:11px;opacity:.85;font-weight:500}@media (max-width:560px){.gk-acct.in small{display:none}.gk-acct.in{padding:5px 9px}.gk-acct{margin-right:0}}';
   document.head.appendChild(css);
-  nav.insertBefore(a, nav.firstChild);
+  // In der Logo-Zeile vor dem Menü: auf schmalen Handys rutscht das Menü in eine eigene Zeile, der Status bleibt oben sichtbar.
+  nav.parentNode.insertBefore(a, nav);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
