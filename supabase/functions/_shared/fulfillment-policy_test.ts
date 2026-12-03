@@ -56,3 +56,15 @@ Deno.test('Gast-Abo ohne Konto wird mit userId null als White-Label-Lizenz erkan
  eq(whiteLabelSubscription(guest({gk_scope:'whitelabel',gk_plan:'professional',gk_guest:'1',gk_user:'kein-uuid'}))?.userId,null);
  eq(whiteLabelSubscription(guest({gk_scope:'other',gk_plan:'professional',gk_guest:'1'})),null);
 });
+
+Deno.test("White-Label in Pfund: Live-Preise £79/£199 ergeben die richtige Lizenz (Gast und Konto)", () => {
+  for (const [plan, limit] of [["professional", 3], ["business", 10]] as const) {
+    const price = { currency: "gbp", lookup_key: `gk_whitelabel_${plan}_monthly_gbp`, product: `gk_whitelabel_${plan}` };
+    const guest = fulfillment.whiteLabelSubscription({ status: "active", metadata: { gk_scope: "whitelabel", gk_plan: plan, gk_guest: "1" }, items: { data: [{ current_period_end: 1799000000, price }] } });
+    if (!guest || guest.plan !== plan || guest.currency !== "GBP" || guest.domainLimit !== limit || guest.status !== "active" || guest.userId !== null || guest.lookup !== price.lookup_key) throw new Error("Gast GBP " + plan + ": " + JSON.stringify(guest));
+    const user = fulfillment.whiteLabelSubscription({ status: "active", metadata: { gk_scope: "whitelabel", gk_plan: plan, gk_user: "1b97e93d-858c-4588-8660-62a2d587db58" }, items: { data: [{ price }] } });
+    if (!user || user.userId !== "1b97e93d-858c-4588-8660-62a2d587db58" || user.currency !== "GBP") throw new Error("Konto GBP " + plan + ": " + JSON.stringify(user));
+    // Gegenprobe: Pfund-Betrag mit Euro-Preisschlüssel darf keine Lizenz ergeben.
+    if (fulfillment.whiteLabelSubscription({ status: "active", metadata: { gk_scope: "whitelabel", gk_plan: plan, gk_guest: "1" }, items: { data: [{ price: { ...price, lookup_key: `gk_whitelabel_${plan}_monthly_eur` } }] } }) !== null) throw new Error("falscher Preisschlüssel akzeptiert");
+  }
+});
