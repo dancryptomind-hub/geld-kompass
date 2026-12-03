@@ -18,7 +18,11 @@ const pad = n => String(n).padStart(2, '0');
     if ([3, 6, 9, 12].includes(+ym.slice(5, 7))) add(15, 40, 'Dividende Allianz', 'Depotbank');
   });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); const bad = [];
+  // Testdaten nur schreiben, während die App NICHT läuft: sonst speichert die offene App beim Verlassen
+  // ihren älteren Stand darüber, und der Test hängt vom Zufall ab (gleiche Herkunft, aber ohne App-Skript).
+  const neutral = () => p.goto('http://localhost:8765/robots.txt');
   await p.goto('http://localhost:8765/app/?lang=de'); await p.waitForTimeout(600);
+  await neutral();
   await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('geldkompass.v3') || '{}'); S.mode = 'own'; S.onboarded = 1; S.calc = {}; S.own = { entries: [], debts: [], hold: [], items: [] }; localStorage.setItem('geldkompass.v3', JSON.stringify(S)); localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 })); localStorage.setItem('geld-kompass-currency', 'EUR'); });
   await p.goto('http://localhost:8765/app/?lang=de#bookings'); await p.waitForTimeout(1200);
   await p.evaluate(() => { document.getElementById('bankCard').open = true; });
@@ -32,6 +36,7 @@ const pad = n => String(n).padStart(2, '0');
   await p.click('[data-bank="go"]'); await p.waitForTimeout(800);
   // Depot-Position mit derselben Dividende im ältesten Quartalsmonat → darf nicht doppelt zählen
   const q = months.find(m => [3, 6, 9, 12].includes(+m.slice(5, 7)));
+  await neutral();
   await p.evaluate(q => { const S = JSON.parse(localStorage.getItem('geldkompass.v3')); S.own.hold = [{ id: 'h1', s: 'ALV.DE', qty: 2, buy: 250, tx: [{ d: q + '-15', k: 'div', a: 46 }] }]; S.calc.mr = q; localStorage.setItem('geldkompass.v3', JSON.stringify(S)); }, q);
   await p.goto('http://localhost:8765/app/?lang=de&r=1#overview'); await p.waitForTimeout(1500);
   const num = s => { const m = s.match(/Einnahmen\s*([\d.]+)\s€/); return m ? +m[1].replace(/\./g, '') : NaN; };

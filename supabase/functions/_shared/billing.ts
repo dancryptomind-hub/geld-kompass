@@ -292,7 +292,7 @@ export async function refreshEntitlement(userId: string) {
     const until = live.current_period_end ? new Date(live.current_period_end as Date).getTime() + 3 * 864e5 : 0; // 3 Tage Kulanz für Zahlungswiederholungen
     gk_plus = { active: true, status: live.status, interval: live.interval, until, cancel_at_period_end: !!live.cancel_at_period_end };
   } else if (pass) {
-    gk_plus = { active: true, status: "active", interval: pass.item === "plus_10y" ? "10y" : "5y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
+    gk_plus = { active: true, status: "active", interval: pass.item === "plus_10y" ? "10y" : pass.item === "plus_5y" ? "5y" : "1y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
   } else {
     gk_plus = { active: false, status: rows[0]?.status || "none", until: 0 };
   }
