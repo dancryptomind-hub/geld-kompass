@@ -2,7 +2,7 @@
 <html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-XhcmvTCanlVFQogAg/R2QhDXaXbbudmk097AS8W+ygI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-tjeSPlPsyIpmj0/HgbIU+mzAflWzcoelCnLNYDQWfHM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geld-Kompass Pro App – Budget, Schulden-Plan, Depot</title>
@@ -697,7 +697,7 @@ html.gk-modal,html.gk-modal body{overflow:hidden!important;overscroll-behavior:n
 <script src="/share-state.js"></script>
 <script src="/app/booking-icons.js"></script>
 <script src="/app/transaction-presets.js"></script>
-<script src="/assets/supabase-2.118.0.js" defer></script><script src="/billing-config.js?v20261113shop"></script>
+<script src="/assets/supabase-2.118.0.js" defer></script><script src="/billing-config.js?v20261203"></script><script src="/crypto-pay.js?v20261203" defer></script>
 <script src="/app/guide-presence.js?v=1" defer></script>
 <script src="/app/guide-knowledge.js?v=20261118" defer></script>
 <script src="/app/guide-assistant.js?v=20261118" defer></script>
@@ -2660,6 +2660,7 @@ function plusDlgHTML(){var TR=trialRef(),fmt=function(v){return v.toLocaleString
   '<p class="desc pptrial">'+(TR?'':LG("Monat und Jahr: die ersten 7 Tage kostenlos. Vor der ersten Abbuchung bekommst du eine Erinnerung, kündbar jederzeit im Konto.","Monthly and yearly: the first 7 days are free. You get a reminder before the first charge; cancel anytime in your account."))+'</p>'+
   '<p class="desc" id="plusMsg" aria-live="polite"></p>'+
   '<div class="row edfoot"><button class="btn pri" type="submit" id="plusGo"'+(ACC_IN===null?' disabled':'')+'>'+plusPrimaryText("plus_yearly")+'</button><button class="btn" type="button" data-plus-close>'+LG("Später","Later")+'</button></div>'+
+  ((window.GK_BILLING||{}).cryptoEnabled?'<button class="btn" type="button" id="plusCrypto" style="margin-top:8px">'+LG("Mit Krypto zahlen · BTC, USDT, USDC (1, 5 oder 10 Jahre)","Pay with crypto · BTC, USDT, USDC (1, 5 or 10 years)")+'</button>':'')+
   plusTrustHTML()+
   '<p class="desc">'+LG("Bezahlung über Stripe. Abos sind jederzeit kündbar, Plus bleibt bis zum Ende des bezahlten Zeitraums aktiv. 5 und 10 Jahre zahlst du einmal, ohne automatische Verlängerung. Deine Finanzdaten bleiben auf deinem Gerät, Stripe sieht nur die Zahlung.","Payment via Stripe. Subscriptions can be cancelled anytime; Plus stays active until the end of the paid period. 5 and 10 years are paid once, with no automatic renewal. Your financial data stays on your device; Stripe only sees the payment.")+'</p></form>';}
 /* Vertrauen sichtbar machen: aktuelle Kurse, amtliche Inflationsquellen, Daten bleiben auf dem Gerät. */
@@ -2702,6 +2703,7 @@ document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.targe
   if(t.hasAttribute("data-plus-portal"))return plusPortal(t);
   openPlus(t.getAttribute("data-plus-buy"));});
 function plusCheckoutReset(btn,item){var f=btn&&btn.closest("form");if(f)f.classList.remove("checkout");if(btn){btn.disabled=false;btn.textContent=plusPrimaryText(item);}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("#plusCrypto");if(!b||!window.GK_cryptoPay)return;var item=(document.querySelector("input[name=plusPlan]:checked")||{}).value||"plus_yearly";if(item==="plus_monthly")item="plus_yearly";var P=(window.GK_BILLING||{}).prices||{};plusToken().then(function(tok){window.GK_cryptoPay({item:item},{lang:window.GK_LANG==="en"?"en":"de",token:tok||"",title:"Geld-Kompass Plus · "+(item==="plus_yearly"?LG("1 Jahr","1 year"):item==="plus_5y"?LG("5 Jahre","5 years"):LG("10 Jahre","10 years")),eur:P[item]||"",onPaid:function(){location.reload();}});});});
 document.addEventListener("submit",function(ev){if(!ev.target||ev.target.id!=="plusForm")return;ev.preventDefault();var item=(ev.target.querySelector("input[name=plusPlan]:checked")||{}).value||"plus_yearly",msg=$("plusMsg"),btn=$("plusGo");if(!billingOn())return;
   var guestPlus=ACC_IN===false&&/^plus_(monthly|yearly)$/.test(item)&&!trialRef();
   if(ACC_IN===false&&!guestPlus){location.assign(accSignupUrl("plus"));return;}if(ACC_IN===null)return;

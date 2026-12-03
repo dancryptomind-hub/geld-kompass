@@ -5,6 +5,7 @@ window.GK_BILLING = Object.freeze({
   plusEnabled: true,
   reportEnabled: true,
   wiseEnabled: false,
+  cryptoEnabled: false,
   whitelabelCheckoutEnabled: true,
   whitelabelWiseEnabled: true,
   providers: Object.freeze({ stripe: true, wise: false }),
