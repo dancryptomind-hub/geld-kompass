@@ -108,7 +108,7 @@ function init(){
   }
   if(homeLink){
     homeLink.href='/globus/?lang='+(en?'en':'de');
-    homeLink.textContent=en?'Open full-screen globe ↗':'Globus im Vollbild öffnen ↗';
+    homeLink.textContent=en?'Open full-screen globe':'Globus im Vollbild öffnen';
   }
 
   function cityButton(c){var b=document.createElement('button');b.type='button';b.dataset.globeCity=c.id;b.dataset.globeCountry=c.code;b.setAttribute('aria-pressed',String(c.id===selected.id));b.innerHTML='<span class="globe-flag" aria-hidden="true">'+c.flag+'</span><span class="globe-cityname">'+c.city+'</span>'+(c.capital?'<small>'+(en?'Capital':'Hauptstadt')+'</small>':'');var time=document.createElement('time');time.className='globe-clock';time.dataset.cityClock=c.id;b.appendChild(time);return b;}
