@@ -2,7 +2,7 @@
 <html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-+1ShJMmqRCYsHjXpY9OSVfMKuH4H2RdhD5GrILKnPoU=' 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-dGwhVknTIoxGwSEk3huOdhQrkzqRRIRR71u8fnJAtmw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geld-Kompass Pro App – Budget, Schulden-Plan, Depot</title>
@@ -2272,7 +2272,9 @@ function migrate(o){if(!o.debts)o.debts=[];o.items=(o.items||[]).filter(function
 var CHMAP={1:3,2:7,3:6,4:4,5:5,6:2,7:11,8:9,9:10,10:12,11:1,12:13,13:14,14:15,15:16};
 function remapNotes(n){var o={};Object.keys(n||{}).forEach(function(k){o[CHMAP[k]||k]=n[k];});return o;}
 function load(){try{var r=localStorage.getItem(KEY);if(r){var raw=JSON.parse(r);S=merge(defaults(),raw);S.own=migrate(merge(emptyOwn(),S.own));if(raw.chv!==2){S.notes=remapNotes(S.notes);S.chv=2;localStorage.setItem(KEY,JSON.stringify(S));}}}catch(e){}}
-function save(){if(GK_SHARED)return true;try{localStorage.setItem(KEY,JSON.stringify(S));storageFailed=false;}catch(e){storageFailed=true;}var warn=$("storageWarning");if(warn)warn.classList.toggle("hide",!storageFailed);return !storageFailed;}
+/* Beim Verlassen der Seite nicht mehr speichern: abgebrochene Abrufe zeichnen sonst neu und schreiben einen veralteten Stand über neuere Daten (z. B. aus einem anderen Tab). */
+var GK_LEAVING=false;window.addEventListener("pagehide",function(){GK_LEAVING=true;},true);window.addEventListener("pageshow",function(){GK_LEAVING=false;},true);
+function save(){if(GK_SHARED||GK_LEAVING)return true;try{localStorage.setItem(KEY,JSON.stringify(S));storageFailed=false;}catch(e){storageFailed=true;}var warn=$("storageWarning");if(warn)warn.classList.toggle("hide",!storageFailed);return !storageFailed;}
 
 /* ================= MARKTDATEN ================= */
 var M={updated:null,status:"none",inflation:{},live:{},liveAt:null};
