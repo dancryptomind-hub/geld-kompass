@@ -29,7 +29,7 @@ const SID = 'cs_live_' + 'a'.repeat(40);
   // App: angemeldet, bestätigte E-Mail, Beleg gemerkt -> billing-claim mit session_id, danach Beleg gelöscht
   const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); const calls = [];
   await c.addInitScript(sid => { const exp = Math.floor(Date.now() / 1000) + 3600; localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 }));
-    if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('gk-plus-claim', sid); }
+    if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('gk-plus-claim', sid); localStorage.setItem('gk-plus-secret', 'd'.repeat(64)); }
     localStorage.setItem('gk.account.v1', JSON.stringify({ access_token: 'eyJhbGciOiJIUzI1NiJ9.' + btoa(JSON.stringify({ sub: 'u1', exp })) + '.x', refresh_token: 'r', expires_at: exp, expires_in: 3600, token_type: 'bearer', user: { id: 'u1', email: 'andere@adresse.de', aud: 'authenticated', email_confirmed_at: '2026-01-01', app_metadata: {}, user_metadata: {} } })); }, SID);
   await c.route('**/*', r => { const u = r.request().url(); if (u.startsWith(BASE)) return r.continue();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -41,8 +41,8 @@ const SID = 'cs_live_' + 'a'.repeat(40);
   await p.goto(BASE + '/app/?lang=de#plus'); await p.waitForTimeout(3500);
   const claim = calls.find(x => x.startsWith('billing-claim'));
   if (!claim) bad.push('App ruft billing-claim nicht auf: ' + calls.join(' | '));
-  else if (!claim.includes(SID)) bad.push('billing-claim ohne Kaufbeleg: ' + claim);
-  if (await p.evaluate(() => localStorage.getItem('gk-plus-claim'))) bad.push('Kaufbeleg nach Übernahme nicht gelöscht');
+  else if (!claim.includes(SID) || !claim.includes('d'.repeat(64))) bad.push('billing-claim ohne Kaufnachweis (Session + Geheimnis): ' + claim);
+  if (await p.evaluate(() => localStorage.getItem('gk-plus-claim') || localStorage.getItem('gk-plus-secret'))) bad.push('Kaufnachweis nach Übernahme nicht gelöscht');
   if (errs.length) bad.push('JS-Fehler App: ' + errs[0]);
   await b.close();
   if (bad.length) { console.error('FEHLER:\n' + bad.join('\n')); process.exit(1); }
