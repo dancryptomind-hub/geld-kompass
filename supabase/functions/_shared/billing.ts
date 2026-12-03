@@ -153,17 +153,17 @@ export async function ensureWhiteLabelOfferCoupon(
   s: Stripe = stripe(),
 ): Promise<string|null> {
   if(!quote.offer)return null;
-  if(quote.plan!=="professional"||quote.currency!=="EUR"||quote.regularAmount!==7900||quote.amount!==3900||quote.discountPayments!==12||quote.product!=="gk_whitelabel_professional"){
+  if(quote.plan!=="professional"||quote.currency!=="EUR"||quote.regularAmount!==7900||quote.amount!==3900||quote.discountPayments!==1||quote.product!=="gk_whitelabel_professional"){
     throw new HttpError(503,"offer_configuration_mismatch");
   }
-  const id="gk_wl_professional_12x39_2026";
+  const id="gk_wl_professional_first_month_eur_2026";
   try{
     const c=await s.coupons.retrieve(id);
-    if(c.valid&&c.amount_off===4000&&c.currency==="eur"&&c.duration==="repeating"&&c.duration_in_months===12)return id;
+    if(c.valid&&c.amount_off===4000&&c.currency==="eur"&&c.duration==="once")return id;
     throw new HttpError(503,"offer_configuration_mismatch");
   }catch(e){
     if(e instanceof HttpError)throw e;
-    const c=await s.coupons.create({id,name:"White-Label Professional · 12 × 39 EUR",amount_off:4000,currency:"eur",duration:"repeating",duration_in_months:12,applies_to:{products:["gk_whitelabel_professional"]}},{idempotencyKey:"coupon_"+id});
+    const c=await s.coupons.create({id,name:"White-Label Professional · 40 EUR Rabatt im ersten Monat",amount_off:4000,currency:"eur",duration:"once",applies_to:{products:["gk_whitelabel_professional"]}},{idempotencyKey:"coupon_"+id});
     return c.id;
   }
 }

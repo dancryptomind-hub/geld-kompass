@@ -3,6 +3,11 @@ export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,399
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
 // Anzeige und Ablauf richten sich nach der Zeit in Genf (Europe/Zurich, im Winter UTC+1, im Sommer UTC+2).
 export const OFFER_TIMEZONE='Europe/Zurich';
+export const PROFESSIONAL_EUR_OFFER_AMOUNT=3900;
+export const OFFER_DISCOUNT_PAYMENTS=1;
+export function annualPrepayAmount(regularAmount,firstPayment=regularAmount){
+ return regularAmount*11+firstPayment;
+}
 export const WINDOWS = Object.freeze([
  {id:'black_friday_2026',start:'2026-11-26T23:00:00Z',end:'2026-12-07T23:00:00Z',label:'Black Friday',endDate:'07.12.2026',
   title:{de:'Black-Friday-Angebot',en:'Black Friday offer'},badge:{de:'Black Friday',en:'Black Friday'}},
@@ -19,13 +24,13 @@ export function currencyForCountry(country){
 export function catalog(now=Date.now()) {
  const offer=offerAt(now);
  return {version:1,generatedAt:new Date(now).toISOString(),validUntil:new Date(Math.min(now+60000,offer?Date.parse(offer.end):Infinity)).toISOString(),prices:MARKETS,taxBehavior:'inclusive',checkoutEnabled:false,
- offer:offer?{...offer,currency:'EUR',plan:'professional',amount:3900,regularAmount:7900,monthlyPayments:12,timezone:OFFER_TIMEZONE}:null};
+ offer:offer?{...offer,currency:'EUR',plan:'professional',amount:PROFESSIONAL_EUR_OFFER_AMOUNT,regularAmount:MARKETS.EUR[0],monthlyPayments:OFFER_DISCOUNT_PAYMENTS,timezone:OFFER_TIMEZONE}:null};
 }
 export function quote(plan,currency,now=Date.now()) {
  if(!['professional','business','agency'].includes(plan)||!Object.hasOwn(MARKETS,currency))throw new Error('invalid_selection');
  const regular=MARKETS[currency][['professional','business','agency'].indexOf(plan)];
  const offer=plan==='professional'&&currency==='EUR'?offerAt(now):null;
- return {plan,currency,regularAmount:regular,amount:offer?3900:regular,discountPayments:offer?12:0,from:plan==='agency',taxBehavior:'inclusive',offer};
+ return {plan,currency,regularAmount:regular,amount:offer?PROFESSIONAL_EUR_OFFER_AMOUNT:regular,discountPayments:offer?OFFER_DISCOUNT_PAYMENTS:0,from:plan==='agency',taxBehavior:'inclusive',offer};
 }
 export function checkoutQuote(plan,currency,now=Date.now()) {
  if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency))throw new Error('invalid_selection');

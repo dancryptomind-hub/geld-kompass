@@ -6,6 +6,7 @@ Deno.serve(handle(async(req)=>{
  if(req.method!=="POST")throw new HttpError(405,"method_not_allowed");
  if(Deno.env.get("WHITELABEL_CHECKOUT_ENABLED")!=="1")throw new HttpError(503,"whitelabel_checkout_not_enabled");
  const body=await readJson(req),plan=String(body.plan||""),currency=String(body.currency||"").toUpperCase(),lang=body.lang==="en"?"en":"de";
+ const offerRevision='first_month_2026';
  let quote;
  try{quote=checkoutQuote(plan,currency,Date.now());}catch{throw new HttpError(400,"invalid_selection");}
  const user=await userFrom(req);
@@ -18,7 +19,7 @@ Deno.serve(handle(async(req)=>{
  const previous=guest?[]:await sql()`select id,plan,currency,offer_id,checkout_session_id from billing.whitelabel_checkouts where user_id=${user!.id} and provider='stripe' and state in('reserved','pending') order by created_at desc limit 1`;
  if(previous[0]?.checkout_session_id){
   const existing=await stripe().checkout.sessions.retrieve(previous[0].checkout_session_id as string).catch(()=>null);
-  if(existing?.status==="open"&&previous[0].plan===plan&&previous[0].currency===currency&&(previous[0].offer_id||null)===(quote.offer?.id||null)&&existing.url)return json(req,{url:existing.url});
+  if(existing?.status==="open"&&previous[0].plan===plan&&previous[0].currency===currency&&(previous[0].offer_id||null)===(quote.offer?.id||null)&&(!quote.offer||existing.metadata?.gk_wl_offer_revision===offerRevision)&&existing.url)return json(req,{url:existing.url});
   if(existing?.status==="open")await stripe().checkout.sessions.expire(existing.id).catch(()=>null);
   await sql()`update billing.whitelabel_checkouts set state='expired',updated_at=now() where id=${previous[0].id}::uuid and state in('reserved','pending')`;
  }
@@ -35,8 +36,8 @@ Deno.serve(handle(async(req)=>{
    ...(!coupon?{allow_promotion_codes:false}:{}),
    // Keine Pflicht-Zustimmung: Stripe verlangt dafür eine AGB-Adresse in den Geschäftsdaten, die es noch nicht gibt. Der Umfang steht vor dem Kauf auf der Kasse.
    custom_text:{submit:{message:lang==='en'?'Digital licence for 11 embeddable calculators on your registered company domains (Professional: up to 3, Business: up to 10). No client websites or reseller rights. Cancel any time at the end of the billing period in the customer portal.':'Digitale Lizenz für 11 einbettbare Rechner auf deinen eingetragenen Unternehmensdomains (Professional: bis zu 3, Business: bis zu 10). Keine Kundenwebsites oder Reseller-Rechte. Zum Ende des Abrechnungszeitraums jederzeit im Kundenportal kündbar.'}},
-   subscription_data:{metadata:{gk_scope:"whitelabel",gk_plan:plan,...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent}},
-   metadata:{gk_scope:"whitelabel",gk_plan:plan,...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent},
+   subscription_data:{metadata:{gk_scope:"whitelabel",gk_plan:plan,...(quote.offer?{gk_wl_offer_revision:offerRevision}:{}),...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent}},
+   metadata:{gk_scope:"whitelabel",gk_plan:plan,...(quote.offer?{gk_wl_offer_revision:offerRevision}:{}),...(guest?{gk_guest:"1"}:{gk_user:user!.id}),gk_lang:lang,gk_wl_intent:intent},
   },{idempotencyKey:"gk-wl-"+intent});
   await sql()`update billing.whitelabel_checkouts set state='pending',checkout_session_id=${session.id},updated_at=now() where id=${intent}::uuid`;
   return json(req,{url:session.url});

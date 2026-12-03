@@ -50,6 +50,7 @@ module.exports = async function () {
       let s = await state(p);
       check(/79/.test(s.struck.join(' ')), url + ': alter Preis 79 nicht durchgestrichen (' + JSON.stringify(s.struck) + ')');
       check(/39/.test(s.now), url + ': Angebotspreis 39 nicht groß sichtbar (' + s.price + ')');
+      check(/ersten Monat|first month/i.test(s.banner) && !/12 (Zahlungen|payments)/i.test(s.banner), url + ': Angebot muss auf den ersten Monat beschränkt sein');
       check(s.badge.includes('Black Friday'), url + ': Plakette fehlt (' + s.badge + ')');
       check(/SALE/.test(s.sale) && /51/.test(s.sale), url + ': SALE-Siegel mit -51 % fehlt (' + s.sale + ')');
       check(s.business.includes('199'), url + ': Business darf sich nicht ändern');

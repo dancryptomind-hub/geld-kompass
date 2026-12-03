@@ -22,13 +22,24 @@ Deno.test("wise gating blocks when WISE_ENABLED != 1 or unconfigured", () => {
 Deno.test("Wise White-Label uses confirmed prices and server campaign time", () => {
   const candidate=(wiseModule as Record<string,unknown>).whiteLabelWiseItem;
   assertEquals(typeof candidate,"function");
-  const item=candidate as (plan:string,interval:string,now:number)=>{key:string;item:{amountCents:number;needsUser:boolean}};
+  const item=candidate as (plan:string,interval:string,now:number)=>{key:string;offerId:string|null;item:{amountCents:number;needsUser:boolean}};
   assertEquals(item("professional","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,7900);
   assertEquals(item("professional","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,94800);
   assertEquals(item("business","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,19900);
   assertEquals(item("business","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,238800);
-  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,3900);
-  assertEquals(item("professional","year",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,46800);
+  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,7900);
+  const annualOffer = item("professional","year",Date.parse("2026-11-30T00:00:00Z"));
+  assertEquals(annualOffer.item.amountCents,90800);
+  assertEquals(annualOffer.key,"whitelabel_professional_offer_first_month_yearly");
+  assertEquals(annualOffer.offerId,"black_friday_2026");
+  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).offerId,null);
+  const instruction = resolveWiseInstruction(annualOffer.key, {...annualOffer.item, code:"WLP", currency:"EUR",labelDe:"",labelEn:""}, "GK-WISE-WLP-11223344", {
+    WISE_PAYMENT_LINKS_JSON: JSON.stringify({whitelabel_professional_offer_yearly:"https://wise.com/pay/business/old-offer"}),
+    WISE_ACCOUNT_IBAN: "BE68 5390 0754 7034",
+    WISE_ACCOUNT_HOLDER: "FreedomByDan LLC",
+  });
+  assertEquals(instruction?.mode,"bank_transfer");
+  assertEquals(instruction?.amount_cents,90800);
   assertEquals(item("professional","month",Date.now()).item.needsUser,true);
   let rejected=false;try{item("agency","month",Date.now())}catch{rejected=true}assertEquals(rejected,true);
 });
