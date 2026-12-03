@@ -85,7 +85,8 @@ Deno.test('White-Label-Aktion wird serverseitig auf die erste EUR-Monatszahlung 
  const fake={coupons:{retrieve:async()=>{throw new Error('missing')},create:async(p:Record<string,unknown>)=>{created=p;return{id:'gk_wl_professional_first_month_eur_2026'}}}};
  const offer={...regular,amount:3900,discountPayments:1,offer:{id:'black_friday_2026'}};
  eq(await ensure(offer,fake),'gk_wl_professional_first_month_eur_2026','Gutschein-ID');
- eq(created,{id:'gk_wl_professional_first_month_eur_2026',name:'White-Label Professional · 40 EUR Rabatt im ersten Monat',amount_off:4000,currency:'eur',duration:'once',applies_to:{products:['gk_whitelabel_professional']}},'exakt einmalig 40 EUR Nachlass');
+ eq(created,{id:'gk_wl_professional_first_month_eur_2026',name:'White-Label Pro: 40 EUR erster Monat',amount_off:4000,currency:'eur',duration:'once',applies_to:{products:['gk_whitelabel_professional']}},'exakt einmalig 40 EUR Nachlass');
+ eq(String((created as Record<string,unknown>|null)?.name??'').length<=40,true,'Gutscheinname muss Stripe-Limit einhalten');
  const stored={valid:true,amount_off:4000,currency:'eur',duration:'once'};
  eq(await ensure(offer,{coupons:{retrieve:async()=>stored}}),'gk_wl_professional_first_month_eur_2026','vorhandenen einmaligen Gutschein nutzen');
  let oldCode='';try{await ensure(offer,{coupons:{retrieve:async()=>({...stored,duration:'repeating',duration_in_months:12})}});}catch(e){oldCode=(e as HttpError).code;}

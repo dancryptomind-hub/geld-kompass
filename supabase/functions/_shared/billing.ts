@@ -163,7 +163,7 @@ export async function ensureWhiteLabelOfferCoupon(
     throw new HttpError(503,"offer_configuration_mismatch");
   }catch(e){
     if(e instanceof HttpError)throw e;
-    const c=await s.coupons.create({id,name:"White-Label Professional · 40 EUR Rabatt im ersten Monat",amount_off:4000,currency:"eur",duration:"once",applies_to:{products:["gk_whitelabel_professional"]}},{idempotencyKey:"coupon_"+id});
+    const c=await s.coupons.create({id,name:"White-Label Pro: 40 EUR erster Monat",amount_off:4000,currency:"eur",duration:"once",applies_to:{products:["gk_whitelabel_professional"]}},{idempotencyKey:"coupon_"+id});
     return c.id;
   }
 }
