@@ -74,6 +74,20 @@ module.exports = async function () {
       check(p.errs.length === 0, url + ': JS-Fehler ' + p.errs[0]);
       await p.context().close();
     }
+    // Angebots-Siegel darf auf dem Handy nicht über den Rand ragen (live gefunden: 3 px bei 320/390 px).
+    for (const url of ['/einbinden/', '/en/embed/']) for (const width of [320, 390]) {
+      const c = await b.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } });
+      const p = await c.newPage();
+      await p.clock.install({ time: new Date('2026-12-04T10:00:00Z') });
+      await c.route('**/*', async r => { const u = r.request().url(); if (u.includes('/functions/v1/whitelabel-offer')) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(catalog(Date.parse('2026-12-04T10:00:00Z'))) }); return u.startsWith(base) ? r.continue() : r.abort(); });
+      await p.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await p.waitForTimeout(600);
+      const vis = await p.locator('.eb-sale').isVisible();
+      let worst = 0;
+      for (const ms of [0, 600, 1200, 1800]) { await p.clock.runFor(ms ? 600 : 0); worst = Math.max(worst, await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
+      check(vis, url + ' ' + width + ': SALE-Siegel fehlt im Angebot');
+      check(worst <= 0, url + ' ' + width + ': Seite ' + worst + ' px zu breit (SALE-Siegel)');
+      await c.close();
+    }
     // Währung nach Region: GitHub Pages kennt kein Land, also entscheidet die Zeitzone des Browsers. UK-Besucher sehen Pfund.
     for (const [tz, cur, url] of [['Europe/London', 'GBP', '/en/embed/'], ['Europe/London', 'GBP', '/einbinden/'], ['Europe/Zurich', 'CHF', '/en/embed/'], ['America/New_York', 'USD', '/en/embed/'], ['Europe/Berlin', 'EUR', '/einbinden/'], ['Asia/Bangkok', 'EUR', '/en/embed/']]) {
       const c = await b.newContext({ serviceWorkers: 'block', timezoneId: tz, viewport: { width: 1100, height: 1000 } });
