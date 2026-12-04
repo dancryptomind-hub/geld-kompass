@@ -132,7 +132,7 @@ function run(){var m=v('rgM'),inc=v('rgInc'),sp=v('rgSp'),pc=v('rgP')/100,y=m*12
 <h2>Weitere Ratgeber</h2><div class="more">{more}<a href="/rechner/">Alle Rechner<small>Sparplan, Schulden, Notgroschen und mehr</small></a></div>
 <p class="note">Allgemeine Finanzbildung, keine Rechts-, Steuer-, Versicherungs- oder Anlageberatung. Partner-Links sind gekennzeichnet, mehr unter <a href="/werbung/">Werbung und Partner-Links</a>.</p>
 </main>
-<footer><div class="wrap"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan</div></footer>
+<footer><div class="wrap"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan</div></footer>
 <script src="/partner.js" defer></script>
 <script>{js}</script>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
@@ -159,7 +159,7 @@ def hub():
 <p class="lead">Jeder Euro, den du jeden Monat weniger zahlst, kauft dir ein Stück Lebenszeit zurück. Diese Ratgeber zeigen dir mit einem kleinen Rechner, wo sich ein Blick am meisten lohnt.</p>
 <div class="more">{cards}</div>
 <p class="note">Allgemeine Finanzbildung, keine Beratung. Partner-Links sind gekennzeichnet: <a href="/werbung/">Werbung und Partner-Links</a>.</p></main>
-<footer><div class="wrap"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan</div></footer>
+<footer><div class="wrap"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan</div></footer>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>
 """
