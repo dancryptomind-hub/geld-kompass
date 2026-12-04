@@ -33,7 +33,7 @@ current();
 (function(){var pw=$('password'),list=$('pwRules'),show=$('pwShow');if(!pw||!list||!show)return;
 var labels={len:['Mindestens 10 Zeichen','At least 10 characters'],letter:['Mindestens ein Buchstabe a–z oder A–Z','At least one letter a–z or A–Z'],digit:['Mindestens eine Ziffer 0–9','At least one digit 0–9']};
 function rules(){var v=pw.value;return {len:v.length>=10,letter:/[A-Za-z]/.test(v),digit:/[0-9]/.test(v)};}
-function paint(){var r=rules();list.querySelectorAll('li').forEach(function(li){var k=li.getAttribute('data-rule');li.textContent=T(labels[k][0],labels[k][1]);li.classList.toggle('ok',!!r[k]);});show.textContent=pw.type==='text'?T('Passwort verbergen','Hide password'):T('Passwort anzeigen','Show password');}
+function paint(){var r=rules();list.querySelectorAll('li').forEach(function(li){var k=li.getAttribute('data-rule');li.textContent=T(labels[k][0],labels[k][1]);li.classList.toggle('met',!!r[k]);});show.textContent=pw.type==='text'?T('Passwort verbergen','Hide password'):T('Passwort anzeigen','Show password');}
 function sync(){list.hidden=!(mode==='signup'||mode==='recovery');if(list.hidden)list.classList.remove('tried');paint();}
 pw.addEventListener('input',paint);
 show.addEventListener('click',function(){pw.type=pw.type==='password'?'text':'password';show.setAttribute('aria-pressed',String(pw.type==='text'));paint();pw.focus();});
