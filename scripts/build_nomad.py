@@ -30,7 +30,7 @@ T = {
       ('Deutschland vs. Zypern', 'Non-Dom-Regelung & Dividendensteuer im Vergleich', '/rechner/steuern-nach-wohnsitz/deutschland-vs-zypern/'),
       ('Deutschland vs. Georgien', '1 %-Kleinunternehmer-Satz & Territorialbesteuerung ansehen', '/rechner/steuern-nach-wohnsitz/deutschland-vs-georgien/'),
   ], fx='Geld zwischen Ländern senden? Rechne vorher im <a href="/rechner/waehrungsrechner/">Währungsrechner</a> mit Live-Kursen. Alle 91 Länder im Überblick: <a href="/rechner/steuern-nach-wohnsitz/">Steuern nach Wohnsitz vergleichen</a>.',
-  foot='<a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan · Allgemeine Finanzbildung, keine Steuer-, Rechts- oder Anlageberatung.',
+  foot='<a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan · Allgemeine Finanzbildung, keine Steuer-, Rechts- oder Anlageberatung.',
   logo='Geld-<span>Kompass</span> <span class="pro">Pro</span>'),
 'en': dict(url=EN_URL, other=DE_URL, sw='Deutsch', swurl='/auswandern-finanzen/?lang=de', home='/?lang=en', app='/app/?lang=en',
   title='Money app for expats and digital nomads: days per country, currencies, freedom days',
@@ -54,7 +54,7 @@ T = {
       ('Germany vs. Cyprus', 'Check non-dom rules and dividend treatment', '/en/calculators/taxes-by-residence/germany-vs-cyprus/'),
       ('Germany vs. Georgia', 'Explore territorial rules & small-business tax regimes', '/en/calculators/taxes-by-residence/germany-vs-georgia/'),
   ], fx='Sending money between countries? Check first in the <a href="/en/calculators/currency-converter/">currency converter</a> with live rates. All 91 countries: <a href="/en/calculators/taxes-by-residence/">compare taxes by residence</a>.',
-  foot='<a href="/impressum/?lang=en">Legal notice</a> · <a href="/datenschutz/?lang=en">Privacy</a> · <a href="/werbung/?lang=en">Advertising</a> · Money Compass Pro · © FreedomByDan · General financial education, not tax, legal or investment advice.',
+  foot='<a href="/impressum/?lang=en">Legal notice</a> · <a href="/datenschutz/?lang=en">Privacy</a> · <a href="/agb/?lang=en">Terms</a> · <a href="/werbung/?lang=en">Advertising</a> · Money Compass Pro · © FreedomByDan · General financial education, not tax, legal or investment advice.',
   logo='Money <span>Compass</span> <span class="pro">Pro</span>'),
 }
 CSS = """.nm-img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line);margin:22px 0 6px;box-shadow:0 24px 60px -25px rgba(0,0,0,.6)}
