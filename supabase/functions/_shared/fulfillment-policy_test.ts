@@ -68,3 +68,15 @@ Deno.test("White-Label in Pfund: Live-Preise £79/£199 ergeben die richtige Liz
     if (fulfillment.whiteLabelSubscription({ status: "active", metadata: { gk_scope: "whitelabel", gk_plan: plan, gk_guest: "1" }, items: { data: [{ price: { ...price, lookup_key: `gk_whitelabel_${plan}_monthly_eur` } }] } }) !== null) throw new Error("falscher Preisschlüssel akzeptiert");
   }
 });
+
+Deno.test("White-Label-Rechnung trägt den Reverse-Charge-Hinweis (DE/EN, Stripe-Grenze 5000 Zeichen)", () => {
+  const de = fulfillment.whiteLabelInvoiceFooter("de"), en = fulfillment.whiteLabelInvoiceFooter("en");
+  if (!/Reverse Charge/.test(de) || !/schuldet der Kunde/.test(de)) throw new Error("DE-Hinweis fehlt: " + de);
+  if (!/^Reverse charge/.test(en) || !/customer is liable/.test(en)) throw new Error("EN-Hinweis fehlt: " + en);
+  if (de.length > 5000 || en.length > 5000) throw new Error("Fußzeile zu lang");
+});
+Deno.test("White-Label-Kasse fragt die Steuernummer ab und setzt die Rechnungs-Fußzeile", async () => {
+  const src = await Deno.readTextFile(new URL("../whitelabel-checkout/index.ts", import.meta.url));
+  if (!/tax_id_collection:\{enabled:true\}/.test(src)) throw new Error("tax_id_collection fehlt");
+  if (!/invoice_settings:\{footer:whiteLabelInvoiceFooter\(lang\)\}/.test(src)) throw new Error("Fußzeile fehlt");
+});

@@ -43,3 +43,10 @@ export function embedHosts(value:unknown):string[]{
  if(!host)return [];
  return [host,host.startsWith("www.")?host.slice(4):"www."+host];
 }
+
+// White-Label ist reines B2B: Hinweis auf die Steuerschuldnerschaft des Kunden (Reverse Charge) auf jeder Abo-Rechnung.
+export function whiteLabelInvoiceFooter(lang:string):string{
+ return lang==='en'
+  ?'Reverse charge: the customer is liable to account for any VAT or similar tax due in their country. FreedomByDan LLC (USA) is not registered for VAT in the United Kingdom or the European Union.'
+  :'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge): Eine im Land des Kunden anfallende Umsatzsteuer schuldet der Kunde. Die FreedomByDan LLC (USA) ist im Vereinigten Königreich und in der Europäischen Union nicht umsatzsteuerlich registriert.';
+}
