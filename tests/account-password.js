@@ -13,7 +13,7 @@ module.exports=(async()=>{const b=await browserType.launch();try{for(const lang 
    return r.fulfill({status:401,headers:h,json:{}});}
   return url.startsWith(BASE)?r.continue():r.abort();});
  await p.goto(BASE+'/konto/?lang='+lang,{waitUntil:'load'});await p.waitForTimeout(300);
- const de=lang==='de',rules=()=>p.$$eval('#pwRules li',l=>l.map(x=>x.getAttribute('data-rule')+':'+(x.classList.contains('ok')?1:0)).join(' '));
+ const de=lang==='de',rules=()=>p.$$eval('#pwRules li',l=>l.map(x=>x.getAttribute('data-rule')+':'+(x.classList.contains('met')?1:0)).join(' '));
  assert.equal(await p.locator('#pwRules').isVisible(),false,lang+': Regeln beim Anmelden sichtbar');
  await p.locator('#switch').click();
  assert.equal(await p.locator('#pwRules').isVisible(),true,lang+': Regeln beim Konto-Anlegen fehlen');
@@ -23,6 +23,7 @@ module.exports=(async()=>{const b=await browserType.launch();try{for(const lang 
  await p.locator('#password').fill('abcdefghi๑');assert.equal(await rules(),'len:1 letter:1 digit:0',lang+': Thai-Ziffer darf nicht zählen');
  await p.locator('#password').fill('üäöß-1234567');assert.equal(await rules(),'len:1 letter:0 digit:1',lang+': Umlaute zählen nicht als a–z');
  await p.locator('#password').fill('abcdefghi1');assert.equal(await rules(),'len:1 letter:1 digit:1',lang+': gültiges Passwort');
+ const shown=await p.$$eval('#pwRules li',l=>l.map(x=>x.getBoundingClientRect().height>0&&getComputedStyle(x).display!=='none'&&x.innerText.trim().length>0));assert.deepEqual(shown,[true,true,true],lang+': erfüllte Regeln unsichtbar '+JSON.stringify(shown));
  await p.locator('#pwShow').click();assert.equal(await p.locator('#password').getAttribute('type'),'text',lang+': Anzeigen-Knopf');
  assert.match(await p.locator('#pwShow').innerText(),de?/verbergen/:/Hide/);await p.locator('#pwShow').click();assert.equal(await p.locator('#password').getAttribute('type'),'password');
  await p.locator('#email').fill('kunde@example.com');await p.locator('#submit').click();
