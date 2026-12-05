@@ -108,7 +108,7 @@ function brandFields(panel){
 }
 function licensePanel(data,access){
  let panel=document.getElementById('wlLicensePanel');
- if(!data.license){if(new URLSearchParams(location.search).get('wl_checkout')==='success')status(EN?'Payment received. Your licence will appear here after confirmation.':'Zahlung empfangen. Deine Lizenz erscheint hier nach der Bestätigung.');return;}
+ if(!data.license){if(new URLSearchParams(location.search).get('wl_checkout')==='success')status(EN?'Thank you. Your licence will appear here as soon as your payment is confirmed.':'Danke. Deine Lizenz erscheint hier, sobald deine Zahlung bestätigt ist.');return;}
  if(!panel){panel=document.createElement('section');panel.id='wlLicensePanel';panel.className='eb-risk';document.getElementById('ebPricing')?.before(panel);}
  panel.replaceChildren();
  const heading=document.createElement('h2');heading.textContent=EN?'Your white-label licence':'Deine White-Label-Lizenz';panel.append(heading);
@@ -125,12 +125,24 @@ function licensePanel(data,access){
 // Kaufnachweis für Gastkäufe: Das Geheimnis bleibt in diesem Browser, zur Kasse geht nur sein Hash.
 async function claimHash(){try{const a=new Uint8Array(32);crypto.getRandomValues(a);const sec=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('gk-wl-secret',sec);const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sec));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return undefined;}}
 // Nach der Zahlung ohne Konto: deutlicher letzter Schritt — Konto anlegen oder anmelden, dann gehört die Lizenz dazu.
-function guestSuccess(){
+// Vor „Zahlung erhalten“ den echten Kassenstatus fragen: Die Adresse allein ist kein Zahlungsnachweis.
+async function checkoutState(sid){
+ if(!/^cs_live_[A-Za-z0-9]{20,}$/.test(sid))return '';
+ try{const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'billing-status?session_id='+encodeURIComponent(sid),{headers:{apikey:billing.apikey||''},cache:'no-store'});
+  const j=await r.json().catch(()=>({}));return typeof j.status==='string'?j.status:'';}catch(e){return '';}
+}
+async function guestSuccess(){
  const sid=new URLSearchParams(location.search).get('session_id')||'';
+ const state=await checkoutState(sid);
+ if(state==='open'||state==='expired'){
+  status(EN?'Your payment has not been completed. If you have just paid, reload this page in a few minutes. Otherwise you can choose a licence again below.':'Deine Zahlung ist noch nicht abgeschlossen. Wenn du gerade bezahlt hast, lade diese Seite in ein paar Minuten neu. Sonst kannst du unten erneut eine Lizenz wählen.');
+  return;
+ }
  if(/^cs_(live|test)_[A-Za-z0-9]{20,}$/.test(sid)){try{localStorage.setItem('gk-wl-claim',sid);}catch(e){}}
  status('');
+ const paid=['complete','processing','active','trialing','paid'].includes(state);
  const lg=EN?'en':'de',box=document.createElement('section');box.id='wlGuestNext';box.className='eb-guest-next';box.setAttribute('role','status');
- const h=document.createElement('h2');h.textContent=EN?'Payment received – one last step':'Zahlung erhalten – letzter Schritt';
+ const h=document.createElement('h2');h.textContent=paid?(EN?'Payment received – one last step':'Zahlung erhalten – letzter Schritt'):(EN?'Thank you – one last step':'Danke – letzter Schritt');
  const p=document.createElement('p');p.textContent=EN?'Create your free account or sign in. Your licence is then added to your account automatically and you can register your domains.':'Lege dein kostenloses Konto an oder melde dich an. Deine Lizenz wird deinem Konto dann automatisch zugeordnet und du kannst deine Domains eintragen.';
  const a=document.createElement('a');a.className='eb-cta';a.href='/konto/?lang='+lg+'&action=signup&next=whitelabel';a.textContent=EN?'Create account':'Konto anlegen';
  const b=document.createElement('a');b.className='eb-guest-login';b.href='/konto/?lang='+lg+'&next=whitelabel';b.textContent=EN?'Sign in':'Anmelden';

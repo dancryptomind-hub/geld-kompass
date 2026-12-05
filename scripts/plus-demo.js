@@ -60,13 +60,14 @@ const ST = [
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${lang === 'de' ? 'Geld-Kompass Plus · Vorschau' : 'Money Compass Plus · Preview'}</title>
-${S0.links.map(h => '<link rel="stylesheet" href="' + h + '">').join('\n')}
+${S0.links.filter(h => !/\/visuals\.css/.test(h)).map(h => '<link rel="stylesheet" href="' + h + '">').join('\n')}
 <style>${css}
 .pdsec{display:none;padding:14px}.pdsec:target{display:block}body{background:var(--bg,#f6f4ee);margin:0}
 .pdsec .page{display:block!important;padding:0!important;margin:0!important}.pdsec main,.pdsec .main{padding:0!important;margin:0!important;max-width:none!important}
 .pdsec a,.pdsec button,.pdsec input,.pdsec select,.pdsec textarea,.pdsec summary,.pdsec label{pointer-events:none!important}
 .pdsec [data-partner],.pdsec .gt-hl{display:none!important}
 .pdw{display:block!important;width:auto!important;max-width:880px!important;grid-template-columns:none!important;columns:auto!important;position:static!important;margin:0 auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}</style>
+${S0.links.filter(h => /\/visuals\.css/.test(h)).map(h => '<link rel="stylesheet" href="' + h + '">').join('\n')}
 </head>
 <body class="${S0.body}">
 ${out[lang].secs.map(wrap).join('\n')}
