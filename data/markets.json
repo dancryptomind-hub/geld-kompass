@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T10:40:41+00:00",
+ "updated": "2026-12-05T20:29:11+00:00",
  "status": "live",
  "currency": "EUR",
  "inflation": {
@@ -9,7 +9,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-05T10:40:40+00:00",
+   "checked": "2026-12-05T20:29:10+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=DE&lastTimePeriod=12"
   },
@@ -19,7 +19,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-05T10:40:41+00:00",
+   "checked": "2026-12-05T20:29:11+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=EA&lastTimePeriod=12"
   },
@@ -29,7 +29,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-05T10:40:40+00:00",
+   "checked": "2026-12-05T20:29:10+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=AT&lastTimePeriod=12"
   },
@@ -39,7 +39,7 @@
    "source": "U.S. Bureau of Labor Statistics · CPI-U (über FRED, CPIAUCNS)",
    "series": "US",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-05T10:40:46+00:00",
+   "checked": "2026-12-05T20:29:16+00:00",
    "url": "https://fred.stlouisfed.org/series/CPIAUCNS"
   },
   "UK": {
@@ -48,7 +48,7 @@
    "source": "Office for National Statistics · CPI (D7BT, 2015 = 100)",
    "series": "UK",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-05T10:40:46+00:00",
+   "checked": "2026-12-05T20:29:16+00:00",
    "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7bt/mm23"
   }
  },
@@ -925,7 +925,7 @@
    "t": "Krypto",
    "cg": "bitcoin",
    "a": "btc",
-   "p": 41103
+   "p": 40050
   },
   {
    "s": "ETH-EUR",
@@ -933,7 +933,7 @@
    "t": "Krypto",
    "cg": "ethereum",
    "a": "eth ether",
-   "p": 1303.01
+   "p": 1218.45
   },
   {
    "s": "SOL-EUR",
@@ -941,7 +941,7 @@
    "t": "Krypto",
    "cg": "solana",
    "a": "sol",
-   "p": 52.98
+   "p": 52.26
   },
   {
    "s": "XRP-EUR",
@@ -949,7 +949,7 @@
    "t": "Krypto",
    "cg": "ripple",
    "a": "ripple",
-   "p": 0.701363
+   "p": 0.674996
   },
   {
    "s": "BNB-EUR",
@@ -957,7 +957,7 @@
    "t": "Krypto",
    "cg": "binancecoin",
    "a": "binance",
-   "p": 406.13
+   "p": 392.14
   },
   {
    "s": "ADA-EUR",
@@ -965,7 +965,7 @@
    "t": "Krypto",
    "cg": "cardano",
    "a": "ada",
-   "p": 0.112576
+   "p": 0.112165
   },
   {
    "s": "DOGE-EUR",
@@ -973,7 +973,7 @@
    "t": "Krypto",
    "cg": "dogecoin",
    "a": "doge",
-   "p": 0.04223734
+   "p": 0.04075009
   },
   {
    "s": "LINK-EUR",
@@ -981,7 +981,7 @@
    "t": "Krypto",
    "cg": "chainlink",
    "a": "link",
-   "p": 6.94
+   "p": 6.7
   },
   {
    "s": "DOT-EUR",
@@ -989,7 +989,7 @@
    "t": "Krypto",
    "cg": "polkadot",
    "a": "dot",
-   "p": 0.468673
+   "p": 0.465166
   },
   {
    "s": "AVAX-EUR",
@@ -997,7 +997,7 @@
    "t": "Krypto",
    "cg": "avalanche-2",
    "a": "avax",
-   "p": 5.07
+   "p": 4.92
   },
   {
    "s": "LTC-EUR",
@@ -1005,7 +1005,7 @@
    "t": "Krypto",
    "cg": "litecoin",
    "a": "ltc",
-   "p": 31.4
+   "p": 29.93
   },
   {
    "s": "USDT-EUR",
@@ -1014,7 +1014,7 @@
    "i": "",
    "a": "tether usdt stablecoin dollar",
    "cg": "tether",
-   "p": 0.922282
+   "p": 0.922684
   },
   {
    "s": "PM",
@@ -2225,7 +2225,7 @@
    "a": "compass group catering uk",
    "de": "XGR2",
    "p": 34.1529,
-   "r": 8.9,
+   "r": 9.4,
    "ry": 9.9
   },
   {
@@ -4207,7 +4207,7 @@
    "USD": 1.08131492,
    "GBP": 0.83390999,
    "CHF": 0.92309999,
-   "JPY": 174.01699829,
+   "JPY": 173.25,
    "CNY": 7.19299984,
    "CAD": 1.54100001,
    "AUD": 1.64429998,
@@ -4225,9 +4225,9 @@
    "TRY": 55.14744186,
    "UAH": 47.5,
    "RUB": 89.52709961,
-   "GEL": 2.79900002,
+   "GEL": 2.79889989,
    "AMD": 388.22000122,
-   "AZN": 1.83669996,
+   "AZN": 1.83739996,
    "KZT": 479.26000977,
    "AED": 3.96810007,
    "SAR": 3.98049998,
@@ -4257,14 +4257,14 @@
    "CLP": 1079.38000488,
    "COP": 3640.60009766,
    "PEN": 3.65820003,
-   "BTC": 2.4281811e-05,
-   "ETH": 0.000767330169
+   "BTC": 2.4950778e-05,
+   "ETH": 0.000818799607
   },
   "change": {
    "USD": -0.29,
    "GBP": 0.11,
    "CHF": 0.1,
-   "JPY": -0.08,
+   "JPY": -0.44,
    "CNY": -0.12,
    "CAD": -0.14,
    "AUD": 0.68,
@@ -4310,8 +4310,8 @@
    "CLP": -0.41,
    "COP": 0.81,
    "PEN": -0.45,
-   "BTC": 1.69,
-   "ETH": 0.06
+   "BTC": 4.49,
+   "ETH": 6.78
   },
   "src": {
    "USD": "yahoo",
@@ -4370,28 +4370,28 @@
    "BTC": "yahoo",
    "ETH": "yahoo"
   },
-  "updated": "2026-12-05T10:40:46+00:00",
+  "updated": "2026-12-05T20:29:16+00:00",
   "source": "Yahoo Finance (yfinance): Forex-Paare EURxxx=X, Krypto XXX-EUR; Ergänzung: open.er-api.com"
  },
  "metals": {
   "GOLD-G": {
    "p": 112.4889,
-   "updated": "2026-12-05T10:40:46+00:00",
+   "updated": "2026-12-05T20:29:16+00:00",
    "source": "Yahoo Finance (GC=F), USD je Unze in EUR je Gramm"
   },
   "SILVER-G": {
    "p": 1.3583,
-   "updated": "2026-12-05T10:40:46+00:00",
+   "updated": "2026-12-05T20:29:16+00:00",
    "source": "Yahoo Finance (SI=F), USD je Unze in EUR je Gramm"
   },
   "PLATIN-G": {
    "p": 40.1723,
-   "updated": "2026-12-05T10:40:46+00:00",
+   "updated": "2026-12-05T20:29:16+00:00",
    "source": "Yahoo Finance (PL=F), USD je Unze in EUR je Gramm"
   },
   "PALLAD-G": {
    "p": 28.4337,
-   "updated": "2026-12-05T10:40:46+00:00",
+   "updated": "2026-12-05T20:29:16+00:00",
    "source": "Yahoo Finance (PA=F), USD je Unze in EUR je Gramm"
   }
  }
