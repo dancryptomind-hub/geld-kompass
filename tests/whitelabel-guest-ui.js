@@ -9,7 +9,7 @@ module.exports = async function () {
   const check = (ok, name) => { if (!ok) bad.push(name); };
   const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_gast';
 
-  async function open(path, signedIn, store) {
+  async function open(path, signedIn, store, statusBody) {
     const c = await b.newContext({ serviceWorkers: 'block' });
     if (store) await c.addInitScript(st => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); } }, store);
     const p = await c.newPage();
@@ -21,6 +21,7 @@ module.exports = async function () {
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       const req = r.request(), url = req.url();
       if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (url.includes('billing-status')) { p.statusCalls = (p.statusCalls || 0) + 1; return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(statusBody || {}) }); }
       if (url.includes('whitelabel-checkout')) {
         p.calls.push({ auth: req.headers()['authorization'] || null, body: JSON.parse(req.postData() || '{}') });
         return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ url: checkoutUrl }) });
@@ -55,6 +56,22 @@ module.exports = async function () {
       const text = (await back.locator('#wlGuestNext').textContent().catch(() => '')) || '';
       check(/E-Mail|email/i.test(text) && (await back.locator('#wlGuestNext').isVisible()), path + ': Hinweis auf E-Mail-Adresse fehlt oder Kasten unsichtbar');
       check((await back.evaluate(() => localStorage.getItem('gk-wl-claim'))) === SID, path + ': Kaufbeleg nicht gemerkt');
+      check(back.statusCalls === 1, path + ': Kassenstatus wurde nicht abgefragt');
+      check(!/Zahlung erhalten|Payment received/.test(text), path + ': ohne bestätigten Status darf nicht „Zahlung erhalten“ stehen');
+
+      // Nicht bezahlt (Kasse noch offen): kein Erfolgskasten, kein gemerkter Kaufbeleg, klarer Hinweis
+      const SID2 = 'cs_live_' + 'd'.repeat(40);
+      const unpaid = await open(path + '?wl_checkout=success&session_id=' + SID2, false, null, { kind: 'plus', status: 'open' });
+      check((await unpaid.locator('#wlGuestNext').count()) === 0, path + ': unbezahlte Kasse zeigt Erfolgskasten');
+      check((await unpaid.evaluate(() => localStorage.getItem('gk-wl-claim'))) === null, path + ': unbezahlte Kasse als Kaufbeleg gemerkt');
+      const ut = (await unpaid.locator('#wlCheckoutStatus').textContent().catch(() => '')) || '';
+      check(/nicht abgeschlossen|not been completed/.test(ut), path + ': Hinweis auf offene Zahlung fehlt (' + ut + ')');
+
+      // Bezahlt: „Zahlung erhalten“
+      const paid = await open(path + '?wl_checkout=success&session_id=' + SID, false, null, { kind: 'plus', status: 'processing' });
+      const pt = (await paid.locator('#wlGuestNext').textContent().catch(() => '')) || '';
+      check(/Zahlung erhalten|Payment received/.test(pt), path + ': bezahlte Kasse zeigt nicht „Zahlung erhalten“');
+      await unpaid.context().close(); await paid.context().close();
 
       const claimer = await open(path, true, { 'gk-wl-claim': SID, 'gk-wl-secret': 'c'.repeat(64) });
       const cl = (claimer.lic || []).find(x => x.body.action === 'claim');
