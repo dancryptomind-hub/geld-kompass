@@ -168,7 +168,7 @@ def page(lang):
 <script type="application/ld+json">{json.dumps(art_ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(faq_ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(bc_ld, ensure_ascii=False)}</script>
-</head><body>
+<link rel=stylesheet href=/visuals.css?v20261104a><script src=/visuals.js?v20261104a></script></head><body>
 {HEADER[lang]}
 <main class="wrap">
 <div class="eyebrow">{esc(t['eyebrow'])}</div>
