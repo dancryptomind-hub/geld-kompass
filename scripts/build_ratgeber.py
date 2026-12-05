@@ -141,6 +141,8 @@ function run(){var m=v('rgM'),inc=v('rgInc'),sp=v('rgSp'),pc=v('rgP')/100,y=m*12
 
 def hub():
     cards = ''.join('<a href="%s/">%s<small>%s</small></a>' % (p['slug'], esc(p['short']), esc(p['teaser'])) for p in PAGES)
+    # Ratgeber mit eigenem Generator (scripts/build_wallet_vergleich.py)
+    cards += '<a href="hardware-wallet-vergleich/">Hardware-Wallet-Vergleich<small>Ledger oder OneKey: Preise, Sicherheit und Unterschiede</small></a>'
     hub_bc = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Geld-Kompass Pro", "item": BASE},
         {"@type": "ListItem", "position": 2, "name": "Ratgeber", "item": BASE + "ratgeber/"}]}, ensure_ascii=False)
