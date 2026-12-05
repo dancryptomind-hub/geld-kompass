@@ -73,8 +73,105 @@ for(var j=0;j<8;j++)rose+='<path d="M120 63 125 115 120 120 115 115Z" transform=
 return '<svg viewBox="0 0 240 240" aria-hidden="true"><defs><radialGradient id="'+id+'"><stop stop-color="#283e64"/><stop offset="1" stop-color="#101d35"/></radialGradient></defs><circle cx="120" cy="120" r="117" fill="url(#'+id+')" stroke="#bc9144"/><circle cx="120" cy="120" r="114" fill="none" stroke="#f5d58f" stroke-opacity=".35"/><g stroke="#e3b55a" stroke-width="1">'+ticks+'</g><circle cx="120" cy="120" r="95" fill="none" stroke="#e3b55a" stroke-opacity=".17"/>'+rose+['N',en?'E':'O','S','W'].map(function(t,i){var a=(i*90-90)*Math.PI/180;return '<text x="'+(120+Math.cos(a)*80)+'" y="'+(125+Math.sin(a)*80)+'" text-anchor="middle" style="fill:'+(i?'#9babc7':'#f5d58f')+';font-size:13px">'+t+'</text>';}).join('')+'<path d="m120 17 4 10h-8Z" fill="'+(on?'#6fcf97':'#e3b55a')+'"/><g class="kmneedle" style="transform-origin:120px 120px;transform:rotate('+angle.toFixed(1)+'deg)"><path d="m120 52 9 68-9 10-9-10Z" fill="#f5d58f"/><path d="m120 52 9 68-9 10Z" fill="#bd8f38"/><path d="m120 188 9-68-9-10-9 10Z" fill="#52688b"/><path d="m120 188 9-68-9-10Z" fill="#273b5c"/></g><circle cx="120" cy="120" r="8" fill="#d8b564" stroke="#f5d58f"/><circle cx="120" cy="120" r="3" fill="#172944"/></svg>';}
 function historyPlot(values,dates,format,en){var mobile=root.innerWidth<600,W=mobile?360:640,H=220,L=mobile?86:90,R=20,T=24,B=34,min=Math.min.apply(null,values),max=Math.max.apply(null,values),span=max-min||Math.max(1,max*.01),low=min-span*.12,high=max+span*.12,id='gkv-history-'+(++artSeq),up=values[values.length-1]>=values[0],col=up?'#4fc1b2':'#ec9a94';function x(i){return L+(W-L-R)*i/(values.length-1);}function y(v){return T+(H-T-B)*(1-(v-low)/(high-low));}var path=values.map(function(v,i){return(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2);}).join(' '),grid=[0,.5,1].map(function(a){var v=low+(high-low)*a,Y=y(v);return '<line x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'" stroke="currentColor" opacity=".12" stroke-dasharray="2 5"/><text x="'+(L-10)+'" y="'+(Y+4)+'" text-anchor="end" fill="currentColor" font-size="'+(mobile?14:12)+'">'+escapeText(format(v))+'</text>';}).join('');return '<svg class="histsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(en?'Recorded portfolio value':'Gespeicherter Depotwert')+'"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".23"/><stop offset="1" stop-color="'+col+'" stop-opacity=".01"/></linearGradient></defs>'+grid+'<path d="'+path+'L'+x(values.length-1)+' '+(H-B)+'H'+L+'Z" fill="url(#'+id+')"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+x(values.length-1)+'" cy="'+y(values[values.length-1])+'" r="4" fill="'+col+'"/><text x="'+L+'" y="'+(H-10)+'" fill="currentColor" font-size="12">'+escapeText(dates[0])+'</text><text x="'+(W-R)+'" y="'+(H-10)+'" text-anchor="end" fill="currentColor" font-size="12">'+escapeText(dates[dates.length-1])+'</text></svg>';}
 
-function moneyTree(selected,en){var id='gkv-tree-'+(++artSeq),leaves=[[64,95,-38],[82,60,-22],[103,47,9],[132,44,20],[165,57,35],[195,79,46],[210,111,62],[192,134,77],[165,116,-42],[140,89,-17],[111,93,25],[88,126,-53],[59,139,-44],[117,146,34],[158,157,65]],stages=[[112,284],[120,250],[128,194],[176,146],[78,87],[191,98],[221,272]];
-return '<svg class="way-tree gkv-tree" viewBox="0 0 280 320" role="group" aria-label="'+(en?'Money tree, selected stage ':'Geldbaum, ausgewählte Stufe ')+selected+'"><defs><linearGradient id="'+id+'"><stop stop-color="#f8dfa1"/><stop offset=".5" stop-color="#c79b45"/><stop offset="1" stop-color="#8b6425"/></linearGradient><radialGradient id="'+id+'-glow"><stop stop-color="#e3b55a" stop-opacity=".09"/><stop offset="1" stop-color="#e3b55a" stop-opacity="0"/></radialGradient></defs><circle cx="137" cy="116" r="111" fill="url(#'+id+'-glow)"/><circle cx="137" cy="116" r="109" fill="none" stroke="currentColor" opacity=".12"/><path d="M29 257q106-15 222 0M44 266q98-10 196 0" fill="none" stroke="currentColor" stroke-opacity=".22"/><path d="M114 254c13-54 3-106 19-179 1 87-6 137 6 180Z" fill="url(#'+id+')"/><g stroke="currentColor" fill="none" stroke-linecap="round"><path d="M128 189C87 171 63 137 64 94m65 64c41-15 64-42 67-78m-65 46c-20-18-29-44-29-72m31 45c19-10 28-28 32-41" stroke-width="2.5"/><path d="M128 253c-21 11-43 19-63 39m65-37c-9 16-16 30-16 45m18-47c6 20 10 35 7 48m-5-46c24 7 43 20 60 35" opacity=".6" stroke-width="1.5"/></g><g fill="url(#'+id+')">'+leaves.map(function(l,i){return '<g transform="translate('+l[0]+' '+l[1]+') rotate('+l[2]+')"><path d="M0 9C-17 1-15-17 0-28 17-17 18 1 0 9Z" opacity="'+(i%3?'.85':'.6')+'"/><path d="M0 6v-24m0 14-7-8m7 1 7-7" fill="none" stroke="#0e1730" stroke-opacity=".2" stroke-width="1"/></g>';}).join('')+'</g><g fill="none" stroke="#e3b55a"><circle cx="191" cy="98" r="9"/><path d="M191 91v14m-3-11h5m-5 8h5"/><path d="m216 279 5-11 5 11q-5 7-10 0Z"/></g>'+stages.map(function(p,i){var on=i+1===Number(selected);return '<g data-stage="'+(i+1)+'" role="button" tabindex="0" aria-label="'+(en?'Select stage ':'Stufe auswählen ')+(i+1)+'" opacity="'+(on?'1':'.42')+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?13:8)+'" fill="'+(on?'#e3b55a':'#16244a')+'" stroke="#e3b55a"/><text x="'+p[0]+'" y="'+(p[1]+3.5)+'" text-anchor="middle" fill="'+(on?'#10203b':'#f5d58f')+'" font-size="10" font-family="Figtree,sans-serif" font-weight="700">'+(i+1)+'</text></g>';}).join('')+'</svg>';}
+function moneyTree(selected,en){
+ var id='gkv-tree-'+(++artSeq),sel=Math.min(7,Math.max(1,Number(selected)||1));
+ /* Layered botanical canopy: [x, y, rot, scale, layer(0=back teal, 1=mid gold, 2=front bright)] */
+ var foliage=[
+  [112,172,-62,1.02,0],[90,148,-46,1.08,0],[96,112,-34,1.05,0],[124,84,-18,1.12,0],[156,66,-6,1.10,0],
+  [184,60,6,1.14,0],[216,70,22,1.10,0],[246,90,38,1.08,0],[266,120,52,1.04,0],[264,154,68,1.02,0],
+  [244,178,76,.96,0],[138,154,-38,1.00,0],[220,152,42,1.00,0],[178,108,8,1.06,0],
+  [82,134,-54,.92,1],[104,100,-28,.96,1],[136,78,-12,.98,1],[176,56,4,1.02,1],[210,68,18,.98,1],
+  [240,88,34,.96,1],[258,122,50,.94,1],[246,158,64,.90,1],[118,160,-52,.88,1],[148,122,-22,.94,1],
+  [184,92,12,.96,1],[214,118,30,.92,1],[162,144,-14,.86,1],[200,146,24,.88,1],
+  [102,126,-40,.78,2],[132,96,-18,.80,2],[168,78,-4,.84,2],[202,84,16,.82,2],
+  [234,108,34,.80,2],[242,142,54,.76,2],[152,114,-10,.76,2],[196,114,20,.78,2]
+ ];
+ var leaves=foliage.map(function(l){
+  var fill=l[4]===0?'url(#'+id+'-leafD)':l[4]===1?'url(#'+id+'-leafM)':'url(#'+id+'-leafL)';
+  var op=l[4]===0?'.72':l[4]===1?'.92':'1';
+  var vein=l[4]===0?'#0a1529':'#5a3c10';
+  return '<g transform="translate('+l[0]+' '+l[1]+') rotate('+l[2]+') scale('+l[3]+')" opacity="'+op+'">'+
+   '<path d="M0 10C-11 2-12-13 0-24C12-13 11 2 0 10Z" fill="'+fill+'"/>'+
+   '<path d="M0 8V-20M0-3L-5-9M0-8L5-13" fill="none" stroke="'+vein+'" stroke-opacity=".34" stroke-width="1" stroke-linecap="round"/></g>';
+ }).join('');
+ var fruits=[[136,128],[226,118],[186,86]].map(function(f,idx){
+  var active=sel===6,r=idx===1?10.5:8.5;
+  return '<g class="gt-fruit'+(active?' on':'')+'">'+
+   (active?'<circle cx="'+f[0]+'" cy="'+f[1]+'" r="'+(r+7)+'" fill="url(#'+id+'-aura)" opacity=".9"/>':'')+
+   '<circle cx="'+f[0]+'" cy="'+f[1]+'" r="'+r+'" fill="url(#'+id+'-coin)" stroke="#fff0c0" stroke-width="1.2"/>'+
+   '<circle cx="'+f[0]+'" cy="'+f[1]+'" r="'+(r-3.4)+'" fill="none" stroke="#6f4c13" stroke-opacity=".55" stroke-width=".9"/>'+
+   '<path d="M'+(f[0]-2.2)+' '+(f[1]-2.2)+'L'+(f[0]+2.2)+' '+(f[1]+2.2)+'" stroke="#fff7dc" stroke-opacity=".65" stroke-width="1" stroke-linecap="round"/></g>';
+ }).join('');
+ var names=en?['Soil','Seed','Roots','Trunk','Branches','Fruits','New Seeds']:['Boden','Samen','Wurzeln','Stamm','Äste','Früchte','Neue Samen'];
+ var stages=[[100,352],[180,334],[126,294],[180,232],[112,154],[228,118],[272,286]];
+ var dots=stages.map(function(p,i){
+  var n=i+1,on=n===sel,past=n<sel;
+  return '<g class="gt-node'+(on?' on':past?' past':'')+'" data-stage="'+n+'" role="button" tabindex="0" aria-pressed="'+on+'" aria-label="'+escapeText((en?'Stage ':'Stufe ')+n+': '+names[i])+'">'+
+   (on?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="21" class="gt-halo"/>':'')+
+   '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?14.5:11.5)+'" class="gt-badge"/>'+
+   '<text x="'+p[0]+'" y="'+(p[1]+(on?4.5:3.8))+'" text-anchor="middle" class="gt-num">'+n+'</text></g>';
+ }).join('');
+ var ticks='';
+ for(var i=0;i<36;i++){var a=(i*10-90)*Math.PI/180,maj=i%9===0,r1=maj?150:153,r2=158;ticks+='<line x1="'+(180+Math.cos(a)*r1).toFixed(1)+'" y1="'+(174+Math.sin(a)*r1).toFixed(1)+'" x2="'+(180+Math.cos(a)*r2).toFixed(1)+'" y2="'+(174+Math.sin(a)*r2).toFixed(1)+'" opacity="'+(maj?'.55':'.18')+'"/>';}
+ return '<svg class="way-tree gkv-tree" viewBox="0 0 360 392" role="group" aria-label="'+escapeText((en?'Money tree, selected stage ':'Geldbaum, ausgewählte Stufe ')+sel+': '+names[sel-1])+'">'+
+  '<defs>'+
+   '<radialGradient id="'+id+'-aura" cx="50%" cy="44%" r="52%"><stop stop-color="#f7dc94" stop-opacity=".24"/><stop offset=".52" stop-color="#3bc5b0" stop-opacity=".08"/><stop offset="1" stop-color="#e3b55a" stop-opacity="0"/></radialGradient>'+
+   '<linearGradient id="'+id+'-trunk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9e3a4"/><stop offset=".42" stop-color="#d4a347"/><stop offset="1" stop-color="#7c561d"/></linearGradient>'+
+   '<linearGradient id="'+id+'-branch" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c4943a"/><stop offset=".55" stop-color="#ecc770"/><stop offset="1" stop-color="#9e7429"/></linearGradient>'+
+   '<linearGradient id="'+id+'-root" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9ab51"/><stop offset="1" stop-color="#7d5c26" stop-opacity=".55"/></linearGradient>'+
+   '<linearGradient id="'+id+'-leafL" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c1"/><stop offset=".55" stop-color="#e5b85c"/><stop offset="1" stop-color="#a87929"/></linearGradient>'+
+   '<linearGradient id="'+id+'-leafM" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8c36f"/><stop offset=".6" stop-color="#b88936"/><stop offset="1" stop-color="#72521d"/></linearGradient>'+
+   '<linearGradient id="'+id+'-leafD" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4bbca8"/><stop offset=".6" stop-color="#22666b"/><stop offset="1" stop-color="#143a49"/></linearGradient>'+
+   '<linearGradient id="'+id+'-soil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c99b43" stop-opacity=".22"/><stop offset="1" stop-color="#111d38" stop-opacity=".04"/></linearGradient>'+
+   '<radialGradient id="'+id+'-coin" cx="35%" cy="30%" r="70%"><stop stop-color="#fff5cf"/><stop offset=".5" stop-color="#e5b656"/><stop offset="1" stop-color="#966a1f"/></radialGradient>'+
+  '</defs>'+
+  '<circle cx="180" cy="174" r="160" fill="url(#'+id+'-aura)"/>'+
+  '<circle cx="180" cy="174" r="158" class="gt-ring-out"/>'+
+  '<circle cx="180" cy="174" r="144" class="gt-ring-in"/>'+
+  '<g class="gt-ticks" stroke-width="1.2" stroke-linecap="round">'+ticks+'</g>'+
+  /* Soil strata (Stage 1: Boden) */
+  '<g class="gt-soil'+(sel===1?' on':'')+'">'+
+   '<path d="M36 286Q180 268 324 286L310 348Q180 374 50 348Z" fill="url(#'+id+'-soil)"/>'+
+   '<path d="M34 286Q180 268 326 286" fill="none" class="gt-horizon" stroke-width="1.6"/>'+
+   '<path d="M52 308Q180 294 308 308" fill="none" class="gt-strata" stroke-width="1"/>'+
+   '<path d="M68 332Q180 322 292 332" fill="none" class="gt-strata" stroke-width="1" stroke-dasharray="3 5"/>'+
+  '</g>'+
+  /* Deep root system (Stage 3: Wurzeln) */
+  '<g class="gt-roots'+(sel===3?' on':'')+'" fill="none" stroke="url(#'+id+'-root)" stroke-linecap="round">'+
+   '<path d="M174 280C156 296 128 300 98 322M128 304C114 316 106 328 96 342" stroke-width="3.2"/>'+
+   '<path d="M177 282C168 306 154 328 142 358M162 318C152 332 140 342 126 350" stroke-width="2.6"/>'+
+   '<path d="M183 282C192 308 204 330 214 360M198 322C210 334 222 344 236 352" stroke-width="2.6"/>'+
+   '<path d="M186 280C206 296 232 302 258 324M224 306C236 316 244 326 250 338" stroke-width="3.2"/>'+
+   '<path d="M180 284C179 312 181 338 179 364" stroke-width="2" opacity=".7"/>'+
+  '</g>'+
+  /* Germinating seed (Stage 2: Samen) */
+  '<g class="gt-seed'+(sel===2?' on':'')+'">'+
+   '<path d="M180 318C171 324 171 338 180 344C189 338 189 324 180 318Z" fill="url(#'+id+'-coin)" stroke="#fff0c0" stroke-width="1"/>'+
+   '<path d="M180 321V340" stroke="#7c561d" stroke-opacity=".45" stroke-width="1"/>'+
+  '</g>'+
+  /* Tapered trunk & primary boughs (Stages 4 & 5: Stamm & Äste) */
+  '<g class="gt-trunk'+(sel===4?' on':'')+'">'+
+   '<path d="M156 285C166 266 171 232 172 192C172 170 169 152 162 136C169 144 174 148 177 148C178 140 179 132 180 124C181 132 182 140 183 148C186 148 191 144 198 136C191 152 188 170 188 192C189 232 194 266 204 285C192 281 186 280 180 280C174 280 168 281 156 285Z" fill="url(#'+id+'-trunk)"/>'+
+   '<path d="M175 272C177 240 177 206 177 162M184 268C183 238 183 206 184 166" fill="none" stroke="#fff2c8" stroke-opacity=".3" stroke-width="1.1" stroke-linecap="round"/>'+
+  '</g>'+
+  '<g class="gt-branches'+(sel===5?' on':'')+'" fill="none" stroke="url(#'+id+'-branch)" stroke-linecap="round" stroke-linejoin="round">'+
+   '<path d="M174 202C146 188 118 168 96 142M126 174C112 174 102 170 92 162M142 184C132 162 126 142 124 120" stroke-width="5.2"/>'+
+   '<path d="M186 196C214 182 242 162 260 132M230 166C244 166 254 160 264 150M218 176C228 152 234 132 238 110" stroke-width="5.2"/>'+
+   '<path d="M176 164C156 142 136 118 122 92M152 134C144 114 142 96 146 78" stroke-width="4.2"/>'+
+   '<path d="M184 160C202 138 220 112 234 86M206 128C214 108 216 90 212 72" stroke-width="4.2"/>'+
+   '<path d="M180 152C178 122 179 94 180 68M180 108C168 94 160 82 156 70M180 104C192 92 200 80 206 68" stroke-width="3.6"/>'+
+  '</g>'+
+  /* Rich botanical foliage & fruits */
+  '<g class="gt-foliage">'+leaves+'</g>'+
+  fruits+
+  /* Drifting seed & new golden sprout (Stage 7: Neue Samen) */
+  '<g class="gt-sprout'+(sel===7?' on':'')+'">'+
+   '<path d="M242 142Q272 198 272 268" fill="none" stroke="#e3b55a" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 5"/>'+
+   '<path d="M272 288V268M272 274C263 271 260 263 267 259C271 263 272 269 272 274ZM272 271C281 268 285 260 278 256C273 260 272 266 272 271Z" fill="url(#'+id+'-leafL)" stroke="#f8e1a2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>'+
+  '</g>'+
+  dots+
+  '</svg>';
+}
 
 function seal(){var beads='';for(var i=0;i<48;i++){var a=i*Math.PI/24;beads+='<circle cx="'+(60+Math.cos(a)*54).toFixed(2)+'" cy="'+(60+Math.sin(a)*54).toFixed(2)+'" r=".8" fill="#e3b55a" opacity=".65"/>';}return '<svg class="gkv-seal" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="currentColor" fill-opacity=".04" stroke="#b89148" stroke-width="1"/>'+beads+'<circle cx="60" cy="60" r="50" fill="currentColor" fill-opacity=".04" stroke="#f5d58f" stroke-opacity=".55"/><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="m60 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#e3b55a"/><g stroke="#e3b55a" stroke-opacity=".6" stroke-width=".8" fill="none"><path d="M28 80q10 17 26 18m38-18q-10 17-26 18M30 82l-6-2m9 7-8 0m13 5-9 2m15 2-7 4m53-18 6-2m-9 7 8 0m-13 5 9 2m-15 2 7 4"/></g></svg>';}
 function auditRadar(scores,dims,selected,known){
@@ -150,5 +247,5 @@ function auditRadar(scores,dims,selected,known){
 function auditShield(score){var id='gkv-shield-'+(++artSeq);return '<svg class="au-shield" viewBox="0 0 260 292" data-gk-info="'+escapeText((root.GK_LANG==='en'?'Behaviour score: ':'Verhaltens-Wert: ')+Math.round(score)+(root.GK_LANG==='en'?' /100. Rounded average of the five attribute scores. A model, not a scientific test.':' /100. Gerundeter Durchschnitt der fünf Attributwerte. Ein Modell, kein wissenschaftlicher Test.'))+'"><defs><linearGradient id="'+id+'-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c2"/><stop offset=".25" stop-color="#bd8f37"/><stop offset=".48" stop-color="#fae0a0"/><stop offset=".7" stop-color="#896028"/><stop offset="1" stop-color="#e4b760"/></linearGradient><linearGradient id="'+id+'-in" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263c60"/><stop offset=".55" stop-color="#0c1c35"/><stop offset="1" stop-color="#194447"/></linearGradient><clipPath id="'+id+'-cut"><path d="M130 17 234 48v126q-10 57-104 99Q36 231 26 174V48Z"/></clipPath></defs><path d="M130 6 246 40v136q-13 66-116 110Q27 242 14 176V40Z" fill="url(#'+id+'-metal)"/><path d="M130 17 234 48v126q-10 57-104 99Q36 231 26 174V48Z" fill="url(#'+id+'-in)" stroke="#efd293" stroke-opacity=".6"/><g clip-path="url(#'+id+'-cut)" fill="none" stroke="#81e4d3" stroke-opacity=".08">'+[0,1,2,3,4,5,6,7].map(function(i){return '<path d="M0 '+(80+i*24)+'l260 -120"/>';}).join('')+'</g><path d="M130 31 221 58v114q-11 47-91 86-80-39-91-86V58Z" fill="none" stroke="#e5be70" stroke-opacity=".34"/><path d="m130 49 5 12 13 2-10 9 3 13-11-7-11 7 3-13-10-9 13-2Z" fill="url(#'+id+'-metal)"/><text x="130" y="172" text-anchor="middle" fill="#f6dfaa" font-family="Figtree,sans-serif" font-weight="800" font-size="80" letter-spacing="-5">'+Math.round(score)+'</text><text x="130" y="199" text-anchor="middle" fill="#b4c7dc" font-family="Figtree,sans-serif" font-size="14">/ 100</text><path d="M91 224h78m-69 5h60" stroke="#e5be70" opacity=".7"/></svg>';}
 
 root.GKVisuals=Object.freeze({icon:icon,symbols:Object.keys(P),scan:scan,gauge:gauge,fortress:fortress,dial:dial,historyPlot:historyPlot,tree:moneyTree,seal:seal,auditRadar:auditRadar,auditShield:auditShield});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-try{var __s=document.createElement('script');__s.src='/account-chip.js?v20261203b';__s.defer=true;document.head.appendChild(__s);}catch(e){}
+try{var __s=document.createElement('script');__s.src='/account-chip.js?v20261205a';__s.defer=true;document.head.appendChild(__s);}catch(e){}
 })(window);
