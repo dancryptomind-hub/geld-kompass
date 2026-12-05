@@ -10,7 +10,9 @@ window.GK_PARTNER = {
   kredit: null,      /* App: „Umschulden prüfen“ */
   versicherung: null, /* Festung: Turm „Versicherungen“ fehlt (BU-/Haftpflicht-Vergleich) */
   tagesgeld: null,   /* Festung: Turm „Notgroschen“ fehlt (Tagesgeld) */
-  wallet: null,      /* Festung: Krypto liegt auf einer Börse (Hardware-Wallet) */
+  wallet: {url:'https://shop.ledger.com/?r=1e97005dc72e', name:'Ledger',
+    de:'Krypto auf einer Börse gehört der Börse. Mit einer Hardware-Wallet liegen deine Schlüssel bei dir.',
+    en:'Crypto on an exchange is held by the exchange. With a hardware wallet, you keep the keys yourself.'},  /* Festung: Krypto liegt auf einer Börse */
   internet: null,   /* Abos/Ratgeber: Internetanschluss (DSL/Kabel/Glasfaser) */
   kfz: null,        /* Abos/Ratgeber: Kfz-Versicherung (Stichtag 30.11.) */
   girokonto: null,  /* Abos/Ratgeber: Girokonto ohne Gebühren */
