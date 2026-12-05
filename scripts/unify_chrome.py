@@ -15,14 +15,14 @@ def chrome(lang, other, bilingual):
         logo = 'Money <span>Compass</span> <span class="pro">Pro</span>'
         nav = [('/en/calculators/', 'Calculators'), ('/en/expat-money-app/', 'Expats & nomads')]
         app, appt, sw = '/app/?lang=en', 'Open app', 'Deutsch'
-        foot = [('/en/calculators/', 'Calculators'), ('/en/embed/', 'Embed'), ('/en/expat-money-app/', 'Expats & nomads'), ('/en/workbook/', 'Workbook'), ('/impressum/?lang=en', 'Legal notice'), ('/datenschutz/?lang=en', 'Privacy'), ('/werbung/?lang=en', 'Advertising')]
+        foot = [('/en/calculators/', 'Calculators'), ('/en/embed/', 'Embed'), ('/en/expat-money-app/', 'Expats & nomads'), ('/en/workbook/', 'Workbook'), ('/impressum/?lang=en', 'Legal notice'), ('/datenschutz/?lang=en', 'Privacy'), ('/agb/?lang=en', 'Terms'), ('/werbung/?lang=en', 'Advertising')]
         note = 'Money Compass Pro · © FreedomByDan · General financial education, not investment, tax or legal advice. All calculations are model calculations.'
         home = '/?lang=en'
     else:
         logo = 'Geld-<span>Kompass</span> <span class="pro">Pro</span>'
         nav = [('/rechner/', 'Rechner'), ('/ratgeber/', 'Ratgeber')]
         app, appt, sw = '/app/', 'App öffnen', 'English'
-        foot = [('/rechner/', 'Rechner'), ('/ratgeber/', 'Ratgeber'), ('/einbinden/', 'Einbinden'), ('/auswandern-finanzen/', 'Auswandern'), ('/arbeitsbuch/', 'Arbeitsbuch'), ('/impressum/', 'Impressum'), ('/datenschutz/', 'Datenschutz'), ('/werbung/', 'Werbung')]
+        foot = [('/rechner/', 'Rechner'), ('/ratgeber/', 'Ratgeber'), ('/einbinden/', 'Einbinden'), ('/auswandern-finanzen/', 'Auswandern'), ('/arbeitsbuch/', 'Arbeitsbuch'), ('/impressum/', 'Impressum'), ('/datenschutz/', 'Datenschutz'), ('/agb/', 'AGB'), ('/werbung/', 'Werbung')]
         note = 'Geld-Kompass Pro · © FreedomByDan · Begleiter zum Buch „Der einfache Weg zur Finanziellen Freiheit“ · Allgemeine Finanzbildung, keine Anlage-, Steuer- oder Rechtsberatung. Alle Berechnungen sind Modellrechnungen.'
         home = '/'
     if bilingual:
