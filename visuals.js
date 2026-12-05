@@ -77,20 +77,74 @@ return '<svg class="way-tree gkv-tree" viewBox="0 0 280 320" role="group" aria-l
 
 function seal(){var beads='';for(var i=0;i<48;i++){var a=i*Math.PI/24;beads+='<circle cx="'+(60+Math.cos(a)*54).toFixed(2)+'" cy="'+(60+Math.sin(a)*54).toFixed(2)+'" r=".8" fill="#e3b55a" opacity=".65"/>';}return '<svg class="gkv-seal" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="currentColor" fill-opacity=".04" stroke="#b89148" stroke-width="1"/>'+beads+'<circle cx="60" cy="60" r="50" fill="currentColor" fill-opacity=".04" stroke="#f5d58f" stroke-opacity=".55"/><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="m60 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#e3b55a"/><g stroke="#e3b55a" stroke-opacity=".6" stroke-width=".8" fill="none"><path d="M28 80q10 17 26 18m38-18q-10 17-26 18M30 82l-6-2m9 7-8 0m13 5-9 2m15 2-7 4m53-18 6-2m-9 7 8 0m-13 5 9 2m-15 2 7 4"/></g></svg>';}
 function auditRadar(scores,dims,selected,known){
- var id='gkv-audit-'+(++artSeq),cx=240,cy=216,R=130;function value(k){return known&&known[k]===false?0:scores[k];}
+ var id='gkv-audit-'+(++artSeq),cx=286,cy=214,R=112;function value(k){var raw=known&&known[k]===false?0:Number(scores[k]);return isFinite(raw)?Math.max(0,Math.min(100,raw)):0;}
  function point(i,v){var a=-Math.PI/2+i*Math.PI*2/5;return[cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100];}
  function xy(p){return p.map(function(v){return v.toFixed(2);}).join(',');}
  function polygon(v){return dims.map(function(_,i){return xy(point(i,v));}).join(' ');}
- var grid='',rays='',ticks='',facets='',axes='';
- for(var level=20;level<=100;level+=20)grid+='<polygon points="'+polygon(level)+'" class="au-grid" opacity="'+(level===100?'.6':'.25')+'"/>';
- for(var i=0;i<60;i++){var a=(i*6-90)*Math.PI/180,r=i%5?153:149;ticks+='<path d="M'+(cx+Math.cos(a)*r).toFixed(2)+' '+(cy+Math.sin(a)*r).toFixed(2)+'L'+(cx+Math.cos(a)*156).toFixed(2)+' '+(cy+Math.sin(a)*156).toFixed(2)+'" opacity="'+(i%5?'.16':'.6')+'"/>';}
- dims.forEach(function(d,i){var v=value(d[0]),available=!known||known[d[0]]!==false,shown=available?v:'–',p=point(i,v),edge=point(i,100),l=point(i,143),next=point((i+1)%5,value(dims[(i+1)%5][0])),on=d[0]===selected;
- rays+='<path d="M'+cx+' '+cy+'L'+xy(edge)+'" class="au-grid" opacity=".32"/>';
- facets+='<path d="M'+cx+' '+cy+'L'+xy(p)+'L'+xy(next)+'Z" fill="url(#'+id+'-surface)" opacity="'+(i%2?'.7':'1')+'"/>';
- var x=l[0],y=l[1],align='middle',dx=0;
- axes+='<g class="rax'+(on?' on':'')+'" data-aud="'+d[0]+'" tabindex="0" role="button" aria-label="'+escapeText(d[1]+' '+(available?v+' / 100':(root.GK_LANG==='en'?'Data missing':'Angaben fehlen')))+'" aria-pressed="'+on+'"><rect x="'+(x-57).toFixed(1)+'" y="'+(y-25).toFixed(1)+'" width="114" height="52" rx="7" class="rhit"/><text x="'+(x+dx).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" text-anchor="'+align+'" class="au-axis-label">'+escapeText(d[1])+'</text><text x="'+(x+dx).toFixed(1)+'" y="'+(y+18).toFixed(1)+'" text-anchor="'+align+'" class="rv">'+shown+'<tspan class="au-outof"> / 100</tspan></text><circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="'+(on?7:4)+'" class="au-node"/></g>';
+ var badgePos=[[286,36],[489,172],[426,374],[146,374],[83,172]],bw=146,bh=56,barW=112;
+ var bands='',grid='',rays='',ticks='',diamonds='',facets='',axes='',activeBeam='',scaleMarks='';
+ [100,80,60,40,20].forEach(function(level,idx){
+  bands+='<polygon points="'+polygon(level)+'" class="au-band '+(idx%2?'au-band-b':'au-band-a')+'"/>';
+  grid+='<polygon points="'+polygon(level)+'" class="au-grid'+(level===100?' au-grid-outer':'')+'"/>';
  });
- return '<svg class="auradar au-radar-pro" viewBox="-12 -8 504 450" role="group" aria-label="'+escapeText(root.GK_LANG==='en'?'Your behaviour profile':'Dein Verhaltensprofil')+'"><defs><radialGradient id="'+id+'-halo"><stop stop-color="#42d7c2" stop-opacity=".12"/><stop offset="1" stop-color="#42d7c2" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'-surface" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#147c83" stop-opacity=".5"/><stop offset=".5" stop-color="#35d2bc" stop-opacity=".38"/><stop offset="1" stop-color="#a4f7e2" stop-opacity=".15"/></linearGradient><linearGradient id="'+id+'-edge"><stop stop-color="#e7bd68"/><stop offset=".5" stop-color="#f8e6b1"/><stop offset="1" stop-color="#a8772c"/></linearGradient></defs><circle cx="240" cy="216" r="179" fill="url(#'+id+'-halo)"/><circle cx="240" cy="216" r="160" class="au-orbit"/><g stroke="url(#'+id+'-edge)" stroke-width="1.4">'+ticks+'</g>'+grid+rays+'<polygon points="'+polygon(70)+'" class="au-target"/>'+facets+'<polygon points="'+dims.map(function(d,i){return xy(point(i,value(d[0])));}).join(' ')+'" class="au-outline"/><path d="M232 216h16m-8-8v16" class="au-grid" opacity=".55"/>'+axes+'<path d="M149 420h20" class="au-target"/><text x="178" y="424" class="au-legend">'+(root.GK_LANG==='en'?'Reference line: 70 / 100':'Orientierungslinie: 70 / 100')+'</text></svg>';
+ [40,70,100].forEach(function(lv){
+  var pt=point(0,lv);
+  scaleMarks+='<text x="'+(pt[0]+6).toFixed(1)+'" y="'+(pt[1]+4).toFixed(1)+'" class="au-scale">'+lv+'</text>';
+ });
+ for(var i=0;i<60;i++){
+  var a=(i*6-90)*Math.PI/180,major=i%5===0,r1=major?125:129,r2=134;
+  ticks+='<path d="M'+(cx+Math.cos(a)*r1).toFixed(2)+' '+(cy+Math.sin(a)*r1).toFixed(2)+'L'+(cx+Math.cos(a)*r2).toFixed(2)+' '+(cy+Math.sin(a)*r2).toFixed(2)+'" opacity="'+(major?'.75':'.24')+'"/>';
+ }
+ dims.forEach(function(d,i){
+  var v=value(d[0]),available=!known||known[d[0]]!==false,shown=available?Math.round(v):'–',p=point(i,v),edge=point(i,100),outer=point(i,112),next=point((i+1)%5,value(dims[(i+1)%5][0])),on=d[0]===selected;
+  rays+='<path d="M'+cx+' '+cy+'L'+xy(edge)+'" class="au-ray"/>';
+  var dAngle=-Math.PI/2+i*Math.PI*2/5,dx=cx+Math.cos(dAngle)*140,dy=cy+Math.sin(dAngle)*140;
+  diamonds+='<path d="M'+dx.toFixed(1)+' '+(dy-4).toFixed(1)+'L'+(dx+3.5).toFixed(1)+' '+dy.toFixed(1)+'L'+dx.toFixed(1)+' '+(dy+4).toFixed(1)+'L'+(dx-3.5).toFixed(1)+' '+dy.toFixed(1)+'Z" class="au-diamond'+(on?' on':'')+'"/>';
+  facets+='<path d="M'+cx+' '+cy+'L'+xy(p)+'L'+xy(next)+'Z" fill="url(#'+id+'-facet'+(i%2?'B':'A')+')" class="au-facet"/>';
+  if(on)activeBeam='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(2)+'" y2="'+p[1].toFixed(2)+'" class="au-beam"/>';
+  var bp=badgePos[i]||[cx,cy],bx=bp[0],by=bp[1],rx=(bx-bw/2).toFixed(1),ry=(by-bh/2).toFixed(1);
+  var tone=!available?'muted':v>=70?'good':v>=45?'warn':'bad';
+  var fillW=available?Math.max(4,barW*v/100):0;
+  var lx1=outer[0].toFixed(1),ly1=outer[1].toFixed(1);
+  var lx2=(i===0?bx:i===1?bx-bw/2:i===4?bx+bw/2:i===2?bx-bw/2+18:bx+bw/2-18).toFixed(1);
+  var ly2=(i===0?by+bh/2:i===1||i===4?by:by-bh/2).toFixed(1);
+  axes+='<g class="rax'+(on?' on':'')+'" data-aud="'+d[0]+'" tabindex="0" role="button" aria-label="'+escapeText(d[1]+' '+(available?Math.round(v)+' / 100':(root.GK_LANG==='en'?'Data missing':'Angaben fehlen')))+'" aria-pressed="'+on+'">'+
+   '<line x1="'+lx1+'" y1="'+ly1+'" x2="'+lx2+'" y2="'+ly2+'" class="au-leader"/>'+
+   '<rect x="'+rx+'" y="'+ry+'" width="'+bw+'" height="'+bh+'" rx="14" class="rhit"/>'+
+   '<text x="'+bx.toFixed(1)+'" y="'+(by-10).toFixed(1)+'" text-anchor="middle" class="au-axis-label">'+escapeText(d[1])+'</text>'+
+   '<text x="'+bx.toFixed(1)+'" y="'+(by+11).toFixed(1)+'" text-anchor="middle" class="rv">'+shown+'<tspan class="au-outof"> / 100</tspan></text>'+
+   '<rect x="'+(bx-barW/2).toFixed(1)+'" y="'+(by+18).toFixed(1)+'" width="'+barW+'" height="4" rx="2" class="au-pill-track"/>'+
+   (available?'<rect x="'+(bx-barW/2).toFixed(1)+'" y="'+(by+18).toFixed(1)+'" width="'+fillW.toFixed(1)+'" height="4" rx="2" class="au-pill-fill '+tone+'"/>':'')+
+   (on?'<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="12" class="au-node-halo"/>':'')+
+   '<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="'+(on?6.5:4.5)+'" class="au-node '+tone+'"/>'+
+   (on?'<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="2.2" class="au-node-core"/>':'')+
+   '</g>';
+ });
+ var pts=dims.map(function(d,i){return xy(point(i,value(d[0])));}).join(' ');
+ var refLabel=root.GK_LANG==='en'?'Reference line: 70 / 100':'Orientierungslinie: 70 / 100';
+ return '<svg class="auradar au-radar-pro" viewBox="0 0 572 456" role="group" aria-label="'+escapeText(root.GK_LANG==='en'?'Your behaviour profile':'Dein Verhaltensprofil')+'">'+
+  '<defs>'+
+   '<radialGradient id="'+id+'-halo" cx="50%" cy="47%" r="52%"><stop stop-color="#e3b55a" stop-opacity=".15"/><stop offset=".55" stop-color="#35d2bc" stop-opacity=".08"/><stop offset="1" stop-color="#35d2bc" stop-opacity="0"/></radialGradient>'+
+   '<linearGradient id="'+id+'-facetA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d88b" stop-opacity=".36"/><stop offset=".55" stop-color="#43c9b3" stop-opacity=".30"/><stop offset="1" stop-color="#196b75" stop-opacity=".14"/></linearGradient>'+
+   '<linearGradient id="'+id+'-facetB" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#43c9b3" stop-opacity=".34"/><stop offset=".6" stop-color="#22868c" stop-opacity=".20"/><stop offset="1" stop-color="#e3b55a" stop-opacity=".18"/></linearGradient>'+
+   '<linearGradient id="'+id+'-stroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e1a0"/><stop offset=".5" stop-color="#58dfc7"/><stop offset="1" stop-color="#e3b55a"/></linearGradient>'+
+   '<linearGradient id="'+id+'-edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e6b1"/><stop offset=".5" stop-color="#d8a84a"/><stop offset="1" stop-color="#8b6220"/></linearGradient>'+
+   '<filter id="'+id+'-glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+  '</defs>'+
+  '<circle cx="'+cx+'" cy="'+cy+'" r="168" fill="url(#'+id+'-halo)"/>'+
+  '<circle cx="'+cx+'" cy="'+cy+'" r="140" class="au-bezel-outer"/>'+
+  '<circle cx="'+cx+'" cy="'+cy+'" r="122" class="au-bezel-inner"/>'+
+  '<g stroke="url(#'+id+'-edge)" stroke-width="1.35" stroke-linecap="round">'+ticks+'</g>'+
+  diamonds+bands+grid+rays+
+  '<polygon points="'+polygon(70)+'" class="au-target"/>'+
+  facets+
+  '<polygon points="'+pts+'" class="au-outline" stroke="url(#'+id+'-stroke)" filter="url(#'+id+'-glow)"/>'+
+  activeBeam+
+  '<circle cx="'+cx+'" cy="'+cy+'" r="4.5" class="au-center-dot"/>'+
+  '<path d="M'+(cx-8)+' '+cy+'h16M'+cx+' '+(cy-8)+'v16" class="au-center-cross"/>'+
+  scaleMarks+axes+
+  '<g class="au-legend-pill"><rect x="176" y="420" width="220" height="28" rx="14" class="au-legend-bg"/><path d="M196 434h22" class="au-target"/><text x="226" y="438" class="au-legend">'+refLabel+'</text></g>'+
+  '</svg>';
 }
 function auditShield(score){var id='gkv-shield-'+(++artSeq);return '<svg class="au-shield" viewBox="0 0 260 292" data-gk-info="'+escapeText((root.GK_LANG==='en'?'Behaviour score: ':'Verhaltens-Wert: ')+Math.round(score)+(root.GK_LANG==='en'?' /100. Rounded average of the five attribute scores. A model, not a scientific test.':' /100. Gerundeter Durchschnitt der fünf Attributwerte. Ein Modell, kein wissenschaftlicher Test.'))+'"><defs><linearGradient id="'+id+'-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c2"/><stop offset=".25" stop-color="#bd8f37"/><stop offset=".48" stop-color="#fae0a0"/><stop offset=".7" stop-color="#896028"/><stop offset="1" stop-color="#e4b760"/></linearGradient><linearGradient id="'+id+'-in" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263c60"/><stop offset=".55" stop-color="#0c1c35"/><stop offset="1" stop-color="#194447"/></linearGradient><clipPath id="'+id+'-cut"><path d="M130 17 234 48v126q-10 57-104 99Q36 231 26 174V48Z"/></clipPath></defs><path d="M130 6 246 40v136q-13 66-116 110Q27 242 14 176V40Z" fill="url(#'+id+'-metal)"/><path d="M130 17 234 48v126q-10 57-104 99Q36 231 26 174V48Z" fill="url(#'+id+'-in)" stroke="#efd293" stroke-opacity=".6"/><g clip-path="url(#'+id+'-cut)" fill="none" stroke="#81e4d3" stroke-opacity=".08">'+[0,1,2,3,4,5,6,7].map(function(i){return '<path d="M0 '+(80+i*24)+'l260 -120"/>';}).join('')+'</g><path d="M130 31 221 58v114q-11 47-91 86-80-39-91-86V58Z" fill="none" stroke="#e5be70" stroke-opacity=".34"/><path d="m130 49 5 12 13 2-10 9 3 13-11-7-11 7 3-13-10-9 13-2Z" fill="url(#'+id+'-metal)"/><text x="130" y="172" text-anchor="middle" fill="#f6dfaa" font-family="Figtree,sans-serif" font-weight="800" font-size="80" letter-spacing="-5">'+Math.round(score)+'</text><text x="130" y="199" text-anchor="middle" fill="#b4c7dc" font-family="Figtree,sans-serif" font-size="14">/ 100</text><path d="M91 224h78m-69 5h60" stroke="#e5be70" opacity=".7"/></svg>';}
 
