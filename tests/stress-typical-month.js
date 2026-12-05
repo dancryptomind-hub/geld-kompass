@@ -32,8 +32,14 @@ const near = (v, want) => Number.isFinite(v) && Math.abs(v - want) <= 0.51;
   if (!/typischen Monat/.test(t)) bad.push('Hinweis auf den typischen Monat fehlt');
   const q = await p.evaluate(() => { const x = document.querySelector('#stressOut [data-stq="sec"].on'); return x ? x.getAttribute('data-sta') : ''; });
   if (q !== 'norm') bad.push('Einkommensart: "' + q + '" statt "norm" (Gehalt vorhanden, kein Ruhestand)');
+  // Zukunft & Szenarien nutzen denselben typischen Monat: Ausgaben 1.500 €, Freiheitsziel 1.500 × 12 / 4 % = 450.000 €
+  await p.goto(BASE + '/app/?lang=de&s=2#future');
+  let f = '';
+  for (let i = 0; i < 40; i++) { f = await p.evaluate(() => (document.getElementById('p-future') || {}).innerText || ''); if (/Startwerte aus deinen Daten/.test(f) && /Ziel: /.test(f)) break; await p.waitForTimeout(250); }
+  if (!/Startwerte aus deinen Daten:[^\n]*Ausgaben 1\.500\s€/.test(f)) bad.push('Schneeball-Startwerte: ' + (f.match(/Startwerte aus deinen Daten:[^\n]*/) || ['fehlt'])[0]);
+  if (!/Ziel: 450\.000\s€/.test(f)) bad.push('Szenarien-Ziel: ' + (f.match(/Ziel: [^\n]*/) || ['fehlt'])[0]);
   if (errs.length) bad.push('JS-Fehler: ' + errs.join(' | '));
   await b.close();
   if (bad.length) { console.error('FEHLER:\n' + bad.join('\n')); process.exit(1); }
-  console.log('Stresstest: typischer Monat aus 3 vollen Monaten statt angebrochenem laufendem Monat');
+  console.log('Stresstest, Schneeball und Szenarien: typischer Monat aus 3 vollen Monaten statt angebrochenem laufendem Monat');
 })().catch(e => { console.error(e); process.exit(1); });
