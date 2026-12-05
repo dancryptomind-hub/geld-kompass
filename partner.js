@@ -10,9 +10,13 @@ window.GK_PARTNER = {
   kredit: null,      /* App: „Umschulden prüfen“ */
   versicherung: null, /* Festung: Turm „Versicherungen“ fehlt (BU-/Haftpflicht-Vergleich) */
   tagesgeld: null,   /* Festung: Turm „Notgroschen“ fehlt (Tagesgeld) */
-  wallet: {url:'https://shop.ledger.com/?r=1e97005dc72e', name:'Ledger',
+  wallet: {links:[{url:'https://shop.ledger.com/?r=1e97005dc72e', name:'Ledger'},{url:'https://onekey.so/r/G3MP1J', name:'OneKey'}],
     de:'Krypto auf einer Börse gehört der Börse. Mit einer Hardware-Wallet liegen deine Schlüssel bei dir.',
-    en:'Crypto on an exchange is held by the exchange. With a hardware wallet, you keep the keys yourself.'},  /* Festung: Krypto liegt auf einer Börse */
+    en:'Crypto on an exchange is held by the exchange. With a hardware wallet, you keep the keys yourself.'},  /* Festung: Krypto liegt auf einer Börse; Bitcoin-Rechner */
+  /* Krypto-Börse: nur auf deutschen Seiten (Werbung für Krypto-Börsen an britische Leser ist streng geregelt) */
+  boerse: {url:'https://partner.bitget.com/bg/WQNQEN', name:'Bitget', only:'de',
+    de:'Bitcoin kaufen und verkaufen über eine Krypto-Börse.',
+    risk:{de:'Krypto schwankt stark, ein Totalverlust ist möglich. Lege nur Geld an, auf das du verzichten kannst.'}},
   internet: null,   /* Abos/Ratgeber: Internetanschluss (DSL/Kabel/Glasfaser) */
   kfz: null,        /* Abos/Ratgeber: Kfz-Versicherung (Stichtag 30.11.) */
   girokonto: null,  /* Abos/Ratgeber: Girokonto ohne Gebühren */
@@ -30,10 +34,10 @@ window.GK_PARTNER = {
   var P=window.GK_PARTNER;
   function en(){return (document.documentElement.lang||'de').slice(0,2)==='en';}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(c&&k==='newsletter'&&!c.action)c=c[en()?'en':'de'];if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
+  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(c&&k==='newsletter'&&!c.action)c=c[en()?'en':'de'];if(c&&c.only&&c.only!==(en()?'en':'de'))c=null;if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
     if(k==='newsletter'){var hid='';Object.keys(c.hidden||{}).forEach(function(n){hid+='<input type="hidden" name="'+esc(n)+'" value="'+esc(c.hidden[n])+'">';});if(c.trap)hid+='<input type="text" name="'+esc(c.trap)+'" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">';
       box.innerHTML='<form class="gk-news" action="'+esc(c.action)+'" method="post" target="_blank">'+hid+'<b>'+esc(c.title||(en()?'Free workbook pages (German) + monthly money check by email':'Kostenlose Arbeitsbuch-Seiten + monatlicher Geld-Check per E-Mail'))+'</b><div class="gk-news-row"><input type="email" name="'+esc(c.field||'EMAIL')+'" required placeholder="'+(en()?'Your email':'Deine E-Mail')+'" autocomplete="email"><button type="submit">'+(en()?'Sign up':'Eintragen')+'</button></div><small>'+(en()?'No spam, unsubscribe any time. See our':'Kein Spam, jederzeit abmeldbar. Mehr in der')+' <a href="/datenschutz/">'+(en()?'privacy notice':'Datenschutzerklärung')+'</a>.</small></form>';return;}
-    box.innerHTML='<div class="gk-partner"><a class="gk-ad" href="'+(en()?'/werbung/?lang=en':'/werbung/')+'">'+(en()?'Partner link':'Partner-Link')+'</a><p>'+esc(en()?(c.en||c.de):c.de)+'</p><a href="'+esc(c.url)+'" target="_blank" rel="noopener sponsored">'+esc(c.name)+' →</a><small>'+(en()?'We may earn a commission. The price stays the same for you. Not investment advice.':'Wir erhalten ggf. eine Provision, für dich ändert sich der Preis nicht. Keine Anlageberatung.')+'</small></div>';});}
+    box.innerHTML='<div class="gk-partner"><a class="gk-ad" href="'+(en()?'/werbung/?lang=en':'/werbung/')+'">'+(en()?'Partner link':'Partner-Link')+'</a><p>'+esc(en()?(c.en||c.de):c.de)+'</p>'+(c.links||[{url:c.url,name:c.name}]).map(function(l){return '<a href="'+esc(l.url)+'" target="_blank" rel="noopener sponsored">'+esc(l.name)+' →</a>';}).join('')+(c.risk?'<small>'+esc(en()?(c.risk.en||c.risk.de):c.risk.de)+'</small>':'')+'<small>'+(en()?'We may earn a commission. The price stays the same for you. Not investment advice.':'Wir erhalten ggf. eine Provision, für dich ändert sich der Preis nicht. Keine Anlageberatung.')+'</small></div>';});}
   window.GK_partnerRender=render;
   var css=document.createElement('style');css.textContent='.gk-news{position:relative}.gk-partner,.gk-news{border:1px dashed rgba(227,181,90,.45);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}.gk-ad{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#e3b55a;font-weight:700}.gk-partner p{margin:0}.gk-partner a{color:#e3b55a;font-weight:700}.gk-partner small,.gk-news small{opacity:.7;font-size:.75rem}.gk-news-row{display:flex;gap:8px;flex-wrap:wrap}.gk-news input{flex:1 1 200px;padding:9px 11px;border-radius:9px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit}.gk-news button{padding:9px 14px;border-radius:9px;border:0;background:#e3b55a;color:#1b1407;font-weight:800}';
   document.head.appendChild(css);
