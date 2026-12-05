@@ -64,6 +64,15 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   const g0 = eur(after(t, 'Kursgewinn/-verlust'));
   if (!near(g0, 245.45)) bad.push('Laufender Monat Kursgewinn ' + g0 + ' statt 245,45 (Vanguard darf keinen Scheingewinn bringen)');
   if (!near(eur(after(t, 'Einnahmen')), 3000)) bad.push('Laufender Monat Einnahmen ' + after(t, 'Einnahmen') + ' statt 3.000 (kein Dividenden-Durchschnitt beimischen)');
+  // Geldjahr: Depot-Folie = Summe der Monate (Okt 160 + Nov 320,91 + Dez 245,45 = 726,36; Apple ohne Vormonatskurs zählt fest), Dividenden 46 €
+  if (M0.slice(0, 4) === M2.slice(0, 4)) {
+    await p.click('#gyCard [data-gyopen]'); await p.waitForTimeout(300);
+    const gy = await p.evaluate(() => { const x = document.querySelector('#gyBox .gy2b'); return x ? x.innerText : ''; });
+    const yr = 726.36; // Sep-Kauf bringt keinen Kursgewinn; gilt, solange Okt–Dez im selben Jahr liegen
+    if (!near(eur(gy), yr)) bad.push('Geldjahr Depot: ' + gy.replace(/\n/g, ' | ') + ' statt +' + yr);
+    if (!/46\s€/.test(gy)) bad.push('Geldjahr nennt die 46 € Dividenden nicht: ' + gy.replace(/\n/g, ' | '));
+    await p.click('#gyBox [data-gyx]');
+  }
   // Gegenprobe: ein Kurssturz erscheint als Verlust (Allianz 400 → 380, 10 Stück seit dem Vor-Vorvormonat → −200)
   SERIES['ALV.DE'].m[M2] = 380;
   await p.goto(BASE + '/robots.txt');
@@ -74,5 +83,5 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   if (errs.length) bad.push('JS-Fehler: ' + errs.join(' | '));
   await b.close();
   if (bad.length) { console.error('FEHLER:\n' + bad.join('\n')); process.exit(1); }
-  console.log('Monatsbericht: Dividenden genau einmal, keine Schätzung in Ist-Monaten, Kursgewinn je Monat (Käufe, Fremdwährung, neu erfasster Bestand) richtig');
+  console.log('Monatsbericht: Dividenden genau einmal, keine Schätzung in Ist-Monaten, Kursgewinn je Monat (Käufe, Fremdwährung, neu erfasster Bestand) und im Geldjahr richtig');
 })().catch(e => { console.error(e); process.exit(1); });
