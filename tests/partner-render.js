@@ -1,4 +1,5 @@
-/* Partner-Plätze: richtige Links je Sprache, Bitget nur auf Deutsch, Platz je Sprache mit eigenem Partner. */
+/* Partner-Plätze: richtige Links je Sprache, Bitget nur auf Deutsch, Platz je Sprache mit eigenem Partner,
+   Newsletter-Formular je Sprache an die eigene Brevo-Liste (DE: MUIFAPNx…, EN: MUIFAHvk…). */
 const { chromium } = require('playwright');
 module.exports = async function () {
   const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
@@ -13,9 +14,11 @@ module.exports = async function () {
         const links = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? [...el.querySelectorAll('a[rel~=sponsored]')].map(a => a.href) : null; };
         window.GK_PARTNER.tagesgeld = { de: { url: 'https://de.example/', name: 'DE-Partner', de: 'Text' }, en: { url: 'https://en.example/', name: 'EN-Partner', en: 'Text' } };
         window.GK_PARTNER.ruhestand = { de: { url: 'https://nur-de.example/', name: 'Nur DE', de: 'Text' } };
+        if (!document.querySelector('[data-partner="newsletter"]')) { const n = document.createElement('div'); n.setAttribute('data-partner', 'newsletter'); document.body.appendChild(n); }
         for (const k of ['tagesgeld', 'ruhestand']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
         window.GK_partnerRender();
-        return { wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)) };
+        return { wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
+          news: [...document.querySelectorAll('[data-partner="newsletter"] form')].map(f => ({ action: f.action, locale: (f.querySelector('input[name=locale]') || {}).value, email: !!f.querySelector('input[type=email][name=EMAIL][required]'), trap: !!f.querySelector('input[name=email_address_check]') })) };
       });
       check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
       if (lang === 'de') check(JSON.stringify(r.boerse) === JSON.stringify(['https://partner.bitget.com/bg/WQNQEN']), path + ': Bitget fehlt auf Deutsch');
@@ -23,9 +26,22 @@ module.exports = async function () {
       check(JSON.stringify(r.tg) === JSON.stringify([lang === 'de' ? 'https://de.example/' : 'https://en.example/']), path + ': Partner je Sprache falsch ' + JSON.stringify(r.tg));
       check(lang === 'de' ? JSON.stringify(r.rs) === JSON.stringify(['https://nur-de.example/']) : r.rs === null, path + ': fehlende Sprache nicht leer ' + JSON.stringify(r.rs));
       check(r.rel, path + ': Partner-Links ohne noopener/neuen Tab');
+      /* Volle Adresse samt '==' am Ende: ohne die zwei Zeichen antwortet Brevo nur mit „Invalid token“. */
+      const want = lang === 'de' ? '/serve/MUIFAPNxLYM8' : '/serve/MUIFAHvkiQ5m';
+      check(r.news.length > 0 && r.news.every(f => f.action.startsWith('https://31e773d5.sibforms.com' + want) && /^https:\/\/31e773d5\.sibforms\.com\/serve\/[A-Za-z0-9_-]{210}==$/.test(f.action) && f.locale === lang && f.email && f.trap), path + ': Newsletter-Formular falsch ' + JSON.stringify(r.news));
+      /* Anmeldung: Antwort von Brevo erscheint unter dem Feld, die Seite bleibt stehen, das Eingabefeld verschwindet. */
+      let posted = null;
+      await p.route('https://31e773d5.sibforms.com/**', r => { posted = r.request().method(); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ success: true, message: 'TEST-' + lang }) }); });
+      const before = p.url();
+      const f = p.locator('[data-partner="newsletter"] form').first();
+      await f.locator('input[type=email]').fill('pruefung@example.invalid');
+      await f.locator('button').click();
+      await p.waitForFunction(() => { const m = document.querySelector('[data-partner="newsletter"] .gk-news-msg'); return m && !m.hidden; }, null, { timeout: 15000 }).catch(() => {});
+      const after = await f.evaluate(el => ({ msg: el.querySelector('.gk-news-msg').textContent, rowShown: getComputedStyle(el.querySelector('.gk-news-row')).display !== 'none' }));
+      check(posted === 'POST' && after.msg === 'TEST-' + lang && !after.rowShown && p.url() === before, path + ': Anmeldung zeigt keine Antwort unter dem Feld ' + JSON.stringify({ posted, after }));
       await c.close();
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error('Partner-Plätze: ' + bad.join('; '));
-  console.log('Partner-Plätze: Ledger/OneKey, Bitget nur DE, Partner je Sprache (DE/EN).');
+  console.log('Partner-Plätze: Ledger/OneKey, Bitget nur DE, Partner je Sprache, Newsletter-Liste je Sprache (DE/EN).');
 };

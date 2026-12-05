@@ -20,7 +20,8 @@ SCRIPT = ["'self'", "https://static.cloudflareinsights.com", "https://s3.trading
 CONNECT = ["'self'", "https://cwznthfefbeglamnwyry.supabase.co", "https://cloudflareinsights.com",
            "https://api.coingecko.com", "https://proxy.cors.dev", "https://api.frankfurter.app",
            "https://mempool.space", "https://eth.blockscout.com", "https://solana-rpc.publicnode.com",
-           "https://xrplcluster.com", "https://ec.europa.eu"]
+           "https://xrplcluster.com", "https://ec.europa.eu",
+           "https://31e773d5.sibforms.com"]
 FRAME = ["'self'", "https://geld-kompass.com", "https://*.tradingview.com", "https://*.tradingview-widget.com"]
 # Skripte, die zur Laufzeit in neue Fenster geschrieben werden (erben die CSP der App)
 EXTRA = {"app/index.html": ["window.onload=function(){window.print();}"]}
