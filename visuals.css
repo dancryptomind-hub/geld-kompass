@@ -143,3 +143,47 @@
 @media(max-width:860px){.dsgrid{grid-template-columns:1fr}#dsDonut .wealth-donut .donut{width:min(100%,260px)!important;max-width:260px!important}}
 @media(max-width:760px){.cfgrid{grid-template-columns:1fr}[data-cfdonut] .wealth-donut .donut{width:min(100%,250px)!important;max-width:250px!important}}
 @media(max-width:420px){[data-cfdonut] .wealth-donut .legend>div{grid-template-columns:14px minmax(0,1fr)}[data-cfdonut] .wealth-donut .legend em{grid-column:2;text-align:left}}
+/* Geldbaum & Kapitel: hochwertiges botanisches Kompass-Emblem und klare Stufenkarte. */
+#journeyCard{background:radial-gradient(120% 85% at 100% 0%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 55%),var(--surface);border-color:color-mix(in srgb,var(--gold) 30%,var(--line))}
+#stageTabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:2px 0 4px;overflow-x:auto;scrollbar-width:thin}
+#stageTabs button{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px 8px;color:var(--muted);font-weight:600;font-size:.82rem;white-space:nowrap;text-align:center;min-height:54px;transition:border-color .16s,background .16s,color .16s}
+#stageTabs button:hover{border-color:color-mix(in srgb,var(--gold) 55%,var(--line));color:var(--ink)}
+#stageTabs button span{display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--gold);margin-bottom:3px}
+#stageTabs button[aria-selected=true]{border-color:var(--gold);background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 18%,var(--surface-2)),color-mix(in srgb,var(--gold) 8%,var(--surface-2)));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.way-layout{grid-template-columns:minmax(270px,340px) minmax(0,1fr)!important;gap:24px!important;align-items:stretch!important;min-height:0!important;margin:6px 0}
+#journeyVisual{display:flex;align-items:center;justify-content:center;padding:18px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--gold) 11%,transparent),transparent 65%),linear-gradient(165deg,color-mix(in srgb,var(--surface-2) 94%,var(--surface)),var(--surface-2))}
+.way-tree.gkv-tree{width:100%!important;max-width:316px!important;height:auto!important;max-height:360px!important;display:block;margin:0 auto;overflow:visible;filter:drop-shadow(0 12px 24px rgba(0,0,0,.22))}
+.gkv-tree .gt-ring-out{fill:rgba(9,16,35,.46);stroke:color-mix(in srgb,var(--gold) 40%,transparent);stroke-width:1.25}
+.gkv-tree .gt-ring-in{fill:none;stroke:color-mix(in srgb,var(--gold) 22%,transparent);stroke-width:1;stroke-dasharray:2 5}
+.gkv-tree .gt-ticks{stroke:var(--gold)}
+.gkv-tree .gt-horizon{stroke:color-mix(in srgb,var(--gold) 60%,transparent)}
+.gkv-tree .gt-strata{stroke:color-mix(in srgb,var(--gold) 30%,transparent)}
+.gkv-tree .gt-soil.on .gt-horizon{stroke:#f8df9e;stroke-width:2.2}
+.gkv-tree .gt-roots.on path,.gkv-tree .gt-branches.on path{filter:drop-shadow(0 0 6px rgba(247,220,148,.45))}
+.gkv-tree .gt-trunk.on,.gkv-tree .gt-seed.on,.gkv-tree .gt-sprout.on{filter:drop-shadow(0 0 8px rgba(247,220,148,.45))}
+.gkv-tree .gt-node{cursor:pointer;transition:opacity .16s}
+.gkv-tree .gt-halo{fill:rgba(227,181,90,.2);stroke:rgba(248,223,158,.6);stroke-width:1.2}
+.gkv-tree .gt-badge{fill:#142347;stroke:rgba(227,181,90,.75);stroke-width:1.4;transition:fill .16s,stroke .16s}
+.gkv-tree .gt-node.past .gt-badge{fill:#1e3058;stroke:#e3b55a}
+.gkv-tree .gt-node.on .gt-badge{fill:#e3b55a;stroke:#fff1c4;stroke-width:1.8}
+.gkv-tree .gt-node:hover .gt-badge,.gkv-tree .gt-node:focus .gt-badge{stroke:#fff1c4;stroke-width:1.9}
+.gkv-tree .gt-num{font:800 11.5px Figtree,sans-serif;fill:#f5d58f;pointer-events:none}
+.gkv-tree .gt-node.on .gt-num{font-size:13px;fill:#0e1730}
+#stagePanel{display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:none;padding:24px 26px;border-radius:18px;border:1px solid var(--line);background:var(--surface-2)}
+#stagePanel .way-count{display:inline-flex;align-self:flex-start;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold) 32%,transparent);color:var(--gold);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#stagePanel h3{font-size:clamp(1.65rem,2.4vw,2.15rem);line-height:1.15;margin:0}
+#stagePanel>p:not(.way-count){color:var(--muted);line-height:1.6;max-width:60ch;margin:0}
+#stagePanel .way-check{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);margin-top:2px}
+#stagePanel>.row:last-child .btn{background:linear-gradient(135deg,#f0c56a,#c99227);color:#14203a;border-color:transparent;font-weight:700;padding:10px 16px}
+#stagePanel>.row:last-child .btn:hover{filter:brightness(1.06)}
+[data-theme=light] #journeyVisual{background:radial-gradient(circle at 50% 42%,rgba(168,116,15,.11),transparent 65%),#f7f8fc}
+[data-theme=light] .way-tree.gkv-tree{filter:drop-shadow(0 8px 18px rgba(20,32,58,.12))}
+[data-theme=light] .gkv-tree .gt-ring-out{fill:#fff;stroke:rgba(168,116,15,.36)}
+[data-theme=light] .gkv-tree .gt-ring-in{stroke:rgba(168,116,15,.22)}
+[data-theme=light] .gkv-tree .gt-badge{fill:#fff;stroke:#a8740f}
+[data-theme=light] .gkv-tree .gt-node.past .gt-badge{fill:#fbf3df;stroke:#a8740f}
+[data-theme=light] .gkv-tree .gt-node.on .gt-badge{fill:#c99227;stroke:#8b5f12}
+[data-theme=light] .gkv-tree .gt-num{fill:#8d600b}
+[data-theme=light] .gkv-tree .gt-node.on .gt-num{fill:#fff}
+@media(max-width:960px){#stageTabs{grid-template-columns:repeat(7,minmax(92px,1fr))}.way-layout{grid-template-columns:1fr!important;gap:16px!important}#journeyVisual{max-width:100%;padding:16px}.way-tree.gkv-tree{max-width:290px!important;max-height:316px!important}#stagePanel{padding:18px}}
+@media(max-width:480px){.way-tree.gkv-tree{max-width:256px!important;max-height:280px!important}#stagePanel{padding:15px}}
