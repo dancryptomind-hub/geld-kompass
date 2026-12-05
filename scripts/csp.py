@@ -63,7 +63,7 @@ def policy(hashes, rel=""):
         "manifest-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
-        "form-action 'self'",
+        "form-action 'self' https://31e773d5.sibforms.com",
     ]
     return "; ".join(parts)
 
