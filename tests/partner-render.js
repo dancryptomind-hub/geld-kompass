@@ -1,0 +1,31 @@
+/* Partner-Plätze: richtige Links je Sprache, Bitget nur auf Deutsch, Platz je Sprache mit eigenem Partner. */
+const { chromium } = require('playwright');
+module.exports = async function () {
+  const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
+  const b = await chromium.launch(); const bad = []; const check = (ok, n) => { if (!ok) bad.push(n); };
+  try {
+    for (const [path, lang] of [['/rechner/bitcoin-in-euro/', 'de'], ['/en/calculators/btc-to-eur/', 'en']]) {
+      const c = await b.newContext({ serviceWorkers: 'block' }); const p = await c.newPage();
+      await p.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+      await p.goto(base + path, { waitUntil: 'load', timeout: 90000 });
+      await p.waitForFunction(() => typeof window.GK_partnerRender === 'function');
+      const r = await p.evaluate(() => {
+        const links = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? [...el.querySelectorAll('a[rel~=sponsored]')].map(a => a.href) : null; };
+        window.GK_PARTNER.tagesgeld = { de: { url: 'https://de.example/', name: 'DE-Partner', de: 'Text' }, en: { url: 'https://en.example/', name: 'EN-Partner', en: 'Text' } };
+        window.GK_PARTNER.ruhestand = { de: { url: 'https://nur-de.example/', name: 'Nur DE', de: 'Text' } };
+        for (const k of ['tagesgeld', 'ruhestand']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
+        window.GK_partnerRender();
+        return { wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)) };
+      });
+      check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
+      if (lang === 'de') check(JSON.stringify(r.boerse) === JSON.stringify(['https://partner.bitget.com/bg/WQNQEN']), path + ': Bitget fehlt auf Deutsch');
+      else check(r.boerse === null, path + ': Bitget darf auf Englisch nicht erscheinen');
+      check(JSON.stringify(r.tg) === JSON.stringify([lang === 'de' ? 'https://de.example/' : 'https://en.example/']), path + ': Partner je Sprache falsch ' + JSON.stringify(r.tg));
+      check(lang === 'de' ? JSON.stringify(r.rs) === JSON.stringify(['https://nur-de.example/']) : r.rs === null, path + ': fehlende Sprache nicht leer ' + JSON.stringify(r.rs));
+      check(r.rel, path + ': Partner-Links ohne noopener/neuen Tab');
+      await c.close();
+    }
+  } finally { await b.close(); }
+  if (bad.length) throw new Error('Partner-Plätze: ' + bad.join('; '));
+  console.log('Partner-Plätze: Ledger/OneKey, Bitget nur DE, Partner je Sprache (DE/EN).');
+};

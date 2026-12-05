@@ -3,6 +3,8 @@
    Eintragen, sobald Impressum steht und das Partnerprogramm bestätigt ist, z. B.:
    broker: {url:'https://…', name:'Name', de:'Text deutsch', en:'English text'}
    newsletter: {action:'https://…/subscribe', field:'EMAIL'}   (Formular-Adresse des E-Mail-Anbieters)
+   Je Sprache ein anderer Partner: tagesgeld: {de: {url:…, name:…, de:'…'}, en: {url:…, name:…, en:'…'}}
+   (fehlt eine Sprache, bleibt der Platz dort leer).
    Plätze auf den Seiten: <div data-partner="broker"></div> usw. */
 window.GK_PARTNER = {
   broker: null,      /* App: Sparplan-Rechner („Sparplan anlegen“) */
@@ -34,7 +36,7 @@ window.GK_PARTNER = {
   var P=window.GK_PARTNER;
   function en(){return (document.documentElement.lang||'de').slice(0,2)==='en';}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(c&&k==='newsletter'&&!c.action)c=c[en()?'en':'de'];if(c&&c.only&&c.only!==(en()?'en':'de'))c=null;if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
+  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(c&&k==='newsletter'&&!c.action)c=c[en()?'en':'de'];if(c&&!c.url&&!c.links&&!c.action&&(typeof c.de==='object'||typeof c.en==='object'))c=c[en()?'en':'de']||null;if(c&&c.only&&c.only!==(en()?'en':'de'))c=null;if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
     if(k==='newsletter'){var hid='';Object.keys(c.hidden||{}).forEach(function(n){hid+='<input type="hidden" name="'+esc(n)+'" value="'+esc(c.hidden[n])+'">';});if(c.trap)hid+='<input type="text" name="'+esc(c.trap)+'" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">';
       box.innerHTML='<form class="gk-news" action="'+esc(c.action)+'" method="post" target="_blank">'+hid+'<b>'+esc(c.title||(en()?'Free workbook pages (German) + monthly money check by email':'Kostenlose Arbeitsbuch-Seiten + monatlicher Geld-Check per E-Mail'))+'</b><div class="gk-news-row"><input type="email" name="'+esc(c.field||'EMAIL')+'" required placeholder="'+(en()?'Your email':'Deine E-Mail')+'" autocomplete="email"><button type="submit">'+(en()?'Sign up':'Eintragen')+'</button></div><small>'+(en()?'No spam, unsubscribe any time. See our':'Kein Spam, jederzeit abmeldbar. Mehr in der')+' <a href="/datenschutz/">'+(en()?'privacy notice':'Datenschutzerklärung')+'</a>.</small></form>';return;}
     box.innerHTML='<div class="gk-partner"><a class="gk-ad" href="'+(en()?'/werbung/?lang=en':'/werbung/')+'">'+(en()?'Partner link':'Partner-Link')+'</a><p>'+esc(en()?(c.en||c.de):c.de)+'</p>'+(c.links||[{url:c.url,name:c.name}]).map(function(l){return '<a href="'+esc(l.url)+'" target="_blank" rel="noopener sponsored">'+esc(l.name)+' →</a>';}).join('')+(c.risk?'<small>'+esc(en()?(c.risk.en||c.risk.de):c.risk.de)+'</small>':'')+'<small>'+(en()?'We may earn a commission. The price stays the same for you. Not investment advice.':'Wir erhalten ggf. eine Provision, für dich ändert sich der Preis nicht. Keine Anlageberatung.')+'</small></div>';});}
