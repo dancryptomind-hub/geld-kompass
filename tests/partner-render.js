@@ -1,4 +1,4 @@
-/* Partner-Plätze: richtige Links je Sprache, Bitget nur auf Deutsch, Platz je Sprache mit eigenem Partner,
+/* Partner-Plätze: richtige Links je Sprache, Bitget auf Deutsch und Englisch (nicht für London-Zeitzone), Platz je Sprache mit eigenem Partner,
    Newsletter-Formular je Sprache an die eigene Brevo-Liste (DE: MUIFAPNx…, EN: MUIFAHvk…). */
 const { chromium } = require('playwright');
 module.exports = async function () {
@@ -21,14 +21,20 @@ module.exports = async function () {
           news: [...document.querySelectorAll('[data-partner="newsletter"] form')].map(f => ({ action: f.action, locale: (f.querySelector('input[name=locale]') || {}).value, email: !!f.querySelector('input[type=email][name=EMAIL][required]'), trap: !!f.querySelector('input[name=email_address_check]') })) };
       });
       check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
-      if (lang === 'de') check(JSON.stringify(r.boerse) === JSON.stringify(['https://partner.bitget.com/bg/WQNQEN']), path + ': Bitget fehlt auf Deutsch');
-      else check(r.boerse === null, path + ': Bitget darf auf Englisch nicht erscheinen');
+      check(JSON.stringify(r.boerse) === JSON.stringify(['https://partner.bitget.com/bg/WQNQEN']), path + ': Bitget fehlt (' + lang + ') ' + JSON.stringify(r.boerse));
       check(JSON.stringify(r.tg) === JSON.stringify([lang === 'de' ? 'https://de.example/' : 'https://en.example/']), path + ': Partner je Sprache falsch ' + JSON.stringify(r.tg));
       check(lang === 'de' ? JSON.stringify(r.rs) === JSON.stringify(['https://nur-de.example/']) : r.rs === null, path + ': fehlende Sprache nicht leer ' + JSON.stringify(r.rs));
       check(r.rel, path + ': Partner-Links ohne noopener/neuen Tab');
       /* Volle Adresse samt '==' am Ende: ohne die zwei Zeichen antwortet Brevo nur mit „Invalid token“. */
       const want = lang === 'de' ? '/serve/MUIFAPNxLYM8' : '/serve/MUIFAHvkiQ5m';
       check(r.news.length > 0 && r.news.every(f => f.action.startsWith('https://31e773d5.sibforms.com' + want) && /^https:\/\/31e773d5\.sibforms\.com\/serve\/[A-Za-z0-9_-]{210}==$/.test(f.action) && f.locale === lang && f.email && f.trap), path + ': Newsletter-Formular falsch ' + JSON.stringify(r.news));
+      /* Britische Besucher (Zeitzone Europe/London) sehen Bitget nicht, Ledger/OneKey schon. */
+      const cl = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/London' }); const pl = await cl.newPage();
+      await pl.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+      await pl.goto(base + path, { waitUntil: 'load', timeout: 90000 }); await pl.waitForFunction(() => typeof window.GK_partnerRender === 'function');
+      const lon = await pl.evaluate(() => { const l = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? el.querySelectorAll('a[rel~=sponsored]').length : 0; }; return { boerse: l('boerse'), wallet: l('wallet') }; });
+      check(lon.boerse === 0 && lon.wallet === 2, path + ': London-Besucher sehen Bitget oder verlieren Ledger/OneKey ' + JSON.stringify(lon));
+      await cl.close();
       /* Anmeldung: Antwort von Brevo erscheint unter dem Feld, die Seite bleibt stehen, das Eingabefeld verschwindet. */
       let posted = null;
       await p.route('https://31e773d5.sibforms.com/**', r => { posted = r.request().method(); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ success: true, message: 'TEST-' + lang }) }); });
@@ -43,5 +49,5 @@ module.exports = async function () {
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error('Partner-Plätze: ' + bad.join('; '));
-  console.log('Partner-Plätze: Ledger/OneKey, Bitget nur DE, Partner je Sprache, Newsletter-Liste je Sprache (DE/EN).');
+  console.log('Partner-Plätze: Ledger/OneKey, Bitget DE+EN (London ausgeblendet), Partner je Sprache, Newsletter-Liste je Sprache.');
 };
