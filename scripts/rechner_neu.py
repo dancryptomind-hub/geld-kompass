@@ -64,7 +64,7 @@ NEW.append(dict(slug='vier-prozent-regel-rechner', short='4-Prozent-Regel-Rechne
 <div class="share" id="share"></div>''',
  js='''
 var G=GKR,EN=G.EN;
-function run(){var sp=G.val('spend'),o=G.val('other'),w=(+G.$('swr').value)/100,h=G.val('have'),s=G.val('save'),r=G.val('ret')/100,need=Math.max(0,sp-o)*12,goal=w>0?need/w:0,i=r/12,m=0,v=h;
+function run(){var sp=G.val('spend'),o=G.val('other'),w=(+G.$('swr').value)/100,h=G.val('have'),s=G.val('save'),r=G.val('ret')/100,need=Math.max(0,sp-o)*12,goal=w>0?need/w:0,i=Math.pow(1+r,1/12)-1,m=0,v=h;
  while(v<goal&&m<1200){v=v*(1+i)+s;m++;}
  G.$('big').textContent=G.E(goal);G.$('bigsub').textContent=EN?'your freedom number ('+G.nf1.format(1/w)+' times your yearly spending)':'deine Freiheitszahl ('+G.nf1.format(1/w)+'-mal deine Jahresausgaben)';
  G.$('res').innerHTML='<div><span>'+(EN?'Already reached':'Schon erreicht')+'</span><b class="gold">'+G.nf0.format(goal>0?Math.min(100,h/goal*100):100)+' %</b></div><div><span>'+(EN?'Still missing':'Fehlen noch')+'</span><b>'+G.E(Math.max(0,goal-h))+'</b></div><div><span>'+(EN?'Reached in the model':'Im Modell erreicht')+'</span><b class="pos">'+(h>=goal?(EN?'already ✓':'schon jetzt ✓'):m<1200?G.monthName(m)+' ('+G.nf1.format(m/12)+(EN?' yrs':' J.')+')':(EN?'not with these numbers':'mit diesen Zahlen nicht'))+'</b></div>';
