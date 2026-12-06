@@ -70,6 +70,7 @@ jobs:
           node tests/bank-import.js
           node tests/history-report.js
           node tests/seo-basics.js
+          node tests/steuer-konsistenz.js
           node tests/month-report-depot.js
           node tests/stress-typical-month.js
           node tests/dividend-currency.js
