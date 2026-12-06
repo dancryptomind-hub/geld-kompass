@@ -3,6 +3,8 @@
    Eintragen, sobald Impressum steht und das Partnerprogramm bestätigt ist, z. B.:
    broker: {url:'https://…', name:'Name', de:'Text deutsch', en:'English text'}
    newsletter: {action:'https://…/subscribe', field:'EMAIL'}   (Formular-Adresse des E-Mail-Anbieters)
+   Je Sprache ein anderer Partner: tagesgeld: {de: {url:…, name:…, de:'…'}, en: {url:…, name:…, en:'…'}}
+   (fehlt eine Sprache, bleibt der Platz dort leer).
    Plätze auf den Seiten: <div data-partner="broker"></div> usw. */
 window.GK_PARTNER = {
   broker: null,      /* App: Sparplan-Rechner („Sparplan anlegen“) */
@@ -10,7 +12,16 @@ window.GK_PARTNER = {
   kredit: null,      /* App: „Umschulden prüfen“ */
   versicherung: null, /* Festung: Turm „Versicherungen“ fehlt (BU-/Haftpflicht-Vergleich) */
   tagesgeld: null,   /* Festung: Turm „Notgroschen“ fehlt (Tagesgeld) */
-  wallet: null,      /* Festung: Krypto liegt auf einer Börse (Hardware-Wallet) */
+  wallet: {links:[{url:'https://shop.ledger.com/?r=1e97005dc72e', name:'Ledger'},{url:'https://onekey.so/r/G3MP1J', name:'OneKey'}],
+    de:'Krypto auf einer Börse gehört der Börse. Mit einer Hardware-Wallet liegen deine Schlüssel bei dir.',
+    en:'Crypto on an exchange is held by the exchange. With a hardware wallet, you keep the keys yourself.'},  /* Festung: Krypto liegt auf einer Börse; Bitcoin-Rechner */
+  /* Krypto-Börse (Bitget): deutsch und englisch (Dans Entscheidung 06.12.2026: für Leser außerhalb der EU, Bitget hat keine MiCA-Zulassung).
+     Britische Besucher (Zeitzone Europe/London) sehen den Kasten nicht: Werbung für Krypto-Börsen an Leser in Großbritannien ist streng geregelt (FCA). */
+  boerse: {url:'https://partner.bitget.com/bg/WQNQEN', name:'Bitget', hideTz:['Europe/London'],
+    de:'Bitcoin kaufen und verkaufen über eine Krypto-Börse.',
+    en:'Buy and sell Bitcoin on a crypto exchange. Check that the service may be offered in your country.',
+    risk:{de:'Krypto schwankt stark, ein Totalverlust ist möglich. Lege nur Geld an, auf das du verzichten kannst.',
+          en:'Crypto prices swing widely and you can lose everything. Only use money you can afford to lose. Not available in every country, and not offered to readers in the UK.'}},
   internet: null,   /* Abos/Ratgeber: Internetanschluss (DSL/Kabel/Glasfaser) */
   kfz: null,        /* Abos/Ratgeber: Kfz-Versicherung (Stichtag 30.11.) */
   girokonto: null,  /* Abos/Ratgeber: Girokonto ohne Gebühren */
@@ -19,17 +30,30 @@ window.GK_PARTNER = {
   streaming: null,  /* Abos: Spar-Check „Abos & Streaming“ (z. B. Abo-Manager) */
   ruhestand: null,  /* Stresstest/Entnahmeplan: „Du lebst vom Vermögen“ (Honorarberatung / Ruhestandsplanung, Termin-Lead) */
   broker2: null,    /* Entnahmeplan: Konto für Topf 1/2 (Tagesgeld/Festgeld mit hohem Zins) */
-  newsletter: null   /* App „Zum Buch“ und Rechnerseiten: Arbeitsbuch-PDF gegen E-Mail */
+  /* App „Zum Buch“ und Rechnerseiten: E-Mail-Liste je Sprache (Brevo, Double-Opt-in). de: noch keine Liste -> nichts anzeigen */
+  newsletter: {en: {action: 'https://31e773d5.sibforms.com/serve/MUIFAHvkiQ5mL5471TZlz3flwifiJ092LqGRk37Lcv0DXbmRo5YQ8Ax8MYOfn55BgLc1kFuhr44nl09uqufYP6c8gonTMeathDs6wSdf9RWierZrTUIsm0_uppZLtCodzTX-2VBJU8G7rjWVIhLeAC06arCWrLoY0991CCigOqHer7e9ck0AFIHSyKz_ddg5qK3M7ZIUZ5YK7AsMAw==',
+    field: 'EMAIL', hidden: {locale: 'en', html_type: 'simple'}, trap: 'email_address_check',
+    title: 'Money in real numbers: one clear calculation a month by email'},
+    de: {action: 'https://31e773d5.sibforms.com/serve/MUIFAPNxLYM8GFLqQwXN2EWl9tjxAon-7bdPzzweLdA-b_lSjjgu6EiZ4z7punlcSJu7zTIbaekNBdRGXItjwYs_hU6kPy39wG7n7-rP-yHgriNS5-iXkj3DHQkbxKwyk2jozDXjKzplbcGHUAn4r1KbiK2wOV_8kVKtydEGzj20qsTiQ_wDmA1ouZl0yDnNL07vtf-QX5lASmCOiA==',
+    field: 'EMAIL', hidden: {locale: 'de', html_type: 'simple'}, trap: 'email_address_check',
+    title: 'Geld in echten Zahlen: einmal im Monat eine klare Rechnung per E-Mail'}}
 };
 (function(){
   var P=window.GK_PARTNER;
   function en(){return (document.documentElement.lang||'de').slice(0,2)==='en';}
+  function tz(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){return '';}}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
-    if(k==='newsletter'){box.innerHTML='<form class="gk-news" action="'+esc(c.action)+'" method="post" target="_blank"><b>'+(en()?'Free workbook pages (German) + monthly money check by email':'Kostenlose Arbeitsbuch-Seiten + monatlicher Geld-Check per E-Mail')+'</b><div class="gk-news-row"><input type="email" name="'+esc(c.field||'EMAIL')+'" required placeholder="'+(en()?'Your email':'Deine E-Mail')+'" autocomplete="email"><button type="submit">'+(en()?'Sign up':'Eintragen')+'</button></div><small>'+(en()?'No spam, unsubscribe any time. See our':'Kein Spam, jederzeit abmeldbar. Mehr in der')+' <a href="/datenschutz/">'+(en()?'privacy notice':'Datenschutzerklärung')+'</a>.</small></form>';return;}
-    box.innerHTML='<div class="gk-partner"><a class="gk-ad" href="'+(en()?'/werbung/?lang=en':'/werbung/')+'">'+(en()?'Partner link':'Partner-Link')+'</a><p>'+esc(en()?(c.en||c.de):c.de)+'</p><a href="'+esc(c.url)+'" target="_blank" rel="noopener sponsored">'+esc(c.name)+' →</a><small>'+(en()?'We may earn a commission. The price stays the same for you. Not investment advice.':'Wir erhalten ggf. eine Provision, für dich ändert sich der Preis nicht. Keine Anlageberatung.')+'</small></div>';});}
+  function render(root){(root||document).querySelectorAll('[data-partner]').forEach(function(box){var k=box.getAttribute('data-partner'),c=P[k];if(c&&k==='newsletter'&&!c.action)c=c[en()?'en':'de'];if(c&&!c.url&&!c.links&&!c.action&&(typeof c.de==='object'||typeof c.en==='object'))c=c[en()?'en':'de']||null;if(c&&c.only&&c.only!==(en()?'en':'de'))c=null;if(c&&c.hideTz&&c.hideTz.indexOf(tz())>-1)c=null;if(!c){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
+    if(k==='newsletter'){var hid='';Object.keys(c.hidden||{}).forEach(function(n){hid+='<input type="hidden" name="'+esc(n)+'" value="'+esc(c.hidden[n])+'">';});if(c.trap)hid+='<input type="text" name="'+esc(c.trap)+'" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">';
+      box.innerHTML='<form class="gk-news" action="'+esc(c.action)+'" method="post" target="_blank">'+hid+'<b>'+esc(c.title||(en()?'Free workbook pages (German) + monthly money check by email':'Kostenlose Arbeitsbuch-Seiten + monatlicher Geld-Check per E-Mail'))+'</b><div class="gk-news-row"><input type="email" name="'+esc(c.field||'EMAIL')+'" required placeholder="'+(en()?'Your email':'Deine E-Mail')+'" autocomplete="email"><button type="submit">'+(en()?'Sign up':'Eintragen')+'</button></div><small class="gk-news-msg" role="status" hidden></small><small>'+(en()?'No spam, unsubscribe any time. See our':'Kein Spam, jederzeit abmeldbar. Mehr in der')+' <a href="/datenschutz/">'+(en()?'privacy notice':'Datenschutzerklärung')+'</a>.</small></form>';news(box.querySelector('form'));return;}
+    box.innerHTML='<div class="gk-partner"><a class="gk-ad" href="'+(en()?'/werbung/?lang=en':'/werbung/')+'">'+(en()?'Partner link':'Partner-Link')+'</a><p>'+esc(en()?(c.en||c.de):c.de)+'</p>'+(c.links||[{url:c.url,name:c.name}]).map(function(l){return '<a href="'+esc(l.url)+'" target="_blank" rel="noopener sponsored">'+esc(l.name)+' →</a>';}).join('')+(c.risk?'<small>'+esc(en()?(c.risk.en||c.risk.de):c.risk.de)+'</small>':'')+'<small>'+(en()?'We may earn a commission. The price stays the same for you. Not investment advice.':'Wir erhalten ggf. eine Provision, für dich ändert sich der Preis nicht. Keine Anlageberatung.')+'</small></div>';});}
+  /* Anmeldung im Hintergrund senden und Brevos Antwort direkt unter dem Feld zeigen.
+     Klappt das nicht (alter Browser, Netz), geht das Formular wie bisher in einem neuen Tab ab. */
+  function news(f){if(!f||!window.fetch||!window.FormData)return;f.addEventListener('submit',function(e){e.preventDefault();var msg=f.querySelector('.gk-news-msg'),btn=f.querySelector('button');btn.disabled=true;
+    fetch(f.action,{method:'POST',body:new FormData(f)}).then(function(r){return r.json();}).then(function(j){msg.textContent=j&&j.message?j.message:'';msg.hidden=!msg.textContent;if(j&&j.success){f.querySelector('.gk-news-row').style.display='none';}else{btn.disabled=false;}})
+    .catch(function(){btn.disabled=false;f.submit();});});}
   window.GK_partnerRender=render;
-  var css=document.createElement('style');css.textContent='.gk-partner,.gk-news{border:1px dashed rgba(227,181,90,.45);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}.gk-ad{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#e3b55a;font-weight:700}.gk-partner p{margin:0}.gk-partner a{color:#e3b55a;font-weight:700}.gk-partner small,.gk-news small{opacity:.7;font-size:.75rem}.gk-news-row{display:flex;gap:8px;flex-wrap:wrap}.gk-news input{flex:1 1 200px;padding:9px 11px;border-radius:9px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit}.gk-news button{padding:9px 14px;border-radius:9px;border:0;background:#e3b55a;color:#1b1407;font-weight:800}';
+  var css=document.createElement('style');css.textContent='.gk-news{position:relative}.gk-partner,.gk-news{border:1px dashed rgba(227,181,90,.45);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}.gk-ad{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#e3b55a;font-weight:700}.gk-partner p{margin:0}.gk-partner a{color:#e3b55a;font-weight:700}.gk-partner small,.gk-news small{opacity:.7;font-size:.75rem}.gk-news-row{display:flex;gap:8px;flex-wrap:wrap}.gk-news input{flex:1 1 200px;padding:9px 11px;border-radius:9px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit}.gk-news button{padding:9px 14px;border-radius:9px;border:0;background:#e3b55a;color:#1b1407;font-weight:800}.gk-news .gk-news-msg{opacity:1;font-size:.85rem;font-weight:700}';
   document.head.appendChild(css);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){render();});else render();
 })();

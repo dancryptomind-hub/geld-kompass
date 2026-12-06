@@ -24,7 +24,17 @@
     a.textContent = en ? 'Sign in' : 'Anmelden';
   }
   var css = document.createElement('style');
-  css.textContent = '.gk-acct,.gk-acct:visited{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 14px/1.15 Figtree,system-ui,sans-serif;color:var(--gk-muted,var(--muted,#a9b0bd));padding:9px 10px;border-radius:10px;margin-left:auto;margin-right:2px;white-space:nowrap}.gk-acct:hover{color:var(--gk-gold,var(--gold,#e3b55a));background:rgba(227,181,90,.08)}.gk-acct.in,.gk-acct.in:visited{color:var(--gk-ink,var(--ink,#eef1f6))}.gk-acct.in{padding:5px 12px;border:1px solid rgba(46,204,113,.55);border-radius:999px;background:rgba(46,204,113,.12)}.gk-acct i{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}.gk-acct span{display:flex;flex-direction:column;line-height:1.15;text-align:left}.gk-acct b{font-size:12px}.gk-acct small{font-size:11px;opacity:.85;font-weight:500}@media (max-width:560px){.gk-acct{font-size:12px}.gk-acct.in small{display:none}.gk-acct.in{padding:5px 9px}.gk-acct{margin-right:0}}';
+  css.textContent =
+    '.gk-acct,.gk-acct:visited{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 14px/1 Figtree,system-ui,sans-serif;color:var(--gk-muted,var(--muted,#a9b2c6));padding:9px 10px;border-radius:10px;margin-left:auto;margin-right:0;white-space:nowrap;box-sizing:border-box;transition:color .15s,background .15s,border-color .15s}' +
+    '.gk-acct:hover{color:var(--gk-gold,var(--gold,#e3b55a));background:rgba(227,181,90,.08)}' +
+    '.gk-acct.in,.gk-acct.in:visited{height:34px;padding:0 11px;border:1px solid rgba(91,199,160,.42);border-radius:10px;background:rgba(91,199,160,.1);color:var(--gk-ink,var(--ink,#f4f1ea))}' +
+    '.gk-acct.in:hover{border-color:rgba(227,181,90,.65);background:rgba(227,181,90,.12);color:var(--gk-ink,var(--ink,#f4f1ea))}' +
+    '.gk-acct i{width:7px;height:7px;flex:none;border-radius:50%;background:#5bc7a0;box-shadow:0 0 0 3px rgba(91,199,160,.22)}' +
+    '.gk-acct span{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1;text-align:left;margin:0;padding:0}' +
+    '.gk-acct b{display:block;font-size:11.5px;line-height:1.1;font-weight:700;margin:0;padding:0;color:var(--gk-ink,var(--ink,#f4f1ea))}' +
+    '.gk-acct small{display:block;font-size:10px;line-height:1.1;font-weight:500;opacity:.8;margin:0!important;padding:0!important;text-align:left!important;color:var(--gk-muted,var(--muted,#a9b2c6))!important}' +
+    '@media (max-width:640px){.gk-acct{font-size:12.5px;padding:7px 8px}.gk-acct.in,.gk-acct.in:visited{height:30px;padding:0 9px;gap:6px}}' +
+    '@media (max-width:560px){.gk-acct.in small{display:none!important}.gk-acct.in,.gk-acct.in:visited{height:28px;padding:0 9px}}';
   document.head.appendChild(css);
   // In der Logo-Zeile vor dem Menü: auf schmalen Handys rutscht das Menü in eine eigene Zeile, der Status bleibt oben sichtbar.
   nav.parentNode.insertBefore(a, nav);

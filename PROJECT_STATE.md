@@ -30,6 +30,7 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 
 ## 4. Erledigte Aufgaben
 
+- **2026-12-05 · Plus-Rechner rechnen richtig (Claude Code):** Monatsbericht/Geldjahr mit Ist-Zahlen (kein Dividenden-Durchschnitt), Depot-Kursgewinn/-verlust je Monat und im Jahr (`mrDepot`), Dividenden in Fremdwährung umgerechnet (PR #35). Privates Repo: Stresstest, Freiheits-Report, Cashflow, Schneeball, Szenarien, Umzug rechnen mit typischem Monat (`typData`, Ø der letzten bis zu 3 vollen Monate, nur eigene Daten) statt angebrochenem laufendem Monat; Cashflow-Kalender rechnet USD-Dividenden um (geld-kompass-plus #1 live, #2). Tests: `month-report-depot.js`, `stress-typical-month.js`, `dividend-currency.js` (noch nicht in `.github/workflows/test.yml`, Workflow-Dateien nicht schreibbar).
 - [x] OmniRoute-OAuth für **OpenAI Codex** (`codex`) und **Google / Antigravity** (`antigravity`) über sicheren lokalen Loopback-Callback abgeschlossen (keine OAuth-Codes im Chat oder Obsidian gespeichert).
 - [x] Routing-Profil `FREE-CODING` mit Priority-Rotation **Codex OAuth → Google/Antigravity OAuth → Ollama Lokal** konfiguriert und live getestet (automatisches Failover bei Codex `429 model_cooldown` auf Antigravity `claude-sonnet-5-5-medium` in < 1 s).
 - [x] Aktiven Git-Checkout sauber aus iCloud nach `/Users/dancryptomind/Developer/geld-kompass` verlagert.

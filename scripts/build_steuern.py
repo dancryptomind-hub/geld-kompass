@@ -174,7 +174,7 @@ def hub(d, en):
     chk = d['checked']
     if en:
         title = 'Taxes by Residence: Compare Income and Capital Gains Tax in %d Countries | Money Compass Pro' % n
-        desc = 'Free tax comparison for expats and digital nomads: top income tax rate and capital gains tax in %d countries, with sources (checked %s). Thailand, Portugal, Dubai, Georgia and more.' % (n, chk)
+        desc = 'Tax comparison for expats and digital nomads: top income tax and capital gains tax in %d countries, with sources. Thailand, Portugal, Dubai, Georgia.' % n
         body = ('<h2>How to read the figures</h2><p>For every country you see two reference values: the top rate of income tax and a reference rate for capital income such as gains, dividends or interest. The calculator multiplies your amounts by these rates. That gives an upper estimate, not your actual tax: allowances, progressive brackets, social security, tax treaties and special regimes can change the result a lot.</p>'
                 '<h2>Residence, 183 days and double taxation</h2><p>Where you pay tax usually depends on your tax residence, not your passport. Many countries look at a permanent home, your centre of vital interests or around 183 days of presence, but the rules differ from country to country. Leaving one country does not automatically end your tax liability there. Double tax treaties decide which country may tax which income.</p>'
                 '<h2>For digital nomads</h2><p>If you move often, write down your days per country. Many tax questions start with: where did you spend how many days, and where is your home? Some countries only tax foreign income when it is brought into the country, others tax worldwide income from the first day of residence.</p>'
@@ -187,7 +187,7 @@ def hub(d, en):
                      'Choose your country of residence and a second country. You see the top income tax rate, the rate for capital income and a rough upper estimate for your own amounts, with sources for every country.',
                      calc_html(True), body, faqs, [('Money Compass Pro', BASE + '?lang=en'), ('Calculators', BASE + 'en/calculators/'), ('Taxes by residence', url)])
     title = 'Steuern nach Wohnsitz: Einkommensteuer und Kapitalerträge in %d Ländern vergleichen | Geld-Kompass Pro' % n
-    desc = 'Kostenloser Steuervergleich für Auswanderer und digitale Nomaden: Spitzensteuersatz und Steuer auf Kapitalerträge in %d Ländern, mit Quellen (geprüft %s). Thailand, Portugal, Dubai, Georgien und mehr.' % (n, chk)
+    desc = 'Steuervergleich für Auswanderer und Nomaden: Spitzensteuersatz und Kapitalertragsteuer in %d Ländern, mit Quellen. Thailand, Portugal, Dubai, Georgien.' % n
     body = ('<h2>So liest du die Werte</h2><p>Für jedes Land siehst du zwei Referenzwerte: den Spitzensatz der Einkommensteuer und einen Referenzsatz für Kapitalerträge wie Kursgewinne, Dividenden oder Zinsen. Der Rechner multipliziert deine Beträge mit diesen Sätzen. Das ergibt eine Obergrenze, nicht deine tatsächliche Steuer: Freibeträge, Stufentarif, Sozialabgaben, Doppelbesteuerungsabkommen und Sonderregeln können das Ergebnis stark verändern.</p>'
             '<h2>Wohnsitz, 183 Tage und Doppelbesteuerung</h2><p>Wo du Steuern zahlst, hängt meist von deinem steuerlichen Wohnsitz ab, nicht von deinem Pass. Viele Länder schauen auf eine ständige Wohnung, den Mittelpunkt deiner Lebensinteressen oder rund 183 Tage Aufenthalt, die Regeln unterscheiden sich aber von Land zu Land. Wer Deutschland verlässt, ist nicht automatisch dort steuerfrei. Doppelbesteuerungsabkommen regeln, welches Land welche Einkünfte besteuern darf.</p>'
             '<h2>Für digitale Nomaden</h2><p>Wer oft das Land wechselt, sollte seine Tage je Land festhalten. Viele Steuerfragen beginnen mit: Wo warst du wie viele Tage, und wo ist dein Zuhause? Manche Länder besteuern ausländische Einkünfte nur, wenn sie ins Land gebracht werden, andere ab dem ersten Tag des Wohnsitzes weltweit.</p>'
@@ -217,7 +217,7 @@ def country(d, c, en):
     cmp_default = '' if en else ('AT' if c == 'DE' else 'DE')
     if en:
         title = 'Taxes in %s for Expats and Digital Nomads (%s) | Money Compass Pro' % (name, chk[:4])
-        desc = '%s: income tax %s, capital income %s. Country figures with sources (checked %s), calculator for your own amounts and comparison with other countries.' % (name, inc, cap, chk)
+        desc = '%s: income tax %s, capital income %s. Country figures with sources (checked %s) and a calculator for your own amounts.' % (name, inc, cap, chk)
         body = ('<h2>Taxes in %s at a glance</h2><div class="res"><div><span>Income tax (top rate)</span><b class="gold">%s</b></div><div><span>Capital income (reference)</span><b class="gold">%s</b></div><div><span>Checked</span><b>%s</b></div></div>'
                 '<p>%s</p><h3>Sources</h3><ul>%s</ul>'
                 '<h2>%s compared</h2>%s'
@@ -230,7 +230,7 @@ def country(d, c, en):
                      'Country figures for %s with sources, a calculator for your own amounts and a comparison with other countries. Orientation for expats and digital nomads, not tax advice.' % name,
                      calc_html(True, c, cmp_default), body, faqs, [('Money Compass Pro', BASE + '?lang=en'), ('Taxes by residence', BASE + EN_DIR + '/'), (name, url)])
     title = 'Steuern in %s für Auswanderer und Nomaden (%s) | Geld-Kompass Pro' % (name, chk[:4])
-    desc = '%s: Einkommensteuer %s, Kapitalerträge %s. Länderwerte mit Quellen (geprüft %s), Rechner für deine Beträge und Vergleich mit Deutschland, Österreich und der Schweiz.' % (name, inc, cap, chk)
+    desc = '%s: Einkommensteuer %s, Kapitalerträge %s. Länderwerte mit Quellen (geprüft %s) und Rechner für deine Beträge.' % (name, inc, cap, chk)
     body = ('<h2>Steuern in %s auf einen Blick</h2><div class="res"><div><span>Einkommensteuer (Spitzensatz)</span><b class="gold">%s</b></div><div><span>Kapitalerträge (Referenz)</span><b class="gold">%s</b></div><div><span>Geprüft</span><b>%s</b></div></div>'
             '<p>%s</p><h3>Quellen</h3><ul>%s</ul>'
             '<h2>%s im Vergleich</h2>%s'
@@ -257,7 +257,7 @@ def pair_page(d, a, b, sd, se, en):
     srcs_b = ', '.join('<a href="%s" target="_blank" rel="noopener nofollow">%s</a>' % (esc(s['url']), esc(src_label(s['label'], en))) for s in xb['sources'])
     if en:
         title = '%s vs. %s: Income Tax and Capital Gains Compared (%s) | Money Compass Pro' % (na, nb, xb['checked'][:4])
-        desc = 'Compare taxes in %s (%s / %s) and %s (%s / %s): calculate your own upper estimate, sources and links to both country profiles.' % (na, ia, ca, nb, ib, cb)
+        desc = 'Compare taxes in %s (%s / %s) and %s (%s / %s): your own estimate, with sources.' % (na, ia, ca, nb, ib, cb)
         body = ('<h2>Side-by-side overview</h2>%s'
                 '<div class="txgrid two"><div class="txc"><h3>%s</h3><p>%s</p><p class="note">Sources: %s · Checked %s</p></div>'
                 '<div class="txc"><h3>%s</h3><p>%s</p><p class="note">Sources: %s · Checked %s</p></div></div>'
@@ -271,7 +271,7 @@ def pair_page(d, a, b, sd, se, en):
                      'Compare top income tax rates and reference capital gains rates between %s and %s directly with your own figures.' % (na, nb),
                      calc_html(True, b, a), body, faqs, [('Money Compass Pro', BASE + '?lang=en'), ('Taxes by residence', BASE + EN_DIR + '/'), ('%s vs. %s' % (na, nb), url)])
     title = '%s vs. %s: Einkommensteuer und Kapitalerträge im Vergleich (%s) | Geld-Kompass Pro' % (na, nb, xb['checked'][:4])
-    desc = 'Steuervergleich %s (%s / %s) vs. %s (%s / %s): eigene Beträge sofort durchrechnen, Quellen prüfen und Länderregeln vergleichen.' % (na, ia, ca, nb, ib, cb)
+    desc = 'Steuervergleich %s (%s / %s) vs. %s (%s / %s): eigene Beträge durchrechnen, mit Quellen.' % (na, ia, ca, nb, ib, cb)
     body = ('<h2>Direktvergleich der Steuersätze</h2>%s'
             '<div class="txgrid two"><div class="txc"><h3>%s</h3><p>%s</p><p class="note">Quellen: %s · Geprüft %s</p></div>'
             '<div class="txc"><h3>%s</h3><p>%s</p><p class="note">Quellen: %s · Geprüft %s</p></div></div>'
