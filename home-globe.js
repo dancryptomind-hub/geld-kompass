@@ -102,16 +102,34 @@ function init(){
   if(en)document.querySelectorAll('[data-earth-en]').forEach(function(n){n.textContent=n.dataset.earthEn;});
   if(en&&document.body.classList.contains('globe-full')){
     document.title='The Earth in real time · Money Compass Pro';
-    document.querySelector('[data-earth-language]').href='/globus/?lang=de';
-    document.querySelector('[data-earth-language]').textContent='Deutsch';
-    document.querySelector('[data-earth-home]').href='/?lang=en';
+    var langLink=document.querySelector('[data-earth-language]');
+    if(langLink){langLink.href='/globus/?lang=de';langLink.hreflang='de';langLink.textContent='Deutsch';}
+    var homeAnchor=document.querySelector('[data-earth-home]');
+    if(homeAnchor)homeAnchor.href='/?lang=en';
+    document.querySelectorAll('[data-en-href]').forEach(function(a){a.href=a.getAttribute('data-en-href');});
   }
   if(homeLink){
     homeLink.href='/globus/?lang='+(en?'en':'de');
     homeLink.textContent=en?'Open full-screen globe':'Globus im Vollbild öffnen';
   }
 
-  function cityButton(c){var b=document.createElement('button');b.type='button';b.dataset.globeCity=c.id;b.dataset.globeCountry=c.code;b.setAttribute('aria-pressed',String(c.id===selected.id));b.innerHTML='<span class="globe-flag" aria-hidden="true">'+c.flag+'</span><span class="globe-cityname">'+c.city+'</span>'+(c.capital?'<small>'+(en?'Capital':'Hauptstadt')+'</small>':'');var time=document.createElement('time');time.className='globe-clock';time.dataset.cityClock=c.id;b.appendChild(time);return b;}
+  function cityButton(c){
+    var b=document.createElement('button');
+    b.type='button';
+    b.dataset.globeCity=c.id;
+    b.dataset.globeCountry=c.code;
+    b.setAttribute('aria-pressed',String(c.id===selected.id));
+    b.innerHTML='<span class="globe-flag" aria-hidden="true">'+c.flag+'</span>'+
+      '<span class="globe-citywrap"><span class="globe-cityname">'+c.city+'</span>'+
+      '<span class="globe-countrysub">'+c.country+'</span>'+
+      (c.capital?'<small>'+(en?'Capital':'Hauptstadt')+'</small>':'')+
+      '</span><span class="globe-curpill">'+c.currency+'</span>';
+    var time=document.createElement('time');
+    time.className='globe-clock';
+    time.dataset.cityClock=c.id;
+    b.appendChild(time);
+    return b;
+  }
   function normalizeCityQuery(value){
     return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
   }
@@ -149,7 +167,57 @@ function init(){
     });
     filter();
   }
-  function draw(){if(drawSurface)drawSurface(lon,lat,zoom);projection.rotate([-lon,-lat]).scale(zoom);svg.dataset.rotation=lon.toFixed(1)+','+lat.toFixed(1);svg.dataset.zoom=Math.round(zoom);if(land)landNode.setAttribute('d',path(land)||'');gridNode.setAttribute('d',path(grid)||'');routes.setAttribute('d',path({type:'LineString',coordinates:cities.filter(function(c){return c.capital;}).map(function(c){return c.coord;})})||'');pins.replaceChildren();var realistic=svg.parentElement.classList.contains('earth-ready'),visibleAngle=realistic?Math.PI/2:Math.asin(Math.min(1,154/zoom));cities.forEach(function(c){if(d3.geoDistance([lon,lat],c.coord)>=visibleAngle)return;var xy=projection(c.coord);if(xy[0]<8||xy[0]>592||xy[1]<8||xy[1]>392)return;var g=document.createElementNS('http://www.w3.org/2000/svg','g'),on=c.id===selected.id,title=document.createElementNS('http://www.w3.org/2000/svg','title');g.classList.add('globe-pin');g.dataset.globePin=c.id;g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',c.city+', '+c.country+', '+c.currency);g.setAttribute('transform','translate('+xy[0].toFixed(2)+','+xy[1].toFixed(2)+')');title.textContent=c.city+', '+c.country;g.appendChild(title);var halo=document.createElementNS('http://www.w3.org/2000/svg','circle');halo.setAttribute('r',on?'13':'9');halo.setAttribute('fill',on?'#f3cf83':'#75cfc2');halo.setAttribute('opacity','.16');g.appendChild(halo);var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('r',on?'5':'3.4');dot.setAttribute('fill',on?'#f3cf83':'#75cfc2');dot.setAttribute('stroke','#0e1c34');dot.setAttribute('stroke-width','1.4');g.appendChild(dot);if(on){var text=document.createElementNS('http://www.w3.org/2000/svg','text');text.setAttribute('x','11');text.setAttribute('y','-8');text.setAttribute('fill','#f7e7bf');text.setAttribute('font-size','12');text.setAttribute('font-family','Figtree,sans-serif');text.setAttribute('paint-order','stroke');text.setAttribute('stroke','#0e1c34');text.setAttribute('stroke-width','3');text.setAttribute('stroke-linejoin','round');text.textContent=c.city;g.appendChild(text);}pins.appendChild(g);});}
+  function draw(){
+    if(drawSurface)drawSurface(lon,lat,zoom);
+    projection.rotate([-lon,-lat]).scale(zoom);
+    svg.dataset.rotation=lon.toFixed(1)+','+lat.toFixed(1);
+    svg.dataset.zoom=Math.round(zoom);
+    if(land)landNode.setAttribute('d',path(land)||'');
+    gridNode.setAttribute('d',path(grid)||'');
+    routes.setAttribute('d',path({type:'LineString',coordinates:cities.filter(function(c){return c.capital;}).map(function(c){return c.coord;})})||'');
+    pins.replaceChildren();
+    var realistic=svg.parentElement.classList.contains('earth-ready'),visibleAngle=realistic?Math.PI/2-0.04:Math.asin(Math.min(1,154/zoom));
+    var now=new Date(),ordered=cities.slice().sort(function(a,b){return (a.id===selected.id)-(b.id===selected.id);});
+    ordered.forEach(function(c){
+      if(d3.geoDistance([lon,lat],c.coord)>=visibleAngle)return;
+      var xy=projection(c.coord);
+      if(xy[0]<8||xy[0]>592||xy[1]<8||xy[1]>392)return;
+      var g=document.createElementNS('http://www.w3.org/2000/svg','g'),on=c.id===selected.id,title=document.createElementNS('http://www.w3.org/2000/svg','title');
+      g.classList.add('globe-pin');if(on)g.classList.add('is-selected');
+      g.dataset.globePin=c.id;g.setAttribute('role','button');g.setAttribute('tabindex','0');
+      g.setAttribute('aria-label',c.city+', '+c.country+', '+c.currency);
+      g.setAttribute('transform','translate('+xy[0].toFixed(2)+','+xy[1].toFixed(2)+')');
+      title.textContent=c.city+', '+c.country+' ('+c.currency+')';
+      g.appendChild(title);
+      if(on){
+        var halo=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        halo.setAttribute('r','14');halo.setAttribute('fill','#e3b55a');halo.setAttribute('opacity','.22');g.appendChild(halo);
+        var ring=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        ring.setAttribute('r','8.5');ring.setAttribute('fill','none');ring.setAttribute('stroke','#f8e2a4');ring.setAttribute('stroke-width','1.15');ring.setAttribute('opacity','.85');g.appendChild(ring);
+        var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        dot.setAttribute('r','4.2');dot.setAttribute('fill','#fae29c');dot.setAttribute('stroke','#0a1428');dot.setAttribute('stroke-width','1.6');g.appendChild(dot);
+        var clockStr=format(c,'clock').format(now),labelStr=c.city+' · '+clockStr;
+        var bw=Math.max(76,labelStr.length*6.7+18),flip=xy[0]>415,bx=flip?-(bw+12):12,by=-12;
+        var pill=document.createElementNS('http://www.w3.org/2000/svg','rect');
+        pill.setAttribute('x',bx.toFixed(1));pill.setAttribute('y',by);pill.setAttribute('width',bw.toFixed(1));pill.setAttribute('height','24');pill.setAttribute('rx','7');
+        pill.setAttribute('fill','rgba(11,20,42,.92)');pill.setAttribute('stroke','rgba(227,181,90,.72)');pill.setAttribute('stroke-width','1');g.appendChild(pill);
+        var text=document.createElementNS('http://www.w3.org/2000/svg','text');
+        text.setAttribute('x',(bx+bw/2).toFixed(1));text.setAttribute('y','3.5');text.setAttribute('text-anchor','middle');
+        text.setAttribute('fill','#f8ebd0');text.setAttribute('font-size','11.2');text.setAttribute('font-weight','600');text.setAttribute('font-family','Figtree,sans-serif');
+        text.textContent=labelStr;g.appendChild(text);
+      }else{
+        var hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        hit.setAttribute('r','7');hit.setAttribute('fill','transparent');g.appendChild(hit);
+        var dot2=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        dot2.setAttribute('r',c.capital?'2.6':'2.0');
+        dot2.setAttribute('fill',c.capital?'#f2d58f':'#d8e2f5');
+        dot2.setAttribute('stroke','#091326');dot2.setAttribute('stroke-width','1.05');
+        dot2.setAttribute('opacity',zoom>240?'.92':(c.capital?'.82':'.58'));
+        g.appendChild(dot2);
+      }
+      pins.appendChild(g);
+    });
+  }
   function setZoom(value){zoom=Math.max(158,Math.min(880,value));draw();document.querySelectorAll('[data-globe-zoom]').forEach(function(b){if(b.dataset.globeZoom==='in')b.disabled=zoom>=880;if(b.dataset.globeZoom==='out')b.disabled=zoom<=158;});}
   function choose(id){var city=cities.find(function(c){return c.id===id;});if(!city)return;selected=city;document.querySelectorAll('[data-globe-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.globeCity===id));});var read=document.querySelector('[data-globe-readout]');read.querySelector('[data-globe-city]').textContent=city.city;read.querySelector('[data-globe-country-name]').textContent=city.country;read.querySelector('[data-globe-currency]').textContent=city.currency;updateTimes();var a=lon,b=lat,end=city.coord[0],targetLat=Math.max(-78,Math.min(78,city.coord[1])),delta=((end-a+540)%360)-180,start=performance.now();cancelAnimationFrame(frame);if(matchMedia('(prefers-reduced-motion:reduce)').matches){lon=end;lat=targetLat;draw();return;}function tick(now){var t=Math.min(1,(now-start)/650),ease=1-Math.pow(1-t,3);lon=a+delta*ease;lat=b+(targetLat-b)*ease;draw();if(t<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
   pins.addEventListener('click',function(e){var p=e.target.closest('[data-globe-pin]');if(p)choose(p.dataset.globePin);});
