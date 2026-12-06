@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Erde in Echtzeit · Geld-Kompass Pro</title>
+<meta name="description" content="Interaktiver Satelliten-Globus mit Tag und Nacht, Weltzeiten und Währungen.">
+<link rel="canonical" href="https://geld-kompass.com/globus/">
+<meta name="theme-color" content="#080f22">
+<link rel="icon" href="/icons/logo-badge.webp">
+<script src="/i18n.js"></script>
+<script src="/visuals.js" defer></script>
+<script defer src="/vendor/d3-geo/d3-array-3.2.4.min.js"></script>
+<script defer src="/vendor/d3-geo/d3-geo-3.1.1.min.js"></script>
+<link rel="stylesheet" href="/globus/globe.css?v3"><script defer src="/globus/earth-surface.js?v2"></script><script defer src="/home-globe.js?v20261203earth2"></script>
+</head>
+<body class="globe-full">
+<header class="earth-header"><a href="/" data-earth-home>Geld-Kompass Pro</a><a href="?lang=en" data-earth-language>English</a></header>
+<main class="earth-layout" aria-labelledby="earth-title">
+  <section class="earth-view">
+    <div class="earth-heading"><p data-earth-en="WORLD CLOCK · SATELLITE VIEW">WELTUHR · SATELLITENANSICHT</p><h1 id="earth-title" data-earth-en="The Earth in real time">Die Erde in Echtzeit</h1></div>
+    <div class="nomad-art"><svg data-home-globe viewBox="0 0 600 400" role="group" tabindex="0" aria-label="Weltkugel durch Ziehen oder mit Pfeiltasten drehen"><defs><radialGradient id="globe-water" cx="35%" cy="25%" r="85%"><stop stop-color="#244363"/><stop offset=".55" stop-color="#132c49"/><stop offset="1" stop-color="#081527"/></radialGradient><linearGradient id="globe-land" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ebcf8d"/><stop offset=".45" stop-color="#bd9c61"/><stop offset="1" stop-color="#6e725b"/></linearGradient><radialGradient id="globe-shade" cx="30%" cy="28%" r="76%"><stop offset=".4" stop-color="#040d1c" stop-opacity="0"/><stop offset="1" stop-color="#040d1c" stop-opacity=".75"/></radialGradient><radialGradient id="globe-aura"><stop offset=".6" stop-color="#37abac" stop-opacity=".1"/><stop offset="1" stop-color="#37abac" stop-opacity="0"/></radialGradient><clipPath id="globe-cut"><circle cx="300" cy="199" r="158"/></clipPath></defs><ellipse cx="300" cy="367" rx="119" ry="12" fill="#030a17" opacity=".4"/><circle cx="300" cy="199" r="195" fill="url(#globe-aura)"/><ellipse cx="300" cy="199" rx="224" ry="63" transform="rotate(-24 300 199)" fill="none" stroke="#c9a969" stroke-opacity=".19"/><circle cx="300" cy="199" r="174" fill="none" stroke="#d8b875" stroke-opacity=".15" stroke-dasharray="1 9"/><circle cx="300" cy="199" r="158" fill="url(#globe-water)"/><g clip-path="url(#globe-cut)"><path data-globe-grid fill="none" stroke="#8baeb8" stroke-opacity=".18" stroke-width=".7"/><path data-globe-land fill="url(#globe-land)" stroke="#e2ca90" stroke-width=".35" stroke-opacity=".5"/><circle cx="300" cy="199" r="158" fill="url(#globe-shade)"/><path data-globe-route fill="none" stroke="#7ee2d1" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><g data-globe-pins></g></g><circle cx="300" cy="199" r="158" fill="none" stroke="#d9ba78" stroke-opacity=".55" stroke-width="1.2"/><path d="M284 20h32m-16-6v12M284 378h32m-16-6v12" stroke="#b59a64" stroke-opacity=".35"/></svg></div>
+    <p class="globe-help">Weltkugel ziehen oder einen Stadtpunkt wählen.</p>
+    <p class="earth-credit"><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" rel="noopener">NASA Blue Marble</a> · <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" rel="noopener">NASA Black Marble</a> <span data-earth-en="Archived satellite imagery; day and night are calculated live.">Historische Satellitenbilder; Tag und Nacht werden live berechnet.</span></p>
+  </section>
+  <aside class="earth-panel">
+    <div class="globe-readout" data-globe-readout aria-live="polite"><div><small>Stadt</small><b data-globe-city>Lissabon</b></div><div><small>Land</small><b data-globe-country-name>Portugal</b></div><div><small>Währung</small><b data-globe-currency>EUR</b></div></div>
+    <div class="globe-details" data-globe-details><div><small data-earth-en="Local time">Ortszeit</small><b data-geo-clock></b><span data-geo-date></span><span data-geo-zone></span></div><div><small data-earth-en="Sun · elevation">Sonne · Höhe</small><b data-geo-sun></b></div><div><small data-earth-en="Moon · approx. illumination">Mond · ungefähre Beleuchtung</small><b data-geo-moon></b></div></div>
+    <h2 data-earth-en="Choose a city">Stadt auswählen</h2>
+    <label for="earth-city-search" class="earth-search-label" data-earth-en="Search by city, country or currency">Stadt, Land oder Währung suchen</label>
+    <input type="search" id="earth-city-search" class="earth-city-search" aria-controls="earth-city-list" autocomplete="off" spellcheck="false" placeholder="z. B. Kuala Lumpur">
+    <p class="earth-search-status" data-earth-search-status role="status"></p>
+    <div id="earth-city-list" class="globe-tabs" data-globe-tabs role="group" aria-label="Stadt auswählen"></div>
+  </aside>
+</main>
+</body>
+</html>
