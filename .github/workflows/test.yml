@@ -69,6 +69,10 @@ jobs:
           node tests/persona-numbers.js
           node tests/bank-import.js
           node tests/history-report.js
+          node tests/month-report-depot.js
+          node tests/stress-typical-month.js
+          node tests/dividend-currency.js
+          node tests/tax-vorabpauschale.js
           node tests/focus.js
           node tests/capital-need.js
           node tests/plus-not-public.js
