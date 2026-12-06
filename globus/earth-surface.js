@@ -1,4 +1,4 @@
-/* Satellite-textured orthographic Earth. No external runtime requests. */
+/* Satellite-textured orthographic Earth with realistic atmosphere, ocean glint and live day/night terminator. No external runtime requests. */
 (function () {
   'use strict';
   const rad = Math.PI / 180, tau = Math.PI * 2;
@@ -25,23 +25,66 @@
   }
   const vs='attribute vec2 pos; void main(){gl_Position=vec4(pos,0.,1.);}';
   const fs=[
-    'precision mediump float;',
+    'precision highp float;',
     'uniform vec2 shape, view; uniform float radius; uniform vec3 sun;',
     'uniform sampler2D dayMap, nightMap;',
     'void main(){',
-    'vec2 p=(vec2(gl_FragCoord.x,gl_FragCoord.y)-(shape*vec2(.5,.5025)))/(shape.x*radius);',
-    'float d=length(p); if(d>1.10){gl_FragColor=vec4(0.);return;}',
-    'if(d>1.){gl_FragColor=vec4(.20,.57,1.,pow(max(0.,1.-(d-1.)/0.1),5.)*.55);return;}',
-    'float z=sqrt(max(0.,1.-dot(p,p)));',
-    'float cl=cos(view.x), sl=sin(view.x), cb=cos(view.y), sb=sin(view.y);',
-    'vec3 normal=vec3(cb*cl,cb*sl,sb)*z + vec3(-sl,cl,0.)*p.x + vec3(-sb*cl,-sb*sl,cb)*p.y;',
-    'vec2 uv=vec2(fract(.5+atan(normal.y,normal.x)/6.2831853),.5-asin(clamp(normal.z,-1.,1.))/3.14159265);',
-    'float light=dot(normal,sun);',
-    'vec3 dawn=texture2D(dayMap,uv).rgb; vec3 night=texture2D(nightMap,uv).rgb;',
-    'float blend=smoothstep(-.115,.095,light);',
-    'vec3 color=mix(night*.78 + dawn*.065, dawn*(.61+.39*max(light,0.)), blend);',
-    'color+=vec3(.055,.145,.26)*pow(1.-z,3.)*(.23+.77*blend);',
-    'gl_FragColor=vec4(color,1.);',
+    '  vec2 p=(vec2(gl_FragCoord.x,gl_FragCoord.y)-(shape*vec2(.5,.5025)))/(shape.x*radius);',
+    '  float d=length(p);',
+    '  if(d>1.14){gl_FragColor=vec4(0.);return;}',
+    '  float cl=cos(view.x), sl=sin(view.x), cb=cos(view.y), sb=sin(view.y);',
+    '  vec3 fwd=vec3(cb*cl,cb*sl,sb);',
+    '  vec3 right=vec3(-sl,cl,0.);',
+    '  vec3 up=vec3(-sb*cl,-sb*sl,cb);',
+    '  vec2 limbDir=d>0.0001?p/d:vec2(0.,1.);',
+    '  vec3 limbN=right*limbDir.x + up*limbDir.y;',
+    '  float sunRim=0.28 + 0.72*smoothstep(-0.35,0.65,dot(limbN,sun));',
+    '  float outerGlow=pow(max(0.,1.-max(0.,d-0.995)/0.145),4.2);',
+    '  vec3 haloCol=mix(vec3(.13,.27,.52),vec3(.30,.62,.96),sunRim);',
+    '  vec4 atmo=vec4(haloCol, outerGlow*0.48*sunRim);',
+    '  if(d>1.004){gl_FragColor=atmo;return;}',
+    '  float z=sqrt(max(0.,1.-min(1.,dot(p,p))));',
+    '  vec3 normal=normalize(fwd*z + right*p.x + up*p.y);',
+    '  float lonA=atan(normal.y,normal.x);',
+    '  float latA=asin(clamp(normal.z,-1.,1.));',
+    '  vec2 uv=vec2(fract(.5+lonA/6.2831853),.5-latA/3.14159265);',
+    '  vec3 rawDay=texture2D(dayMap,uv).rgb;',
+    '  vec3 rawNight=texture2D(nightMap,uv).rgb;',
+    '  /* Separate dark NASA ocean vs landmass for rich sapphire waters & solar specular glint */',
+    '  float lum=dot(rawDay,vec3(0.299,0.587,0.114));',
+    '  float waterMask=smoothstep(0.11,0.045,lum)*smoothstep(-0.015,0.025,rawDay.b - rawDay.r);',
+    '  vec3 landCol=pow(max(rawDay,vec3(0.001)),vec3(0.88))*vec3(1.12,1.08,0.98);',
+    '  vec3 oceanCol=mix(vec3(0.055,0.155,0.315),vec3(0.085,0.22,0.42),smoothstep(0.0,0.85,max(dot(normal,sun),0.)));',
+    '  vec3 surfaceDay=mix(landCol,oceanCol,waterMask);',
+    '  float light=dot(normal,sun);',
+    '  float dayMix=smoothstep(-0.09,0.11,light);',
+    '  float diffuse=0.28 + 0.82*pow(max(light,0.),0.68);',
+    '  vec3 H=normalize(sun + fwd);',
+    '  float spec=pow(max(dot(normal,H),0.),24.0)*waterMask*smoothstep(0.0,0.22,light)*0.36;',
+    '  vec3 litDay=surfaceDay*diffuse + vec3(1.0,0.96,0.86)*spec;',
+    '  /* Rich velvety night side with sparkling warm golden city lights */',
+    '  vec3 nightBase=mix(vec3(0.022,0.044,0.098),vec3(0.012,0.026,0.062),waterMask) + rawDay*0.04;',
+    '  vec3 cityLights=pow(max(rawNight,vec3(0.)),vec3(0.85))*vec3(1.38,1.12,0.74)*1.35;',
+    '  vec3 litNight=nightBase + cityLights*(1.0 - dayMix*0.88);',
+    '  /* Subtle warm sunset amber scatter right along the day-night terminator */',
+    '  float twilight=exp(-pow((light + 0.01)/0.065,2.0));',
+    '  vec3 sunset=vec3(0.28,0.12,0.035)*twilight*(0.35 + 0.65*(1.0-z));',
+    '  vec3 color=mix(litNight,litDay,dayMix) + sunset;',
+    '  /* Delicate 15-degree geographic graticule hairlines curving naturally around the sphere */',
+    '  float gLon=abs(fract(lonA/(6.2831853/24.0)+0.5)-0.5);',
+    '  float gLat=abs(fract(latA/(3.14159265/12.0)+0.5)-0.5);',
+    '  float gridLine=max(smoothstep(0.016,0.0,gLon*cos(latA)),smoothstep(0.014,0.0,gLat));',
+    '  color=mix(color,vec3(0.89,0.71,0.35),gridLine*0.045*smoothstep(0.08,0.35,z));',
+    '  /* Inner Rayleigh atmospheric Fresnel limb */',
+    '  float fresnel=pow(1.0-z,3.0);',
+    '  vec3 innerRim=mix(vec3(0.08,0.19,0.40),vec3(0.36,0.68,1.0),dayMix);',
+    '  color+=innerRim*fresnel*(0.28 + 0.62*dayMix);',
+    '  /* Subtle warm gold horizon reflection */',
+    '  color+=vec3(0.89,0.71,0.35)*pow(1.0-z,5.5)*0.12;',
+    '  float edge=smoothstep(1.004,0.991,d);',
+    '  vec3 outCol=mix(atmo.rgb,color,edge);',
+    '  float outA=max(edge,atmo.a);',
+    '  gl_FragColor=vec4(outCol,outA);',
     '}'
   ].join('\n');
   function create(svg, redraw) {
@@ -93,7 +136,7 @@
       redraw();
     }
     canvas.addEventListener('webglcontextlost',useFallback,{once:true});
-    Promise.all([load('earth-day.webp',0),load('earth-night.webp',1)]).then(()=>{
+    Promise.all([load('earth-day.webp?v2',0),load('earth-night.webp?v2',1)]).then(()=>{
       if(lost)return;
       gl.uniform1i(loc.dayMap,0);gl.uniform1i(loc.nightMap,1);
       ready=true; svg.parentElement.classList.add('earth-ready'); redraw();
@@ -104,8 +147,8 @@
     }
     return function draw(lon,lat,zoom) {
       if(!ready)return;
-      const box=svg.getBoundingClientRect(),ratio=Math.min(2,devicePixelRatio||1);
-      const width=Math.min(1800,Math.round(box.width*ratio)),height=Math.round(width*2/3);
+      const box=svg.getBoundingClientRect(),ratio=Math.min(2.5,devicePixelRatio||1);
+      const width=Math.min(2200,Math.round(box.width*ratio)),height=Math.round(width*2/3);
       if(width<1)return;
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
       gl.viewport(0,0,width,height);
