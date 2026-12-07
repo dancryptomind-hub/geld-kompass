@@ -15,9 +15,10 @@ module.exports = async function () {
         window.GK_PARTNER.tagesgeld = { de: { url: 'https://de.example/', name: 'DE-Partner', de: 'Text' }, en: { url: 'https://en.example/', name: 'EN-Partner', en: 'Text' } };
         window.GK_PARTNER.ruhestand = { de: { url: 'https://nur-de.example/', name: 'Nur DE', de: 'Text' } };
         if (!document.querySelector('[data-partner="newsletter"]')) { const n = document.createElement('div'); n.setAttribute('data-partner', 'newsletter'); document.body.appendChild(n); }
-        for (const k of ['tagesgeld', 'ruhestand']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
+        for (const k of ['tagesgeld', 'ruhestand', 'internet', 'energie']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
         window.GK_partnerRender();
-        return { wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
+        const aida = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? [...el.querySelectorAll('.gk-partner > *')].map(n => n.tagName + (n.classList.contains('gk-aida') ? '.aida' : '')).join(' ') : null; };
+        return { internet: links('internet'), energie: links('energie'), aidaE: aida('energie'), aidaI: aida('internet'), wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
           news: [...document.querySelectorAll('[data-partner="newsletter"] form')].map(f => ({ action: f.action, locale: (f.querySelector('input[name=locale]') || {}).value, email: !!f.querySelector('input[type=email][name=EMAIL][required]'), trap: !!f.querySelector('input[name=email_address_check]') })) };
       });
       check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
@@ -25,6 +26,14 @@ module.exports = async function () {
       check(JSON.stringify(r.tg) === JSON.stringify([lang === 'de' ? 'https://de.example/' : 'https://en.example/']), path + ': Partner je Sprache falsch ' + JSON.stringify(r.tg));
       check(lang === 'de' ? JSON.stringify(r.rs) === JSON.stringify(['https://nur-de.example/']) : r.rs === null, path + ': fehlende Sprache nicht leer ' + JSON.stringify(r.rs));
       check(r.rel, path + ': Partner-Links ohne noopener/neuen Tab');
+      /* CHECK24 (nur deutsch): DSL, Strom, Gas; Aufbau Aufmerksamkeit > Interesse > Wunsch > Handlung (Knöpfe). */
+      const K = 'https://a.check24.net/misc/click.php?pid=1182014&aid=18&deep=';
+      if (lang === 'de') {
+        check(JSON.stringify(r.internet) === JSON.stringify([K + 'dsl-anbieterwechsel&cat=4']), path + ': DSL-Link falsch ' + JSON.stringify(r.internet));
+        check(JSON.stringify(r.energie) === JSON.stringify([K + 'stromanbieter-wechseln&cat=1', K + 'gasanbieter-wechseln&cat=3']), path + ': Strom/Gas-Links falsch ' + JSON.stringify(r.energie));
+        check(/^A B\.aida P P A A SMALL$/.test(r.aidaE), path + ': AIDA-Aufbau Energie falsch ' + r.aidaE);
+        check(/^A B\.aida P P A SMALL$/.test(r.aidaI), path + ': AIDA-Aufbau Internet falsch ' + r.aidaI);
+      } else check(r.internet === null && r.energie === null, path + ': CHECK24 darf auf Englisch nicht erscheinen');
       /* Volle Adresse samt '==' am Ende: ohne die zwei Zeichen antwortet Brevo nur mit „Invalid token“. */
       const want = lang === 'de' ? '/serve/MUIFAPNxLYM8' : '/serve/MUIFAHvkiQ5m';
       check(r.news.length > 0 && r.news.every(f => f.action.startsWith('https://31e773d5.sibforms.com' + want) && /^https:\/\/31e773d5\.sibforms\.com\/serve\/[A-Za-z0-9_-]{210}==$/.test(f.action) && f.locale === lang && f.email && f.trap), path + ': Newsletter-Formular falsch ' + JSON.stringify(r.news));
