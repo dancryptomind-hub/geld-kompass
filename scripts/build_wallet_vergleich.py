@@ -54,8 +54,7 @@ T = {
    ('So kaufst du sicher', 'Kaufe nur direkt beim Hersteller oder über dessen offizielle Händler. Ein neues Gerät erzeugt deine Wiederherstellungswörter selbst; liegen Wörter schon im Karton, ist es Betrug. Schreib die Wörter auf Papier oder Metall, nie in ein Handy, eine Cloud oder ein Foto. Kein Support fragt dich jemals nach diesen Wörtern.'),
   ],
   partner_h='Direkt zum Hersteller',
-  boerse_h='Und wenn du noch gar kein Bitcoin hast?',
-  boerse_p='Gekauft wird Bitcoin meist über eine Krypto-Börse. Danach überträgst du es auf deine Hardware-Wallet.',
+  boerse_h='', boerse_p='',  # Börsen gehören in einen eigenen Börsen-Vergleich (alle Anbieter mit Partner-Link), nicht in diesen Vergleich
   faq=[
    ('Ist eine Hardware-Wallet besser als eine Börse?', 'Für die Aufbewahrung ja: Die Schlüssel liegen bei dir und nicht bei der Börse. Zum Kaufen und Verkaufen brauchst du trotzdem meist eine Börse.'),
    ('Was passiert, wenn das Gerät kaputtgeht oder verloren ist?', 'Mit deinen Wiederherstellungswörtern stellst du alles auf einem neuen Gerät wieder her, auch auf einem Gerät eines anderen Herstellers. Ohne die Wörter ist das Guthaben verloren.'),
@@ -97,7 +96,7 @@ T = {
    ('How to buy safely', 'Buy only from the maker or its official resellers. A new device creates your recovery phrase itself; if words are already in the box, it is a scam. Write the words on paper or metal, never in a phone, a cloud or a photo. No support team will ever ask you for these words.'),
   ],
   partner_h='Go to the maker',
-  boerse_h='And if you do not own any Bitcoin yet?', boerse_p='Bitcoin is usually bought on a crypto exchange. Afterwards you move it to your hardware wallet.',
+  boerse_h='', boerse_p='',
   faq=[
    ('Is a hardware wallet better than an exchange?', 'For storage, yes: the keys stay with you, not with the exchange. To buy and sell you usually still need an exchange.'),
    ('What if the device breaks or gets lost?', 'With your recovery phrase you restore everything on a new device, even one from another maker. Without the phrase the funds are lost.'),

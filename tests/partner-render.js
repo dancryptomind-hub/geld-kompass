@@ -75,6 +75,20 @@ module.exports = async function () {
       check(ext.some(u => u === 'https://form.partner-versicherung.de/widgets/207896/tcpp-iframe-giro/giro-iframe.js'), 'Girokonto: Skript von Tarifcheck nicht angefordert');
       await c.close();
     }
+    /* Safari (sperrt Drittanbieter-Cookies): Girokonto-Knopf ist ein Link in neuen Tab statt eingebettetem Vergleich; vor dem Klick keine Anfrage an Dritte. */
+    {
+      const c = await b.newContext({ serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15' }); const p = await c.newPage(); const ext = [];
+      await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); ext.push(u); return r.abort(); });
+      await p.goto(base + '/ratgeber/girokonto-gebuehren-sparen/', { waitUntil: 'load', timeout: 90000 });
+      await p.waitForFunction(() => typeof window.GK_partnerRender === 'function');
+      const a = p.locator('[data-partner="girokonto"] a.gk-out');
+      check(await a.count() === 1 && /^https:\/\/girokonto\.check24\.de\/vergleich\/\?scope=TARIFCHECK&cpid=tarifcheck24&cpref=207896_1226_$/.test(await a.getAttribute('href')) && /sponsored/.test(await a.getAttribute('rel')) && await a.getAttribute('target') === '_blank', 'Girokonto Safari: Link fehlt oder falsch');
+      check(await p.locator('[data-partner="girokonto"] button.gk-load').count() === 0, 'Girokonto Safari: eingebetteter Knopf darf nicht erscheinen');
+      check(ext.filter(u => /partner-versicherung|tarifcheck|check24/.test(u)).length === 0, 'Girokonto Safari: Anfrage an Dritte vor dem Klick');
+      await a.evaluate(el => el.addEventListener('click', e => e.preventDefault())); await a.click(); await p.waitForTimeout(500);
+      check(ext.some(u => u.startsWith('https://a.partner-versicherung.de/click.php?pixel=yes&partner_id=207896')), 'Girokonto Safari: Klick wird nicht gemeldet');
+      await c.close();
+    }
   } finally { await b.close(); }
   if (bad.length) throw new Error('Partner-Plätze: ' + bad.join('; '));
   console.log('Partner-Plätze: Ledger/OneKey, Bitget DE+EN (London ausgeblendet), Partner je Sprache, Newsletter-Liste je Sprache.');
