@@ -1,4 +1,5 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
+import { whiteLabelLandingSignal, whiteLabelStripeAttribution } from "../../../whitelabel-attribution.mjs";
 import { catalogItem, readJson, HttpError, cors } from "./billing.ts";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
@@ -94,4 +95,27 @@ Deno.test('White-Label-Aktion wird serverseitig auf die erste EUR-Monatszahlung 
  for(const bad of [{...offer,plan:'business'},{...offer,currency:'USD'},{...offer,amount:3800},{...offer,discountPayments:12},{...offer,regularAmount:7800}]){
   let code='';try{await ensure(bad,fake);}catch(e){code=(e as HttpError).code;}eq(code,'offer_configuration_mismatch','falsche Aktion gesperrt');
  }
+});
+
+
+Deno.test("White-Label attribution: allowlisted campaign and coarse referrer, no raw data", () => {
+ const signal = whiteLabelLandingSignal("/en/embed/", "?gk_campaign=uk_white_label_outreach&email=private%40example.com", "https://example.net/private?token=secret");
+ eq(signal, { source: "email", campaign: "uk_white_label_outreach" }, "explicit campaign");
+ eq(whiteLabelStripeAttribution(signal, "en"), {gk_wl_landing:"embed_en",gk_wl_source:"email",gk_wl_medium:"email",gk_wl_campaign:"uk_white_label_outreach"}, "exact Stripe metadata");
+ eq(whiteLabelLandingSignal("/einbinden/", "?gk_campaign=invalid", "https://www.google.co.uk/search?q=secret"), {source:"search"}, "coarse search");
+ eq(whiteLabelLandingSignal("/en/embed/", "", "https://google.co.uk.example.com/person"), {source:"referral"}, "check exact or subdomain");
+ eq(whiteLabelLandingSignal("/en/embed/", "", "https://geld-kompass.com/"), {source:"internal"}, "internal");
+ eq(whiteLabelLandingSignal("/en/embed/", "", "https://m.youtube.com/abcdef"), {source:"social"}, "social domain only");
+ eq(whiteLabelLandingSignal("/en/embed/", "?utm_source=someone", ""), {source:"unclassified"}, "no raw UTM and no automatic attribution of empty referrer");
+ eq(whiteLabelLandingSignal("/einbinden/", "?gk_campaign=uk_white_label_outreach&gk_campaign=youtube_white_label", ""), {source:"unclassified"}, "duplicate campaign ignored");
+ eq(whiteLabelLandingSignal("/en/embed/", "?gk_campaign=uk_white_label_outreach", "", true), null, "honor opted out browsers");
+ eq(whiteLabelLandingSignal("/konto/", "?gk_campaign=uk_white_label_outreach", ""), null, "restrict to White-Label landing pages");
+});
+
+Deno.test("White-Label attribution: independently normalize request payload", () => {
+ eq(whiteLabelStripeAttribution(undefined, "de"), {}, "legacy or disabled client");
+ eq(whiteLabelStripeAttribution(["search"], "en"), {}, "array ignored");
+ eq(whiteLabelStripeAttribution({source:"__proto__",campaign:"constructor",email:"private@example.com"}, "de"), {gk_wl_landing:"embed_de",gk_wl_source:"unclassified",gk_wl_medium:"unclassified"}, "do not accept prototypes or arbitrary values");
+ eq(whiteLabelStripeAttribution({source:"email",campaign:"contact@example.com",referrer:"https://site.test/private"}, "de"), {gk_wl_landing:"embed_de",gk_wl_source:"unclassified",gk_wl_medium:"unclassified"}, "email without a recognized campaign and extra data ignored");
+ eq(whiteLabelStripeAttribution({source:"referral",campaign:"instagram_white_label"}, "en"), {gk_wl_landing:"embed_en",gk_wl_source:"social",gk_wl_medium:"organic_social",gk_wl_campaign:"instagram_white_label"}, "server campaign mapping is authoritative");
 });

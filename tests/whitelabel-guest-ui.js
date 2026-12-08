@@ -38,12 +38,17 @@ module.exports = async function () {
 
   try {
     for (const [path, lang] of [['/einbinden/', 'de'], ['/en/embed/', 'en']]) {
-      const guest = await open(path, false);
+      const guest = await open(path + '?gk_campaign=uk_white_label_outreach&noise=do_not_send%40example.com', false);
+      const before = await guest.context().storageState();
       await guest.locator('[data-wl-inquiry="professional"]').click();
       await guest.waitForURL(checkoutUrl, { timeout: 5000 }).catch(() => {});
       check(guest.url() === checkoutUrl, path + ': Gast kommt nicht zur Kasse (' + guest.url() + ')');
       check(guest.calls.length === 1 && guest.calls[0].auth === null && guest.calls[0].body.plan === 'professional', path + ': Kasse ohne Anmeldung falsch aufgerufen ' + JSON.stringify(guest.calls));
+      check(JSON.stringify(guest.calls[0]?.body.attribution) === JSON.stringify({ source: 'email', campaign: 'uk_white_label_outreach' }), path + ': Checkout-Attribution nicht auf feste Werte begrenzt');
+      check(!JSON.stringify(guest.calls).includes('do_not_send'), path + ': beliebige Parameter wurden uebertragen');
       const st = await guest.context().storageState(); const org = (st.origins || []).find(o => o.origin === new URL(base).origin) || { localStorage: [] };
+      const previousLocal = (before.origins.find(o => o.origin === new URL(base).origin) || { localStorage: [] }).localStorage;
+      check(JSON.stringify(org.localStorage.filter(x => x.name !== 'gk-wl-secret')) === JSON.stringify(previousLocal.filter(x => x.name !== 'gk-wl-secret')), path + ': Unerwartete lokale Tracking-Daten gespeichert');
       const sec = (org.localStorage.find(x => x.name === 'gk-wl-secret') || {}).value || null;
       const hash = guest.calls[0] && guest.calls[0].body.claim_hash;
       check(/^[a-f0-9]{64}$/.test(sec || '') && hash === crypto.createHash('sha256').update(sec || '').digest('hex'), path + ': Kaufgeheimnis fehlt oder Hash passt nicht');

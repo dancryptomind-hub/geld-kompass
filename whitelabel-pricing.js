@@ -1,4 +1,5 @@
 import {MARKETS,currencyForCountry,OFFER_TIMEZONE,PROFESSIONAL_EUR_OFFER_AMOUNT,OFFER_DISCOUNT_PAYMENTS,annualPrepayAmount} from '/whitelabel-policy.mjs';
+import {whiteLabelLandingSignal} from '/whitelabel-attribution.mjs';
 const EN=document.documentElement.lang==='en', select=document.getElementById('wlCurrency'), box=document.getElementById('wlOffer'), note=document.getElementById('wlCountryNote');
 const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel-offer';
 const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
@@ -75,8 +76,9 @@ async function buy(plan,provider){
  // Stripe: ohne Konto zahlen, das Konto entsteht danach. Wise braucht vorab ein Konto für die Bestellung.
  if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
  const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
+ const attribution=provider==='stripe'?whiteLabelLandingSignal(location.pathname,location.search,document.referrer,navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'):null;
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{})})});
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(attribution?{attribution}:{}),...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{})})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
