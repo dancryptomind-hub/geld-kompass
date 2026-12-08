@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schulden abbauen: Schneeball- und Lawinen-Methode im Rechenvergleich | Geld-Kompass Pro</title><meta name="description" content="Schneeball vs. Lawine mit denselben Beispielschulden durchgerechnet: Zinsen, Mindestraten, Sondertilgung, Unterschiede und kostenlose Schuldnerberatung.">
+<link rel="canonical" href="https://geld-kompass.com/ratgeber/schulden-abbauen-schneeball-lawine/"><meta name="theme-color" content="#0E1730">
+<meta property="og:type" content="article"><meta property="og:title" content="Schulden abbauen: Schneeball- und Lawinen-Methode im Rechenvergleich"><meta property="og:description" content="Schneeball vs. Lawine mit denselben Beispielschulden durchgerechnet: Zinsen, Mindestraten, Sondertilgung, Unterschiede und kostenlose Schuldnerberatung."><meta property="og:url" content="https://geld-kompass.com/ratgeber/schulden-abbauen-schneeball-lawine/"><meta property="og:locale" content="de_DE"><meta property="og:image" content="https://geld-kompass.com/screens/desktop-de.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Schulden abbauen: Schneeball- und Lawinen-Methode im Rechenvergleich"><meta name="twitter:description" content="Schneeball vs. Lawine mit denselben Beispielschulden durchgerechnet: Zinsen, Mindestraten, Sondertilgung, Unterschiede und kostenlose Schuldnerberatung."><meta name="twitter:image" content="https://geld-kompass.com/screens/desktop-de.webp">
+<link rel="stylesheet" href="/rechner/rechner.css"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
+<style>.rg-bc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:22px 0 0;font-size:13px;color:var(--muted)}
+.rg-bc a{color:var(--muted);text-decoration:none}
+.rg-bc a:hover{color:var(--gold);text-decoration:underline}
+.rg-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 20px;font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:14px}
+.rg-meta strong{color:var(--ink);font-weight:600}
+.rg-tldr{background:linear-gradient(155deg,rgba(227,181,90,.14),rgba(227,181,90,.04)),var(--card);border:1px solid var(--gold);border-radius:18px;padding:18px 20px;margin:0 0 22px}
+.rg-tldr-k{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.rg-tldr p{margin:0 0 10px;color:var(--ink)}
+.rg-tldr p:last-child{margin-bottom:0}
+.rg-toc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:0 0 26px}
+.rg-toc b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.rg-toc ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.rg-toc a{color:var(--ink);text-decoration:none}
+.rg-toc a:hover{color:var(--gold);text-decoration:underline}
+.rg-article h2{margin-top:36px;margin-bottom:12px}
+.rg-article h3{margin-top:24px;margin-bottom:8px;color:var(--ink)}
+.rg-article p{line-height:1.68;margin:0 0 14px;color:var(--ink)}
+.rg-article ul,.rg-article ol{margin:0 0 16px;padding-left:22px;line-height:1.65;color:var(--ink)}
+.rg-article li{margin-bottom:7px}
+.rg-article li strong{color:var(--ink)}
+.rg-box{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:20px 0}
+.rg-box h3{margin-top:0;color:var(--gold)}
+.rg-box p:last-child,.rg-box ul:last-child,.rg-box ol:last-child{margin-bottom:0}
+.rg-tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(227,181,90,.1);margin-bottom:10px}
+.rg-tag.official{color:var(--good);border-color:rgba(91,199,160,.45);background:rgba(91,199,160,.1)}
+.rg-warn{background:linear-gradient(160deg,rgba(240,138,126,.12),rgba(240,138,126,.04)),var(--card);border:1px solid rgba(240,138,126,.55);border-radius:18px;padding:18px 20px;margin:22px 0}
+.rg-warn h3{margin-top:0;color:var(--bad)}
+.rg-warn p:last-child,.rg-warn ul:last-child{margin-bottom:0}
+.rg-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.rg-tbl{width:100%;border-collapse:collapse;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+.rg-tbl th,.rg-tbl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rg-tbl th.num,.rg-tbl td.num{text-align:right;white-space:nowrap}
+.rg-tbl thead th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);background:rgba(227,181,90,.07)}
+.rg-tbl tbody tr:last-child th,.rg-tbl tbody tr:last-child td{border-bottom:0}
+.rg-tbl tr.sum th,.rg-tbl tr.sum td{font-weight:700;border-top:1px solid var(--gold);color:var(--ink)}
+.rg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:16px 0}
+.rg-kpis>div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.rg-kpis span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.rg-kpis b{display:block;font-size:21px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.rg-kpis b.pos{color:var(--good)}
+.rg-kpis b.neg{color:var(--bad)}
+.rg-kpis small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+.rg-tool{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--gold);border-radius:18px;padding:20px;margin:26px 0}
+.rg-tool h3{margin:0 0 8px;font-family:Playfair,Georgia,serif;font-size:21px;color:var(--ink)}
+.rg-tool p{margin:0 0 14px;color:var(--muted);font-size:15.5px}
+.rg-tool-actions{display:flex;flex-wrap:wrap;gap:10px}
+.rg-sources{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:28px 0 18px}
+.rg-sources h2{margin:0 0 10px;font-size:20px}
+.rg-sources ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.rg-sources li{margin-bottom:6px;overflow-wrap:anywhere}
+.rg-sources a{color:var(--gold)}
+.rg-editorial{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.rg-editorial strong{color:var(--ink)}
+@media(max-width:560px){
+  html{scroll-padding-top:118px}
+  .rg-article [id]{scroll-margin-top:118px}
+  .rg-tldr,.rg-toc,.rg-box,.rg-warn,.rg-tool,.rg-sources{padding:15px 14px}
+  .rg-tbl{font-size:14px}
+  .rg-tbl th,.rg-tbl td{padding:8px 8px}
+}
+[data-theme=light] .rg-tldr{background:linear-gradient(155deg,rgba(184,134,47,.12),rgba(184,134,47,.03)),#fff;border-color:#9a6b16}
+[data-theme=light] .rg-toc,[data-theme=light] .rg-sources,[data-theme=light] .rg-tbl-wrap{background:#fff;border-color:rgba(20,32,58,.18)}
+[data-theme=light] .rg-box,[data-theme=light] .rg-tool{background:#f9f6ef;border-color:rgba(154,107,22,.4)}
+[data-theme=light] .rg-kpis>div{background:#fff;border-color:rgba(20,32,58,.16)}
+[data-theme=light] .rg-warn{background:#fdf2f0;border-color:#c2493c}
+[data-theme=light] .rg-article p,[data-theme=light] .rg-article ul,[data-theme=light] .rg-article ol,[data-theme=light] .rg-article li,[data-theme=light] .rg-tldr p,[data-theme=light] .rg-toc a,[data-theme=light] .rg-meta strong,[data-theme=light] .rg-editorial strong{color:#14203a}
+[data-theme=light] .rg-meta,[data-theme=light] .rg-bc,[data-theme=light] .rg-bc a,[data-theme=light] .rg-kpis span,[data-theme=light] .rg-kpis small,[data-theme=light] .rg-sources ul,[data-theme=light] .rg-editorial,[data-theme=light] .rg-tool p{color:#4a5670}
+[data-theme=light] .rg-tldr-k,[data-theme=light] .rg-toc b,[data-theme=light] .rg-box h3,[data-theme=light] .rg-tbl thead th,[data-theme=light] .rg-kpis b,[data-theme=light] .rg-sources a,[data-theme=light] .rg-tag,[data-theme=light] main a,[data-theme=light] .eyebrow{color:#8c5d0b}
+[data-theme=light] .rg-tag.official,[data-theme=light] .rg-kpis b.pos{color:#146c4e}
+[data-theme=light] .rg-warn h3,[data-theme=light] .rg-kpis b.neg{color:#a83226}
+[data-theme=light] .btn{color:#14203a;border-color:rgba(140,93,11,.55)}
+[data-theme=light] .btn.pri{background:#8c5d0b;color:#fff;border-color:#8c5d0b}
+[data-theme=light] details,[data-theme=light] .more a{background:#fff;color:#14203a;border-color:rgba(20,32,58,.18)}
+[data-theme=light] details p,[data-theme=light] .more a small{color:#4a5670}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Schulden abbauen: Schneeball oder Lawine – ein direkter Zahlenvergleich", "description": "Schneeball vs. Lawine mit denselben Beispielschulden durchgerechnet: Zinsen, Mindestraten, Sondertilgung, Unterschiede und kostenlose Schuldnerberatung.", "inLanguage": "de", "datePublished": "2026-12-07", "dateModified": "2026-12-07", "mainEntityOfPage": "https://geld-kompass.com/ratgeber/schulden-abbauen-schneeball-lawine/", "author": {"@type": "Organization", "name": "FreedomByDan LLC", "url": "https://geld-kompass.com/impressum/"}, "publisher": {"@type": "Organization", "name": "Geld-Kompass Pro", "url": "https://geld-kompass.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Welche Methode ist objektiv besser – Schneeball oder Lawine?", "acceptedAnswer": {"@type": "Answer", "text": "Rechnerisch spart die Lawine fast immer am meisten Zinsen, weil sie zuerst den höchsten Zinssatz reduziert. Wenn die Zinsdifferenz klein ist und ein früher Meilenstein dir hilft durchzuhalten, kann der Schneeball praktisch sinnvoller sein. Der größte Hebel bleibt die Höhe der monatlichen Sondertilgung."}}, {"@type": "Question", "name": "Was passiert, wenn die kleinste Schuld gleichzeitig den höchsten Zins hat?", "acceptedAnswer": {"@type": "Answer", "text": "Dann führen Schneeball und Lawine in derselben Reihenfolge zum exakt selben Ergebnis – du bekommst den schnellen Erfolg und die maximale Zinsersparnis gleichzeitig."}}, {"@type": "Question", "name": "Darf ich einen Ratenkredit einfach schneller abbezahlen?", "acceptedAnswer": {"@type": "Answer", "text": "Bei Verbraucherdarlehen in Deutschland erlaubt § 500 Abs. 2 BGB grundsätzlich eine vorzeitige Rückzahlung. Je nach Vertrag darf die Bank nach § 502 BGB eine begrenzte Vorfälligkeitsentschädigung von höchstens 1 % (bei unter einem Jahr Restlaufzeit höchstens 0,5 %) verlangen. Prüfe vorab deine Vertragsunterlagen."}}, {"@type": "Question", "name": "Wann sollte ich eine Schuldnerberatung kontaktieren?", "acceptedAnswer": {"@type": "Answer", "text": "Sobald du Mindestraten nicht mehr zuverlässig zahlen kannst, neue Kredite für alte Raten nutzt, dauerhaft im Dispo feststeckst oder Miet- und Energieschulden drohen. Nutze zuerst kostenfreie, staatlich anerkannte Beratungsstellen."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Geld-Kompass Pro", "item": "https://geld-kompass.com/"}, {"@type": "ListItem", "position": 2, "name": "Ratgeber", "item": "https://geld-kompass.com/ratgeber/"}, {"@type": "ListItem", "position": 3, "name": "Schulden abbauen: Schneeball vs. Lawine", "item": "https://geld-kompass.com/ratgeber/schulden-abbauen-schneeball-lawine/"}]}</script>
+<link rel=stylesheet href=/visuals.css?v20261104a><script src=/visuals.js?v20261104a></script><link rel="stylesheet" href="/ui.css?v=1"></head><body>
+<header class="top gk-chrome"><div class="wrap"><a class="logo" href="/"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Geld-<span>Kompass</span> <span class="pro">Pro</span></b></a><nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a><a class="navapp" href="/app/"><span class="l">App öffnen</span><span class="s">App</span></a></nav></div></header>
+<main class="wrap">
+<nav class="rg-bc" aria-label="Brotkrumen"><a href="/">Startseite</a><span aria-hidden="true">›</span><a href="/ratgeber/">Ratgeber</a><span aria-hidden="true">›</span><span>Schulden abbauen: Schneeball vs. Lawine</span></nav>
+<div class="eyebrow">Ratgeber · Finanzgrundlagen</div>
+<h1>Schulden abbauen: Schneeball oder Lawine – ein direkter Zahlenvergleich</h1>
+<div class="rg-meta"><span><strong>Redaktion Geld-Kompass</strong> (<a href="/impressum/">FreedomByDan LLC</a>)</span><span>Stand: <time datetime="2026-12-07">7. Dezember 2026</time></span><span>Lesezeit: ca. 7 Min.</span><span>Allgemeine Finanzbildung, keine Beratung</span></div>
+<section class="rg-tldr" aria-label="Kurzantwort">
+<div class="rg-tldr-k">Auf einen Blick</div>
+<p><strong>Kurzantwort:</strong> Bei beiden Methoden zahlst du auf <em>alle</em> Schulden immer zuerst die vertragliche Mindestrate. Der Unterschied liegt ausschließlich darin, wohin dein zusätzliches Geld (Sondertilgung) fließt: Die <strong>Lawinen-Methode</strong> greift zuerst die Schuld mit dem <strong>höchsten Zinssatz</strong> an und spart mathematisch die meisten Zinsen. Die <strong>Schneeball-Methode</strong> tilgt zuerst die <strong>kleinste Restschuld</strong> und liefert schneller das erste sichtbare Erfolgserlebnis.</p><p><strong>Ergebnis am Beispiel (12.200&nbsp;€ Schulden, 450&nbsp;€ Monatsbudget):</strong> Beide Methoden machen in <strong>31&nbsp;Monaten</strong> schuldenfrei. Die Lawine spart genau <strong>71,04&nbsp;€ Zinsen</strong> (1.373,26&nbsp;€ statt 1.444,30&nbsp;€), der Schneeball streicht die erste Schuld dafür bereits nach <strong>7 statt 15&nbsp;Monaten</strong>. Noch größer als der Methodenunterschied ist der Effekt der 150&nbsp;€ Sondertilgung: Sie spart rund <strong>1.326&nbsp;€ Zinsen</strong> und <strong>19&nbsp;Monate</strong>.</p>
+</section>
+<nav class="rg-toc" aria-label="Inhaltsverzeichnis">
+<b>Inhalt dieses Ratgebers</b>
+<ol><li><a href="#prinzip">Wie Schneeball und Lawine funktionieren</a></li><li><a href="#ausgangslage">Die Beispielschulden: alle Annahmen offengelegt</a></li><li><a href="#vergleich">Direkter Rechenvergleich: Zinsen, Reihenfolge und Dauer</a></li><li><a href="#warum">Warum die Methoden zu unterschiedlichen Ergebnissen führen</a></li><li><a href="#grenzen">Vertragliche Regeln und Grenzen der Modellrechnung</a></li><li><a href="#schuldnerberatung">Wenn das Geld nicht für alle Raten reicht: anerkannte Schuldnerberatung</a></li><li><a href="#schritt">Dein konkreter nächster Schritt</a></li><li><a href="#faq">Häufige Fragen zum Schuldenabbau</a></li></ol>
+</nav>
+<article class="rg-article">
+<h2 id="prinzip">Wie Schneeball und Lawine funktionieren</h2>
+<p>Wer mehrere laufende Verbindlichkeiten gleichzeitig bedient – etwa eine Kreditkarte mit Teilzahlung, einen überzogenen Dispo und einen Ratenkredit –, verliert schnell den Überblick. Beide Tilgungsstrategien bringen eine feste Reihenfolge in die Rückzahlung und folgen denselben drei Grundregeln:</p>
+<ol>
+<li>Du zahlst jeden Monat bei <strong>jeder</strong> Schuld mindestens die vertragliche Mindestrate, damit kein Zahlungsverzug entsteht.</li>
+<li>Jeden zusätzlichen Euro über den Mindestraten (deine monatliche Sondertilgung) steckst du gezielt in <strong>eine einzige</strong> Fokusschuld.</li>
+<li>Sobald eine Schuld auf 0&nbsp;€ ist, bleibt dein gesamtes monatliches Schuldenbudget gleich: Die frei gewordene Mindestrate wandert zusätzlich auf die nächste Schuld.</li>
+</ol>
+<ul>
+<li><strong>Lawinen-Methode (nach Zinssatz):</strong> Fokusschuld ist immer der Vertrag mit dem <em>höchsten Jahreszins</em>.</li>
+<li><strong>Schneeball-Methode (nach Restschuld):</strong> Fokusschuld ist immer der Vertrag mit der <em>kleinsten offenen Restsumme</em>.</li>
+</ul>
+
+<h2 id="ausgangslage">Die Beispielschulden: alle Annahmen offengelegt</h2>
+<p>Für einen fairen Vergleich rechnen wir beide Methoden mit <strong>exakt denselben drei Beispielschulden</strong> und demselben monatlichen Gesamtbudget durch. Dieselben Werte sind im <a href="/rechner/schneeball-lawine-rechner/">Schneeball-oder-Lawine-Rechner</a> vorbelegt, sodass du jede Zahl selbst nachprüfen kannst.</p>
+
+<div class="rg-box">
+<span class="rg-tag">Ausgangsdaten der Beispielrechnung</span>
+<h3>Drei Schulden, 450&nbsp;€ Gesamtbudget pro Monat</h3>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Schuld (Beispiel)</th><th class="num">Restschuld</th><th class="num">Zins p.&nbsp;a.</th><th class="num">Mindestrate</th></tr></thead>
+<tbody>
+<tr><td>Schuld 1: Kreditkarte (Teilzahlung)</td><td class="num">3.000,00&nbsp;€</td><td class="num">19,9&nbsp;%</td><td class="num">90,00&nbsp;€</td></tr>
+<tr><td>Schuld 2: Dispo / Kleinkredit</td><td class="num">1.200,00&nbsp;€</td><td class="num">12,9&nbsp;%</td><td class="num">50,00&nbsp;€</td></tr>
+<tr><td>Schuld 3: Ratenkredit</td><td class="num">8.000,00&nbsp;€</td><td class="num">6,2&nbsp;%</td><td class="num">160,00&nbsp;€</td></tr>
+<tr class="sum"><th>Summe</th><td class="num">12.200,00&nbsp;€</td><td class="num">–</td><td class="num">300,00&nbsp;€</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Monatliches Gesamtbudget:</strong> 450,00&nbsp;€ → davon <strong>300,00&nbsp;€ Mindestraten</strong> und <strong>150,00&nbsp;€ anfängliche Sondertilgung</strong>.</li>
+<li><strong>Rechenmethode (offengelegte Vereinfachung):</strong> Monatliche Zinsbelastung mit <code>Restschuld × Jahreszins ÷ 12</code>, gleichbleibende feste Zinssätze, keine Kontoführungs- oder Sondertilgungsgebühren, keine neuen Schulden.</li>
+</ul>
+</div>
+
+<h2 id="vergleich">Direkter Rechenvergleich: Zinsen, Reihenfolge und Dauer</h2>
+<p>Rechnet man Monat für Monat durch, bis alle drei Restschulden auf null stehen, ergibt sich folgender Vergleich (inklusive Referenzwert ohne zusätzliche 150&nbsp;€ Sondertilgung):</p>
+
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Kennzahl</th><th class="num">Lawine (450&nbsp;€/Mo.)</th><th class="num">Schneeball (450&nbsp;€/Mo.)</th><th class="num">Nur 300&nbsp;€/Mo.*</th></tr></thead>
+<tbody>
+<tr><td>1. Schuld erledigt nach</td><td class="num">15 Monaten (3.000&nbsp;€)</td><td class="num"><strong>7 Monaten</strong> (1.200&nbsp;€)</td><td class="num">32 Monaten</td></tr>
+<tr><td>2. Schuld erledigt nach</td><td class="num">17 Monaten (1.200&nbsp;€)</td><td class="num">17 Monaten (3.000&nbsp;€)</td><td class="num">35 Monaten</td></tr>
+<tr><td>Komplett schuldenfrei nach</td><td class="num"><strong>31 Monaten</strong></td><td class="num"><strong>31 Monaten</strong></td><td class="num">50 Monaten</td></tr>
+<tr><td>Zinsen Schuld 1 (19,9&nbsp;%)</td><td class="num">389,94&nbsp;€</td><td class="num">563,64&nbsp;€</td><td class="num">1.351,03&nbsp;€</td></tr>
+<tr><td>Zinsen Schuld 2 (12,9&nbsp;%)</td><td class="num">154,91&nbsp;€</td><td class="num">47,30&nbsp;€</td><td class="num">235,08&nbsp;€</td></tr>
+<tr><td>Zinsen Schuld 3 (6,2&nbsp;%)</td><td class="num">828,41&nbsp;€</td><td class="num">833,35&nbsp;€</td><td class="num">1.113,03&nbsp;€</td></tr>
+<tr class="sum"><th>Gesamtzinsen bis 0&nbsp;€</th><td class="num">1.373,26&nbsp;€</td><td class="num">1.444,30&nbsp;€</td><td class="num">2.699,14&nbsp;€</td></tr>
+<tr class="sum"><th>Gesamtzahlung (Schuld + Zinsen)</th><td class="num">13.573,26&nbsp;€</td><td class="num">13.644,30&nbsp;€</td><td class="num">14.899,14&nbsp;€</td></tr>
+</tbody>
+</table></div>
+<p class="note" style="margin-top:-6px">*Vergleichswert „Nur 300&nbsp;€/Mo.“: gleiches Modell ohne die 150&nbsp;€ Extra-Budget, aber mit Weitergabe frei werdender Mindestraten innerhalb der 300&nbsp;€. Im Online-Rechner werden Beträge über 1.000&nbsp;€ auf ganze Euro gerundet (1.373&nbsp;€ vs. 1.444&nbsp;€, Differenz 71&nbsp;€).</p>
+
+<div class="rg-kpis">
+<div><span>Zinsvorteil Lawine vs. Schneeball</span><b class="pos">71,04&nbsp;€</b><small>Lawine zahlt weniger Zinsen bei gleicher Gesamtlaufzeit</small></div>
+<div><span>Erstes Erfolgserlebnis Schneeball</span><b>Monat 7</b><small>8 Monate früher eine Schuld weniger (statt Monat 15)</small></div>
+<div><span>Effekt der 150&nbsp;€ Sondertilgung</span><b class="pos">1.325,88&nbsp;€</b><small>Ersparnis gegenüber 300&nbsp;€ Budget (und 19 Monate schneller)</small></div>
+</div>
+
+<h2 id="warum">Warum die Methoden zu unterschiedlichen Ergebnissen führen</h2>
+<p>Jeder zusätzlich getilgte Euro spart ab diesem Zeitpunkt künftige Zinsen in Höhe des jeweiligen Vertragszinssatzes. Ein Euro, der auf die Kreditkarte mit <strong>19,9&nbsp;%</strong> fließt, verhindert knapp 20&nbsp;Cent Jahreszinsen. Derselbe Euro auf dem Kleinkredit mit <strong>12,9&nbsp;%</strong> verhindert knapp 13&nbsp;Cent Jahreszinsen – also <strong>7&nbsp;Cent pro Jahr weniger</strong>.</p>
+<ul>
+<li><strong>Warum der Unterschied hier 71,04&nbsp;€ beträgt:</strong> Beim Schneeball bleiben die 3.000&nbsp;€ zu 19,9&nbsp;% in den ersten sieben Monaten nur bei ihrer Mindestrate von 90&nbsp;€, wovon anfangs knapp 50&nbsp;€ allein für Zinsen draufgehen. Deshalb kostet die Kreditkarte beim Schneeball <strong>563,64&nbsp;€</strong> statt <strong>389,94&nbsp;€</strong> Zinsen (+173,70&nbsp;€). Gleichzeitig sinken beim Schneeball die Zinsen auf Schuld&nbsp;2 um 107,61&nbsp;€ – unterm Strich bleiben 71,04&nbsp;€ Zinsnachteil (inkl. kleiner Nachwirkung auf Schuld&nbsp;3).</li>
+<li><strong>Wann der Zinsunterschied deutlich größer wird:</strong> Liegen die Zinssätze weit auseinander – zum Beispiel eine kleine, günstige Schuld mit 4&nbsp;% neben einer großen Kreditkartenschuld mit 20&nbsp;% – oder dauert die Tilgung viele Jahre, spart die Lawine oft mehrere Hundert Euro.</li>
+<li><strong>Warum manche trotzdem mit dem Schneeball besser fahren:</strong> Nach 7&nbsp;Monaten verschwindet ein ganzer Vertrag samt monatlicher Abbuchung. Wer sonst aus Frust aufgibt oder wieder neue Ratenkäufe abschließt, fährt mit einem durchgehaltenen Schneeball-Plan in der Praxis besser als mit einer abgebrochenen Lawine.</li>
+</ul>
+
+<h2 id="grenzen">Vertragliche Regeln und Grenzen der Modellrechnung</h2>
+<p>Bevor du Sondertilgungen überweist, prüfe immer die tatsächlichen Vertragsbedingungen:</p>
+<ul>
+<li><strong>Vorzeitige Rückzahlung bei Verbraucherkrediten:</strong> In Deutschland darfst du ein Allgemein-Verbraucherdarlehen nach <strong>§&nbsp;500&nbsp;Abs.&nbsp;2&nbsp;BGB</strong> grundsätzlich jederzeit ganz oder teilweise vorzeitig zurückzahlen.</li>
+<li><strong>Vorfälligkeitsentschädigung beachten:</strong> Nach <strong>§&nbsp;502&nbsp;BGB</strong> darf die Bank bei festverzinslichen Verbraucherdarlehen dafür höchstens <strong>1&nbsp;%</strong> des vorzeitig zurückgezahlten Betrags verlangen – und höchstens <strong>0,5&nbsp;%</strong>, wenn die Restlaufzeit höchstens ein Jahr beträgt. Bei Dispokrediten, variabel verzinsten Krediten und vielen Kreditkarten fällt in der Regel keine Vorfälligkeitsentschädigung an.</li>
+<li><strong>Modellgrenzen:</strong> Unsere Beispielrechnung nutzt feste Nominalzinssätze auf Monatsbasis und berücksichtigt keine Bearbeitungs-, Mahn- oder Restschuldversicherungsgebühren und keine Zinsänderungen.</li>
+<li><strong>Parallel weiter sparen?</strong> Ohne kleinen Start-Notgroschen (z.&nbsp;B. 500 bis 1.000&nbsp;€) führt die nächste unerwartete Rechnung leicht direkt zurück in den Dispo. Mehr dazu im <a href="/ratgeber/notgroschen-berechnen/">Ratgeber zum Notgroschen</a>.</li>
+</ul>
+
+<div class="rg-warn" id="schuldnerberatung">
+<h3>Wichtig: Wenn das Geld nicht für alle Mindestraten reicht</h3>
+<p>Wenn dein verfügbares Einkommen nach Miete, Energie und Lebensmitteln <strong>nicht einmal die Summe der Mindestraten deckt</strong>, oder wenn bereits Mahnungen, Kontopfändungen, Miet- oder Stromschulden drohen, helfen weder Schneeball noch Lawine allein. Das ist kein Grund zum Abwarten – je früher du handelst, desto mehr Spielraum bleibt.</p>
+<ul>
+<li><strong>Vorrang für Existenzsicherung:</strong> Miete, Strom/Heizung und Grundbedarf haben im akuten Engpass oberste Priorität, um Wohnungsverlust oder Energiesperren zu verhindern.</li>
+<li><strong>Kostenlose, anerkannte Schuldnerberatung nutzen:</strong> Seriöse und kostenfreie Hilfe bieten kommunale Stellen, Wohlfahrtsverbände (z.&nbsp;B. Caritas, Diakonie, AWO, DRK) sowie viele Verbraucherzentralen. Staatlich anerkannte Stellen nach <strong>§&nbsp;305&nbsp;InsO</strong> dürfen auch außergerichtliche Einigungsversuche mit Gläubigern begleiten.</li>
+<li><strong>Offizielle Beratungsstellensuche:</strong> Über <a href="https://www.meine-schulden.de/" target="_blank" rel="noopener noreferrer">meine-schulden.de</a> (Arbeitsgemeinschaft Schuldnerberatung der Verbände), die <a href="https://www.bag-sb.de/" target="_blank" rel="noopener noreferrer">Bundesarbeitsgemeinschaft Schuldnerberatung (BAG-SB)</a> oder deine lokale <a href="https://www.verbraucherzentrale.de/wissen/geld-versicherungen/kredit-schulden-insolvenz" target="_blank" rel="noopener noreferrer">Verbraucherzentrale</a> findest du anerkannte Stellen in deiner Nähe.</li>
+<li><strong>Vorsicht bei kostenpflichtigen „Soforthilfe“-Angeboten:</strong> Kommerzielle Vermittler werben oft mit schnellen Terminen, verlangen aber hohe Gebühren und verschärfen die Lage häufig.</li>
+</ul>
+</div>
+
+<h2 id="schritt">Dein konkreter nächster Schritt</h2>
+<ol>
+<li>Schreibe alle offenen Schulden auf ein Blatt: Gläubiger, aktuelle Restschuld, effektiver Jahreszins, monatliche Mindestrate und ob Sondertilgungen kostenfrei möglich sind.</li>
+<li>Prüfe dein realistisches monatliches Gesamtbudget nach notwendigen Lebenshaltungskosten. Reicht es nicht für alle Mindestraten, kontaktiere direkt eine anerkannte kostenlose Schuldnerberatung.</li>
+<li>Reicht das Budget mit Überschuss: Wähle bewusst Lawine (maximal zinsgünstig) oder Schneeball (schneller erster Abschluss), richte Daueraufträge für alle Mindestraten ein und überweise die Sondertilgung konsequent an deine gewählte Fokusschuld.</li>
+</ol>
+
+<div class="rg-tool">
+<h3>Deine eigenen Schulden vergleichen (optional)</h3>
+<p>Im kostenlosen Rechner sind genau die drei Beispielschulden von oben voreingestellt. Du kannst sie direkt durch deine eigenen Zahlen ersetzen – ohne Anmeldung, alle Berechnungen bleiben in deinem Browser.</p>
+<div class="rg-tool-actions">
+<a class="btn pri" href="/rechner/schneeball-lawine-rechner/">Zum Schneeball- &amp; Lawine-Rechner</a>
+<a class="btn" href="/rechner/schuldenfrei-rechner/">Einzelnen Kredit berechnen</a>
+</div>
+</div>
+<h2 id="faq">Häufige Fragen</h2>
+<details><summary>Welche Methode ist objektiv besser – Schneeball oder Lawine?</summary><p>Rechnerisch spart die Lawine fast immer am meisten Zinsen, weil sie zuerst den höchsten Zinssatz reduziert. Wenn die Zinsdifferenz klein ist und ein früher Meilenstein dir hilft durchzuhalten, kann der Schneeball praktisch sinnvoller sein. Der größte Hebel bleibt die Höhe der monatlichen Sondertilgung.</p></details><details><summary>Was passiert, wenn die kleinste Schuld gleichzeitig den höchsten Zins hat?</summary><p>Dann führen Schneeball und Lawine in derselben Reihenfolge zum exakt selben Ergebnis – du bekommst den schnellen Erfolg und die maximale Zinsersparnis gleichzeitig.</p></details><details><summary>Darf ich einen Ratenkredit einfach schneller abbezahlen?</summary><p>Bei Verbraucherdarlehen in Deutschland erlaubt § 500 Abs. 2 BGB grundsätzlich eine vorzeitige Rückzahlung. Je nach Vertrag darf die Bank nach § 502 BGB eine begrenzte Vorfälligkeitsentschädigung von höchstens 1 % (bei unter einem Jahr Restlaufzeit höchstens 0,5 %) verlangen. Prüfe vorab deine Vertragsunterlagen.</p></details><details><summary>Wann sollte ich eine Schuldnerberatung kontaktieren?</summary><p>Sobald du Mindestraten nicht mehr zuverlässig zahlen kannst, neue Kredite für alte Raten nutzt, dauerhaft im Dispo feststeckst oder Miet- und Energieschulden drohen. Nutze zuerst kostenfreie, staatlich anerkannte Beratungsstellen.</p></details>
+</article>
+<section class="rg-sources" aria-label="Geprüfte Primärquellen">
+<h2>Geprüfte Primärquellen (Stand: 7. Dezember 2026)</h2>
+<ul><li><strong>Verbraucherzentrale:</strong> Kredit, Schulden und Insolvenz – Informationen und Beratungshinweise – <a href="https://www.verbraucherzentrale.de/wissen/geld-versicherungen/kredit-schulden-insolvenz" target="_blank" rel="noopener noreferrer">www.verbraucherzentrale.de/wissen/geld-versicherungen/kredit-schulden-insolvenz</a></li><li><strong>Arbeitsgemeinschaft Schuldnerberatung der Verbände:</strong> meine-schulden.de – Informationsportal und Suche gemeinnütziger Schuldnerberatungen – <a href="https://www.meine-schulden.de/" target="_blank" rel="noopener noreferrer">www.meine-schulden.de</a></li><li><strong>Bundesarbeitsgemeinschaft Schuldnerberatung (BAG-SB):</strong> Fachverband der sozialen Schuldnerberatung in Deutschland – <a href="https://www.bag-sb.de/" target="_blank" rel="noopener noreferrer">www.bag-sb.de</a></li><li><strong>Bundesministerium der Justiz (gesetze-im-internet.de):</strong> § 500 BGB (Vorzeitige Rückzahlung) &amp; § 502 BGB (Vorfälligkeitsentschädigung) – <a href="https://www.gesetze-im-internet.de/bgb/__502.html" target="_blank" rel="noopener noreferrer">www.gesetze-im-internet.de/bgb/__502.html</a></li><li><strong>Bundesministerium der Justiz (gesetze-im-internet.de):</strong> § 305 InsO – Geeignete Stellen für Schuldner- und Verbraucherinsolvenzberatung – <a href="https://www.gesetze-im-internet.de/inso/__305.html" target="_blank" rel="noopener noreferrer">www.gesetze-im-internet.de/inso/__305.html</a></li><li><strong>Statistisches Bundesamt (Destatis):</strong> Vermögen, Schulden und Überschuldungsstatistik – <a href="https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Einkommen-Konsum-Lebensbedingungen/Vermoegen-Schulden/_inhalt.html" target="_blank" rel="noopener noreferrer">www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Einkommen-Konsum-Lebensbedingungen/Vermoegen-Schulden/_inhalt.html</a></li></ul>
+</section>
+<h2>Passende Rechner und weitere Ratgeber</h2>
+<div class="more"><a href="/rechner/schneeball-lawine-rechner/">Schneeball- oder Lawine-Rechner<small>Bis zu vier Schulden direkt vergleichen</small></a><a href="/rechner/schuldenfrei-rechner/">Schuldenfrei-Rechner<small>Laufzeit und Zinsersparnis für einen einzelnen Kredit</small></a><a href="/ratgeber/notgroschen-berechnen/">Notgroschen berechnen<small>Warum ein kleiner Startpuffer neue Schulden verhindert</small></a><a href="/ratgeber/">Alle Finanz-Ratgeber<small>Finanzgrundlagen, Fixkosten und Vergleiche</small></a></div>
+<div class="rg-editorial">
+<p><strong>Redaktion und Verantwortung:</strong> Redaktion Geld-Kompass, verantwortlich gemäß <a href="/impressum/">Impressum</a>: FreedomByDan LLC. Zuletzt inhaltlich geprüft und aktualisiert am 7. Dezember 2026. Alle Inhalte dienen der allgemeinen Finanzbildung und ersetzen keine individuelle Finanz-, Anlage-, Steuer-, Rechts- oder Schuldnerberatung. Rechenbeispiele beruhen auf den genannten Modellannahmen ohne Gewähr.</p>
+<p><strong>Trennung von Redaktion und Werbung:</strong> Dieser Beitrag enthält keine bezahlten Empfehlungen oder Werbeeinblendungen. Wie sich das Angebot finanziert und wie Partner-Links auf anderen Seiten gekennzeichnet sind, steht unter <a href="/werbung/">Werbung und Partner-Links</a>.</p>
+</div>
+</main>
+<footer class="gk-foot"><div class="wrap"><nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a><a href="/einbinden/">Einbinden</a><a href="/auswandern-finanzen/">Auswandern</a><a href="/arbeitsbuch/">Arbeitsbuch</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a><a href="/agb/">AGB</a><a href="/werbung/">Werbung</a><a href="https://geld-kompass.com/go/whatsapp/" target="_blank" rel="noopener">WhatsApp</a></nav><p>Geld-Kompass Pro · © FreedomByDan · Begleiter zum Buch „Der einfache Weg zur Finanziellen Freiheit“ · Allgemeine Finanzbildung, keine Anlage-, Steuer- oder Rechtsberatung. Alle Berechnungen sind Modellrechnungen.</p></div></footer>
+<!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}'></script>
+</body></html>
