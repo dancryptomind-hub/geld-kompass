@@ -73,6 +73,14 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 - Nächster Schritt: GitHub-Checks zum neuen Stand prüfen, lokale Mac-Änderungen mit Claude abgleichen und die Veröffentlichung separat freigeben. Keine Arbeiten am Zahlungsweg daran koppeln.
 - White-Label erst nach Abnahme des eigenen Globus: Partner-Branding und responsive Einbettung festlegen, Domain-/Lizenzregeln serverseitig anwenden, Quellenhinweise erhalten und Einbettung in einer echten Partner-Testseite prüfen. Noch kein Verkaufsversprechen.
 
+## Ergänzung 2026-12-08 · Tarifcheck Kfz-Werbespiel (Review-Entwurf)
+
+- Branch `dot/tarifcheck-kfz-werbespiel`, Basis `1b56734`. Nur deutscher Kfz-Ratgeber; CHECK24, App, Zahlungswege und bisherige Partnerlinks unverändert.
+- Der gelieferte Tarifcheck-Code (Partner-ID 207896) bindet das Werbemittel Monster Pursuit ein, keinen Tarifvergleich. Der Anbieteraufruf erfolgt erst per Klick in einem separaten Sandbox-Frame ohne Same-Origin-Rechte. Script- und Frame-CSP sind auf das Werbemittel im Car-Guide-Unterpfad begrenzt.
+- Vor Veröffentlichung: Klauseln und Partner-Portal-Anleitung für dieses Werbemittel prüfen; Desktop/Mobilvorschau inkl. CSP, bewusstem Laden, Schließen, Rendering und Tracking ohne künstliche Konversion verifizieren. Kein Produktionsdeploy erfolgt.
+
+- CI-Nachtrag: Nur der exakte technische Spielrahmen ist vom allgemeinen Layout-Scan ausgenommen und wird im eigenen Browser-Test auf Mobil/Desktop geprüft. Der öffentliche Kfz-Ratgeber bleibt im Layout-Test, alle Seiten bleiben in der CSP-Prüfung. Der Browser-Test simuliert Anbieter-Skript, Spiel und Ladefehler; er erzeugt keine Partner-Requests oder Conversions. Die echte Anbieter-/Trackingabnahme bleibt offen.
+
 ## Ergänzung 2026-12-08 · Wiederkehrende CI-Fehler (Review-Branch)
 
 - Branch `dot/ci-regression-fixes-dec08`, Basis `d1aab5d`. Keine Änderung an Zahlungswegen, Produktseiten oder Veröffentlichung.

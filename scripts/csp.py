@@ -29,8 +29,10 @@ EXTRA = {"app/index.html": ["window.onload=function(){window.print();}"]}
 SCRIPT_EXTRA = {"app/index.html": ["blob:"]}
 # Nur diese Seite lädt nach Klick den Girokonto-Vergleich von Tarifcheck (Skript, Rahmen).
 GIRO = "ratgeber/girokonto-gebuehren-sparen/index.html"
-PAGE_FRAME = {GIRO: ["https://girokonto.check24.de"]}   # der Vergleich selbst läuft in einem Rahmen von CHECK24
-PAGE_HOSTS = {GIRO: ["https://form.partner-versicherung.de", "https://www.tarifchecks.de", "https://www.tarifcheck-partnerprogramm.de"]}
+KFZ = "ratgeber/kfz-versicherung-wechseln/index.html"   # Werbespiel von Tarifcheck, lädt nach Klick
+PAGE_FRAME = {GIRO: ["https://girokonto.check24.de"], KFZ: ["https://www.tarifcheck.de"]}   # der Vergleich selbst läuft in einem Rahmen von CHECK24
+PAGE_HOSTS = {GIRO: ["https://form.partner-versicherung.de", "https://www.tarifchecks.de", "https://www.tarifcheck-partnerprogramm.de"],
+              KFZ: ["https://www.tarifcheck-partnerprogramm.de", "https://form.partner-versicherung.de", "https://www.tarifcheck.de"]}
 
 TAG_RE = re.compile(r'[ \t]*<meta http-equiv="Content-Security-Policy" data-gk-csp[^>]*>\n?')
 SCRIPT_RE = re.compile(r"<script(\s[^>]*)?>(.*?)</script>", re.S | re.I)
