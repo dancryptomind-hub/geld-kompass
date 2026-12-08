@@ -279,6 +279,301 @@
       partnerBox.append(puBox);
     }
 
+    // Interaktiver Provisionsrechner + 12-Monats-SVG-Diagramm (exakte Cent-Rechnung, 3-Monats-Deckel, Staffel/Option B)
+    (function renderSimulator() {
+      var WL_PRICES = {
+        EUR: { professional: 7900, business: 19900 },
+        GBP: { professional: 7900, business: 19900 },
+        CHF: { professional: 7900, business: 19900 },
+        USD: { professional: 8900, business: 21900 },
+        CAD: { professional: 11900, business: 29900 },
+      };
+      var simTiers = (policy.tiers && policy.tiers.length) ? policy.tiers : [
+        { minCustomers: 1, maxCustomers: 4, rateBps: 1000 },
+        { minCustomers: 5, maxCustomers: 9, rateBps: 1200 },
+        { minCustomers: 10, maxCustomers: 19, rateBps: 1500 },
+        { minCustomers: 20, maxCustomers: 39, rateBps: 1800 },
+        { minCustomers: 40, maxCustomers: null, rateBps: 2000 },
+      ];
+      var maxPaidMonths = Number(policy.maxPaidBillingMonths) || 3;
+      var unlockBps = (pu && Number(pu.unlockRateBps)) || 2000;
+      var startCount = Math.max(0, Number(counts.confirmedCustomers) || 0);
+
+      function tierBpsForRank(rank, unlocked20) {
+        var found = simTiers[simTiers.length - 1].rateBps;
+        for (var i = 0; i < simTiers.length; i++) {
+          var t = simTiers[i];
+          if (rank >= t.minCustomers && (t.maxCustomers == null || rank <= t.maxCustomers)) {
+            found = t.rateBps;
+            break;
+          }
+        }
+        return (unlocked20 && unlockBps > found) ? unlockBps : found;
+      }
+
+      function runSim(perMonth, netMinor, unlocked20) {
+        var rank = startCount;
+        var cohorts = [];
+        var rows = [];
+        var cum = 0;
+        for (var m = 1; m <= 12; m++) {
+          var cComm = 0;
+          var lastBps = simTiers[0].rateBps;
+          for (var j = 0; j < perMonth; j++) {
+            rank += 1;
+            lastBps = tierBpsForRank(rank, unlocked20);
+            cComm += Math.floor((netMinor * lastBps + 5000) / 10000);
+          }
+          cohorts.push({ start: m, count: perMonth, comm: cComm });
+          var monthTotal = 0;
+          var activeCust = 0;
+          for (var k = 0; k < cohorts.length; k++) {
+            var age = m - cohorts[k].start + 1;
+            if (age >= 1 && age <= maxPaidMonths) {
+              monthTotal += cohorts[k].comm;
+              activeCust += cohorts[k].count;
+            }
+          }
+          cum += monthTotal;
+          rows.push({
+            month: m,
+            totalConfirmed: rank,
+            activePaying: activeCust,
+            rateBps: lastBps,
+            monthlyMinor: monthTotal,
+            cumulativeMinor: cum,
+          });
+        }
+        return { rows: rows, totalMinor: cum, finalMinor: rows[11].monthlyMinor, finalRank: rank, finalBps: rows[11].rateBps };
+      }
+
+      partnerBox.append(el('h3', 'pilot-sub', T('Provisionsrechner & 12-Monats-Diagramm', 'Commission simulator & 12-month chart')));
+      var sim = el('div', 'pilot-sim');
+      sim.id = 'gkPartnerSimulator';
+
+      var grid = el('div', 'pilot-sim-grid');
+
+      // 1) Neue B2B-Firmen pro Monat (Slider 1..15)
+      var lCount = el('label');
+      var rRow = el('div', 'pilot-range-row');
+      rRow.append(el('span', null, T('Neue B2B-Firmen / Monat', 'New B2B companies / month')));
+      var valOut = el('span', 'pilot-range-val', '3');
+      valOut.id = 'gkSimCountVal';
+      rRow.append(valOut);
+      var iCount = el('input');
+      iCount.id = 'gkSimCount';
+      iCount.type = 'range';
+      iCount.min = '1';
+      iCount.max = '15';
+      iCount.step = '1';
+      iCount.value = '3';
+      iCount.setAttribute('aria-label', T('Neue B2B-Firmen pro Monat', 'New B2B companies per month'));
+      lCount.append(rRow, iCount);
+
+      // 2) Tarif-Mix (explizite values!)
+      var lPlan = el('label', null, T('Tarif-Mix (White-Label)', 'Plan mix (White-Label)'));
+      var sPlan = el('select');
+      sPlan.id = 'gkSimPlan';
+      [
+        ['professional', T('Professional (ab 79 € / Mo.)', 'Professional (from €79 / mo)')],
+        ['mix', T('50/50 Mix Professional & Business', '50/50 mix Professional & Business')],
+        ['business', T('Business (ab 199 € / Mo.)', 'Business (from €199 / mo)')],
+      ].forEach(function (pair) {
+        var o = document.createElement('option');
+        o.value = pair[0];
+        o.textContent = pair[1];
+        sPlan.append(o);
+      });
+      sPlan.value = 'mix';
+      lPlan.append(sPlan);
+
+      // 3) Währung (explizite values!)
+      var lCur = el('label', null, T('Währung', 'Currency'));
+      var sCur = el('select');
+      sCur.id = 'gkSimCurrency';
+      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c;
+        o.textContent = c;
+        sCur.append(o);
+      });
+      sCur.value = (balances[0] && WL_PRICES[balances[0].currency]) ? balances[0].currency : 'EUR';
+      lCur.append(sCur);
+
+      grid.append(lCount, lPlan, lCur);
+      sim.append(grid);
+
+      // 4) Option-B-Schalter (20-%-Partner-Level)
+      var lUnlock = el('label', 'pilot-sim-check');
+      var cbUnlock = el('input');
+      cbUnlock.type = 'checkbox';
+      cbUnlock.id = 'gkSimUnlock20';
+      cbUnlock.checked = !!(pu && pu.unlocked);
+      lUnlock.append(cbUnlock, el('span', null, T(
+        '20-%-Partner-Level aktivieren (ab 1 geworbenem Partner mit 5 bestätigten B2B-Neukunden — für eigene neue Abschlüsse)',
+        'Enable 20% partner level (from 1 referred partner with 5 confirmed B2B customers — for your own new deals)'
+      )));
+      sim.append(lUnlock);
+
+      // 3 kompakte Ergebnis-KPIs
+      var simKpis = el('div', 'pilot-kpis');
+      var sk1 = el('div', 'pilot-kpi'), sk1Val = el('b', 'good'), sk1Sub = el('small');
+      sk1.append(el('span', null, T('Monat 12 (Modell / Monat)', 'Month 12 (model / month)')), sk1Val, sk1Sub);
+      var sk2 = el('div', 'pilot-kpi'), sk2Val = el('b', 'gold'), sk2Sub = el('small');
+      sk2.append(el('span', null, T('12-Monats-Summe (Modell)', '12-month total (model)')), sk2Val, sk2Sub);
+      var sk3 = el('div', 'pilot-kpi'), sk3Val = el('b'), sk3Sub = el('small');
+      sk3.append(el('span', null, T('Stufe nach 12 Monaten', 'Tier after 12 months')), sk3Val, sk3Sub);
+      simKpis.append(sk1, sk2, sk3);
+      sim.append(simKpis);
+
+      // Interaktives SVG-Balkendiagramm (12 Monate, klick- & tastaturbedienbar)
+      var chartBox = el('div', 'pilot-chart-box');
+      var detailRow = el('div', 'pilot-chart-detail');
+      detailRow.id = 'gkSimDetail';
+      detailRow.setAttribute('aria-live', 'polite');
+      chartBox.append(detailRow);
+
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+      function svgEl(tag, attrs, text) {
+        var n = document.createElementNS(SVG_NS, tag);
+        if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+        if (text != null) n.textContent = String(text);
+        return n;
+      }
+      var svg = svgEl('svg', { viewBox: '0 0 640 232', class: 'pilot-chart-svg', role: 'img', 'aria-label': T('Interaktives 12-Monats-Provisionsdiagramm', 'Interactive 12-month commission chart') });
+      svg.id = 'gkSimChart';
+      chartBox.append(svg);
+      sim.append(chartBox);
+
+      sim.append(el('p', 'pilot-note', T(
+        'Unverbindliche Modellrechnung ab deinem aktuellen Stand (' + startCount + ' bestätigte Neukunden) auf Basis von B2B-Nettoerlösen ohne Umsatzsteuer (z. B. Reverse Charge) für jeweils die ersten ' + maxPaidMonths + ' bezahlten Abrechnungsmonate je Neukunde nach 30 Tagen Prüffrist ohne Stornos oder Erstattungen. Kein Einkommensversprechen.',
+        'Non-binding model starting from your current count (' + startCount + ' confirmed customers) based on B2B net revenue excl. VAT for the first ' + maxPaidMonths + ' paid billing months per new customer after the 30-day review hold, excluding refunds or disputes. No income guarantee.'
+      )));
+      partnerBox.append(sim);
+
+      var activeMonth = 12;
+      var lastResult = null;
+      var barNodes = [];
+
+      function fmtCompactMoney(minor, cur) {
+        try {
+          return new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format((Number(minor) || 0) / 100);
+        } catch (e) { return Math.round((Number(minor) || 0) / 100) + ' ' + cur; }
+      }
+
+      function updateDetail(cur) {
+        if (!lastResult) return;
+        var row = lastResult.rows[activeMonth - 1] || lastResult.rows[11];
+        detailRow.replaceChildren(
+          el('span', null, T(
+            'Monat ' + row.month + ' · ' + row.activePaying + ' aktive 3-Monats-Kunden · Stufe neuer Abschlüsse: ' + fmtPct(row.rateBps),
+            'Month ' + row.month + ' · ' + row.activePaying + ' active 3-month customers · New-deal tier: ' + fmtPct(row.rateBps)
+          )),
+          el('b', null, fmtMoney(row.monthlyMinor, cur) + T(' / Monat', ' / month'))
+        );
+        barNodes.forEach(function (bn, i) {
+          var on = (i + 1) === activeMonth;
+          bn.classList.toggle('is-active', on);
+          bn.setAttribute('aria-pressed', String(on));
+        });
+      }
+
+      function paintSim() {
+        var perMonth = Math.max(1, Math.min(15, parseInt(iCount.value, 10) || 3));
+        var cur = WL_PRICES[sCur.value] ? sCur.value : 'EUR';
+        var plan = sPlan.value;
+        var pSet = WL_PRICES[cur];
+        var netMinor = plan === 'business' ? pSet.business : (plan === 'professional' ? pSet.professional : Math.round((pSet.professional + pSet.business) / 2));
+        var unlocked20 = !!cbUnlock.checked;
+
+        valOut.textContent = String(perMonth);
+        var res = runSim(perMonth, netMinor, unlocked20);
+        lastResult = res;
+
+        sk1Val.textContent = fmtMoney(res.finalMinor, cur);
+        sk1Sub.textContent = T(res.rows[11].activePaying + ' aktive Kunden (3-Monats-Fenster)', res.rows[11].activePaying + ' active customers (3-month window)');
+        sk2Val.textContent = fmtMoney(res.totalMinor, cur);
+        sk2Sub.textContent = T('+' + (perMonth * 12) + ' neue B2B-Firmen in 12 Monaten', '+' + (perMonth * 12) + ' new B2B companies in 12 months');
+        sk3Val.textContent = fmtPct(res.finalBps);
+        sk3Sub.textContent = unlocked20
+          ? T('20 % über Partner-Level aktiv', '20% active via partner level')
+          : T('Gesamt: ' + res.finalRank + ' bestätigte Neukunden', 'Total: ' + res.finalRank + ' confirmed customers');
+
+        // SVG neu zeichnen (links Platz für Y-Achse, unten Platz für X-Achse, oben Platz für Wert)
+        svg.replaceChildren();
+        barNodes = [];
+        var padL = 74, padR = 14, padT = 22, padB = 30;
+        var chartW = 640 - padL - padR;
+        var chartH = 232 - padT - padB;
+        var maxVal = Math.max.apply(null, res.rows.map(function (r) { return r.monthlyMinor; }).concat([100]));
+
+        // 4 horizontale Rasterlinien + Y-Achsen-Beschriftung
+        for (var g = 0; g <= 3; g++) {
+          var frac = g / 3;
+          var y = Math.round(padT + chartH - frac * chartH) + 0.5;
+          var tickMinor = Math.round(maxVal * frac);
+          svg.appendChild(svgEl('line', { x1: padL, y1: y, x2: 640 - padR, y2: y, class: 'pilot-chart-grid' }));
+          svg.appendChild(svgEl('text', { x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'pilot-chart-axis' }, fmtCompactMoney(tickMinor, cur)));
+        }
+
+        var slotW = chartW / 12;
+        var barW = Math.max(16, Math.floor(slotW * 0.64));
+        res.rows.forEach(function (row, idx) {
+          var h = Math.max(4, Math.round((row.monthlyMinor / maxVal) * chartH));
+          var x = Math.round(padL + idx * slotW + (slotW - barW) / 2);
+          var y = Math.round(padT + chartH - h);
+          var rect = svgEl('rect', {
+            x: x,
+            y: y,
+            width: barW,
+            height: h,
+            rx: 4,
+            class: 'pilot-chart-bar' + ((idx + 1) === activeMonth ? ' is-active' : ''),
+            tabindex: '0',
+            role: 'button',
+            'aria-pressed': String((idx + 1) === activeMonth),
+            'aria-label': T(
+              'Monat ' + row.month + ': ' + fmtMoney(row.monthlyMinor, cur) + ' bei ' + fmtPct(row.rateBps),
+              'Month ' + row.month + ': ' + fmtMoney(row.monthlyMinor, cur) + ' at ' + fmtPct(row.rateBps)
+            ),
+          });
+          rect.addEventListener('mouseenter', function () { activeMonth = idx + 1; updateDetail(cur); });
+          rect.addEventListener('click', function () { activeMonth = idx + 1; updateDetail(cur); });
+          rect.addEventListener('focus', function () { activeMonth = idx + 1; updateDetail(cur); });
+          rect.addEventListener('keydown', function (ev) {
+            if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'Home' || ev.key === 'End') {
+              ev.preventDefault();
+              var next = idx;
+              if (ev.key === 'ArrowRight') next = Math.min(11, idx + 1);
+              else if (ev.key === 'ArrowLeft') next = Math.max(0, idx - 1);
+              else if (ev.key === 'Home') next = 0;
+              else if (ev.key === 'End') next = 11;
+              activeMonth = next + 1;
+              updateDetail(cur);
+              if (barNodes[next]) barNodes[next].focus();
+            }
+          });
+          svg.appendChild(rect);
+          barNodes.push(rect);
+
+          // X-Achse: M1..M12
+          svg.appendChild(svgEl('text', { x: x + barW / 2, y: padT + chartH + 18, 'text-anchor': 'middle', class: 'pilot-chart-axis' }, 'M' + row.month));
+          // Spitzenwert über Monat 3, 6, 9, 12 (übersichtlich ohne Kollision)
+          if (row.month === 3 || row.month === 6 || row.month === 9 || row.month === 12) {
+            svg.appendChild(svgEl('text', { x: x + barW / 2, y: Math.max(13, y - 6), 'text-anchor': 'middle', class: 'pilot-chart-bar-val' }, fmtCompactMoney(row.monthlyMinor, cur)));
+          }
+        });
+
+        updateDetail(cur);
+      }
+
+      iCount.addEventListener('input', paintSim);
+      sPlan.addEventListener('change', paintSim);
+      sCur.addEventListener('change', paintSim);
+      cbUnlock.addEventListener('change', paintSim);
+      paintSim();
+    })();
+
     // Währungsgetrennte Salden (vorgemerkt / freigegeben / ausgezahlt)
     partnerBox.append(el('h3', 'pilot-sub', T('Provisionen nach Währung', 'Commissions by currency')));
     if (!balances.length) {

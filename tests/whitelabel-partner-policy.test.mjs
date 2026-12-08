@@ -13,6 +13,7 @@ import {
   normalizePartnerCode,
   partnerDemoLink,
   partnerTierProgress,
+  simulatePartnerEarnings,
   tierForCustomerRank,
   validatePartnerTiers,
 } from '../whitelabel-partner-policy.mjs';
@@ -91,4 +92,18 @@ assert.equal(progB.activeTier.rateBps, 2000);
 assert.equal(progB.partnerUnlock.unlocked, true);
 assert.equal(progB.nextTier, null);
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, Cent-Rechnung, Feature-Flag (aus) und SQL-RLS geprüft');
+// 7) 12-Monats-Provisionsrechner (3-Monats-Deckel, nicht-rückwirkende Staffel & Option-B-Vergleich)
+const simStd = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: false });
+assert.equal(simStd.schedule.length, 12);
+// Monat 1: 2 Kunden @ 10 % = 2.000 Cent; Monat 2: 4 Kunden @ 10 % = 4.000 Cent; Monat 3: 4@10% + 2@12% = 6.400 Cent; Monat 4: Monat-1-Kohorte läuft nach 3 Monaten aus!
+assert.equal(simStd.schedule[0].monthlyCommissionMinor, 2000);
+assert.equal(simStd.schedule[1].monthlyCommissionMinor, 4000);
+assert.equal(simStd.schedule[2].monthlyCommissionMinor, 6400);
+assert.equal(simStd.schedule[3].activePayingCustomers, 6);
+assert.equal(simStd.schedule[3].monthlyCommissionMinor, 6800); // Kohorte 2 (2@10%=2000) + Kohorte 3 (2@12%=2400) + Kohorte 4 (2@12%=2400)
+const simOptB = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: true });
+assert.equal(simOptB.schedule[0].monthlyCommissionMinor, 4000); // 2 @ 20 %
+assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
+assert.equal(simOptB.finalRateBps, 2000);
+
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Cent-Rechnung, Feature-Flag (aus) und SQL-RLS geprüft');

@@ -280,3 +280,80 @@ export function reviewEligibleAt(firstPaidAtMs, reviewHoldDays = PARTNER_POLICY.
 export function isReviewPeriodComplete(firstPaidAtMs, nowMs, reviewHoldDays = PARTNER_POLICY.reviewHoldDays) {
   return Number(nowMs) >= reviewEligibleAt(firstPaidAtMs, reviewHoldDays);
 }
+
+/**
+ * Unverbindliche 12-Monats-Modellrechnung für den Partner-Provisionsrechner (in kleinsten Währungseinheiten).
+ * Berücksichtigt exakt:
+ * - bestehenden Startstand bestätigter Neukunden (startConfirmedCount)
+ * - nicht-rückwirkende Staffel je neuem Abschluss (1–4: 10 %, 5–9: 12 %, 10–19: 15 %, 20–39: 18 %, ab 40: 20 %)
+ * - optionale Option-B-Freischaltung (20 % auf eigene neue Abschlüsse)
+ * - maximal 3 tatsächlich bezahlte Abrechnungsmonate je Neukunde (maxPaidMonths)
+ */
+export function simulatePartnerEarnings({
+  startConfirmedCount = 0,
+  newCustomersPerMonth = 3,
+  netMonthlyMinor = 7900,
+  months = 12,
+  partnerLevelUnlocked = false,
+  tiers = PARTNER_TIERS,
+  unlockPolicy = PARTNER_REFERRAL_UNLOCK,
+  maxPaidMonths = PARTNER_POLICY.maxPaidBillingMonths,
+}) {
+  validatePartnerTiers(tiers);
+  const start = Math.max(0, Math.floor(Number(startConfirmedCount) || 0));
+  const perMonth = Math.max(1, Math.min(50, Math.floor(Number(newCustomersPerMonth) || 1)));
+  const net = Math.max(0, Math.trunc(Number(netMonthlyMinor) || 0));
+  const horizon = Math.max(1, Math.min(24, Math.floor(Number(months) || 12)));
+  const cap = Math.max(1, Math.floor(Number(maxPaidMonths) || 3));
+  const qualified = partnerLevelUnlocked ? (unlockPolicy?.minRecruitedQualifiedPartners || 1) : 0;
+
+  let rankCursor = start;
+  const cohorts = [];
+  const schedule = [];
+  let cumulativeMinor = 0;
+
+  for (let m = 1; m <= horizon; m++) {
+    let cohortMonthlyCommission = 0;
+    let lastRateBps = tiers[0].rateBps;
+    for (let i = 0; i < perMonth; i++) {
+      rankCursor += 1;
+      const tier = effectiveTierForPartnerDeal({
+        customerRank: rankCursor,
+        qualifiedRecruitedPartners: qualified,
+        tiers,
+        unlockPolicy,
+      });
+      lastRateBps = tier.rateBps;
+      cohortMonthlyCommission += calculateCommissionMinor(net, tier.rateBps);
+    }
+    cohorts.push({ startMonth: m, count: perMonth, monthlyCommissionMinor: cohortMonthlyCommission });
+
+    let monthPayoutMinor = 0;
+    let activePayingCustomers = 0;
+    for (const c of cohorts) {
+      const age = m - c.startMonth + 1;
+      if (age >= 1 && age <= cap) {
+        monthPayoutMinor += c.monthlyCommissionMinor;
+        activePayingCustomers += c.count;
+      }
+    }
+    cumulativeMinor += monthPayoutMinor;
+    schedule.push({
+      month: m,
+      newCustomers: perMonth,
+      totalConfirmed: rankCursor,
+      activePayingCustomers,
+      latestRateBps: lastRateBps,
+      monthlyCommissionMinor: monthPayoutMinor,
+      cumulativeCommissionMinor: cumulativeMinor,
+    });
+  }
+
+  return {
+    schedule,
+    totalCommissionMinor: cumulativeMinor,
+    finalMonthCommissionMinor: schedule[schedule.length - 1]?.monthlyCommissionMinor || 0,
+    finalConfirmedCustomers: rankCursor,
+    finalRateBps: schedule[schedule.length - 1]?.latestRateBps || tiers[0].rateBps,
+  };
+}
