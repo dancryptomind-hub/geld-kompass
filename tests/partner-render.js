@@ -18,7 +18,9 @@ module.exports = async function () {
         for (const k of ['tagesgeld', 'ruhestand', 'internet', 'energie']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
         window.GK_partnerRender();
         const aida = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? [...el.querySelectorAll('.gk-partner > *')].map(n => n.tagName + (n.classList.contains('gk-aida') ? '.aida' : '')).join(' ') : null; };
-        return { internet: links('internet'), energie: links('energie'), aidaE: aida('energie'), aidaI: aida('internet'), wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
+        const btn = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? el.querySelectorAll('a.gk-btn').length : 0; };
+        const ze = document.querySelector('[data-partner="energie"] small.gk-disc');
+        return { btnE: btn('energie'), btnI: btn('internet'), ohneGrossesLabel: !document.querySelector('.gk-ad'), hinweis: ze ? ze.textContent : '', hinweisKlein: ze ? parseFloat(getComputedStyle(ze).fontSize) <= 11.5 : false, internet: links('internet'), energie: links('energie'), aidaE: aida('energie'), aidaI: aida('internet'), wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
           news: [...document.querySelectorAll('[data-partner="newsletter"] form')].map(f => ({ action: f.action, locale: (f.querySelector('input[name=locale]') || {}).value, email: !!f.querySelector('input[type=email][name=EMAIL][required]'), trap: !!f.querySelector('input[name=email_address_check]') })) };
       });
       check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
@@ -31,8 +33,9 @@ module.exports = async function () {
       if (lang === 'de') {
         check(JSON.stringify(r.internet) === JSON.stringify([K + 'dsl-anbieterwechsel&cat=4']), path + ': DSL-Link falsch ' + JSON.stringify(r.internet));
         check(JSON.stringify(r.energie) === JSON.stringify([K + 'stromanbieter-wechseln&cat=1', K + 'gasanbieter-wechseln&cat=3']), path + ': Strom/Gas-Links falsch ' + JSON.stringify(r.energie));
-        check(/^A B\.aida P P A A SMALL$/.test(r.aidaE), path + ': AIDA-Aufbau Energie falsch ' + r.aidaE);
-        check(/^A B\.aida P P A SMALL$/.test(r.aidaI), path + ': AIDA-Aufbau Internet falsch ' + r.aidaI);
+        check(r.aidaE === 'B.aida P P DIV SMALL' && r.btnE === 2, path + ': AIDA-Aufbau Energie falsch ' + r.aidaE + ' / Knöpfe ' + r.btnE);
+        check(r.aidaI === 'B.aida P P DIV SMALL' && r.btnI === 1, path + ': AIDA-Aufbau Internet falsch ' + r.aidaI + ' / Knöpfe ' + r.btnI);
+        check(r.ohneGrossesLabel && r.hinweis.startsWith('Anzeige') && r.hinweisKlein, path + ': Kasten: grosses Partner-Label noch da oder Hinweis nicht klein ' + JSON.stringify({ l: r.ohneGrossesLabel, h: r.hinweis, k: r.hinweisKlein }));
       } else check(r.internet === null && r.energie === null, path + ': CHECK24 darf auf Englisch nicht erscheinen');
       /* Volle Adresse samt '==' am Ende: ohne die zwei Zeichen antwortet Brevo nur mit „Invalid token“. */
       const want = lang === 'de' ? '/serve/MUIFAPNxLYM8' : '/serve/MUIFAHvkiQ5m';
