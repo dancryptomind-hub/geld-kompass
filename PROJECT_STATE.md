@@ -72,3 +72,10 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 - Vollbildansicht mit 63 Städten. Suche nach Stadt, Land oder Währung auf Deutsch/Englisch, inkl. Tastatursteuerung. Bei Ausfall des 3D-Renderers bleibt der 2D-Globus bedienbar. Bildquellen siehe `globus/SOURCES.md`; Wetter ist nicht Teil dieser Version.
 - Nächster Schritt: GitHub-Checks zum neuen Stand prüfen, lokale Mac-Änderungen mit Claude abgleichen und die Veröffentlichung separat freigeben. Keine Arbeiten am Zahlungsweg daran koppeln.
 - White-Label erst nach Abnahme des eigenen Globus: Partner-Branding und responsive Einbettung festlegen, Domain-/Lizenzregeln serverseitig anwenden, Quellenhinweise erhalten und Einbettung in einer echten Partner-Testseite prüfen. Noch kein Verkaufsversprechen.
+
+## Ergänzung 2026-12-08 · Wiederkehrende CI-Fehler (Review-Branch)
+
+- Branch `dot/ci-regression-fixes-dec08`, Basis `d1aab5d`. Keine Änderung an Zahlungswegen, Produktseiten oder Veröffentlichung.
+- Der Währungstest prüft die deutschen EUR/USD-Rechner in beide Richtungen gegen einen festen Kurs mit exakter Cent-Anzeige. Der öffentliche Layout-Test wartet auf das DOM und sein echtes Bereitschaftssignal statt auf alle Nebenressourcen. Der bestehende Browser-CSP-Test bleibt erhalten; der generierte CSP-Stand wird zusätzlich schon vor dem Browserstart geprüft.
+- Der Dividenden-Generator fasst nur noch die beiden Kalender an. Am früheren Fehlerstand `1b56734` schrieb der alte Generator auch `globus/index.html` um; diese Änderung blieb außerhalb der erlaubten Commit-Pfade liegen. Neues Verhalten lokal mit vorhandenen Daten verifiziert: nur zwei Kalender geändert, vollständiger CSP-Check grün. Tests auf `main` erst nach erfolgreichem Push anstoßen.
+- Nächster Schritt: vollständigen PR-Testlauf prüfen und sicher zusammenführen. Das isolierte Werbespiel in PR #50 getrennt abnehmen; diese Änderung schließt keine öffentlichen Seiten aus dem visuellen Test aus.
