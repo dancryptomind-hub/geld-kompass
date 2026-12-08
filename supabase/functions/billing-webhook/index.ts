@@ -1,8 +1,10 @@
 // Stripe-Webhook: einzige Quelle der Wahrheit für Freischaltung, Verlängerung, Kündigung, Erstattung, Streitfall und Betrugswarnung.
 // Signatur wird geprüft, jedes Ereignis nur einmal verarbeitet (billing.webhook_events).
 import type Stripe from "npm:stripe@23.1.0";
-import { purchaseProduct } from "../_shared/fulfillment-policy.ts";
+import { purchaseProduct, whiteLabelSubscription } from "../_shared/fulfillment-policy.ts";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
+import { PartnerPilotEngine, isPartnerPilotEnabled, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
   if (!pi) return;
@@ -50,17 +52,158 @@ async function suspendWhiteLabel(subId:string|null,reason:string){
  }
  return rows.length>0;
 }
+async function invoiceFromCharge(ch: Stripe.Charge): Promise<Stripe.Invoice | null> {
+  const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
+  if (!pi) return null;
+  const payments = await stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: pi }, limit: 1, expand: ["data.invoice"] }).catch(() => null);
+  const invoice = payments?.data[0]?.invoice;
+  return !invoice || typeof invoice === "string" || invoice.deleted ? null : invoice;
+}
 async function subscriptionFromCharge(ch:Stripe.Charge){
- const pi=typeof ch.payment_intent==='string'?ch.payment_intent:ch.payment_intent?.id;
- if(!pi)return null;
- const payments=await stripe().invoicePayments.list({payment:{type:'payment_intent',payment_intent:pi},limit:1,expand:['data.invoice']}).catch(()=>null);
- const invoice=payments?.data[0]?.invoice;
- if(!invoice||typeof invoice==='string'||invoice.deleted)return null;
- return subFromInvoice(invoice);
+ const invoice=await invoiceFromCharge(ch);
+ return invoice?subFromInvoice(invoice):null;
 }
 function subFromInvoice(inv: Stripe.Invoice): string | null {
   const d = inv.parent?.subscription_details?.subscription;
   return typeof d === "string" ? d : d?.id || null;
+}
+
+// B2B-Partnerpilot-Helfer: nur aktiv bei WHITELABEL_PARTNER_PILOT_ENABLED=1.
+async function partnerCustomerContext(sub: Stripe.Subscription) {
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id || "";
+  const cust = customerId ? await stripe().customers.retrieve(customerId, { expand: ["tax_ids"] }).catch(() => null) : null;
+  const activeCust = cust && !("deleted" in cust && cust.deleted) ? cust : null;
+  const taxId = activeCust?.tax_ids?.data?.[0]?.value || null;
+  const label = activeCust?.name || activeCust?.email || customerId;
+  return { customerId, email: activeCust?.email || null, taxId, label };
+}
+async function confirmPartnerLicense(subId: string, eventId: string, livemode: boolean, sessionId?: string | null) {
+  if (!isPartnerPilotEnabled()) return;
+  const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
+  const wl = sub ? whiteLabelSubscription(sub) : null;
+  if (!sub || !wl) return;
+  const { customerId, email, taxId, label } = await partnerCustomerContext(sub);
+  if (!customerId) return;
+  const licRows = await sql()`select id, user_id, status from billing.whitelabel_licenses where provider = 'stripe' and provider_reference = ${sub.id} limit 1`;
+  const lic = licRows[0] || null;
+  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  await engine.confirmLicenseActivation({
+    partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+    stripeSubscriptionId: sub.id,
+    stripeCustomerId: customerId,
+    licenseId: lic ? String(lic.id) : null,
+    licenseActive: lic?.status === "active",
+    checkoutSessionId: sessionId || null,
+    customerUserId: (lic?.user_id as string | null) || wl.userId || null,
+    customerEmail: email,
+    companyTaxId: taxId,
+    companyLabel: label,
+    plan: wl.plan as "professional" | "business",
+    currency: wl.currency,
+    livemode,
+    stripeEventId: eventId,
+  });
+}
+async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemode: boolean) {
+  if (!isPartnerPilotEnabled()) return;
+  const subId = subFromInvoice(inv);
+  if (!subId) return;
+  const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
+  const wl = sub ? whiteLabelSubscription(sub) : null;
+  if (!sub || !wl) return;
+  const { customerId, email, taxId, label } = await partnerCustomerContext(sub);
+  if (!customerId) return;
+  const licRows = await sql()`select id, user_id, status from billing.whitelabel_licenses where provider = 'stripe' and provider_reference = ${sub.id} limit 1`;
+  const lic = licRows[0] || null;
+  const invExt = inv as Stripe.Invoice & { tax?: number | null; total_taxes?: Array<{ amount: number }> | null; charge?: string | Stripe.Charge | null };
+  const chargeId = typeof invExt.charge === "string" ? invExt.charge : invExt.charge?.id || null;
+  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  await engine.recordInvoicePaid({
+    stripeEventId: eventId,
+    livemode,
+    partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+    stripeSubscriptionId: sub.id,
+    stripeCustomerId: customerId,
+    customerUserId: (lic?.user_id as string | null) || wl.userId || null,
+    customerEmail: email,
+    companyTaxId: taxId,
+    companyLabel: label,
+    plan: wl.plan as "professional" | "business",
+    invoice: {
+      id: inv.id,
+      status: inv.status || "",
+      currency: inv.currency,
+      amount_paid: inv.amount_paid,
+      tax: invExt.tax ?? null,
+      total_taxes: invExt.total_taxes ?? null,
+      charge: chargeId,
+      created: inv.created,
+    },
+  });
+  if (lic?.status === "active") {
+    await engine.confirmLicenseActivation({
+      partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+      stripeSubscriptionId: sub.id,
+      stripeCustomerId: customerId,
+      licenseId: String(lic.id),
+      licenseActive: true,
+      customerUserId: (lic.user_id as string | null) || wl.userId || null,
+      customerEmail: email,
+      companyTaxId: taxId,
+      companyLabel: label,
+      plan: wl.plan as "professional" | "business",
+      currency: wl.currency,
+      livemode,
+      stripeEventId: eventId,
+    });
+  }
+}
+async function recordPartnerRefund(ch: Stripe.Charge, eventId: string, livemode: boolean) {
+  if (!isPartnerPilotEnabled() || !(ch.amount_refunded > 0)) return;
+  const inv = await invoiceFromCharge(ch);
+  if (!inv) return;
+  const refunds = ch.refunds?.data || [];
+  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  if (refunds.length > 0) {
+    for (const r of refunds) {
+      if (r.amount > 0) {
+        await engine.recordRefundOrChargeback({
+          stripeEventId: eventId,
+          livemode,
+          kind: "refund",
+          stripeInvoiceId: inv.id,
+          stripeChargeId: ch.id,
+          stripeRefundId: r.id,
+          refundDeltaGrossMinor: r.amount,
+        });
+      }
+    }
+  } else {
+    await engine.recordRefundOrChargeback({
+      stripeEventId: eventId,
+      livemode,
+      kind: "refund",
+      stripeInvoiceId: inv.id,
+      stripeChargeId: ch.id,
+      stripeRefundId: ch.id + ":" + ch.amount_refunded,
+      refundDeltaGrossMinor: ch.amount_refunded,
+    });
+  }
+}
+async function recordPartnerDispute(dp: Stripe.Dispute, ch: Stripe.Charge | null, eventId: string, livemode: boolean) {
+  if (!isPartnerPilotEnabled() || !ch) return;
+  const inv = await invoiceFromCharge(ch);
+  if (!inv) return;
+  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  await engine.recordRefundOrChargeback({
+    stripeEventId: eventId,
+    livemode,
+    kind: "chargeback",
+    stripeInvoiceId: inv.id,
+    stripeChargeId: ch.id,
+    stripeDisputeId: dp.id,
+    refundDeltaGrossMinor: dp.amount > 0 ? dp.amount : ch.amount,
+  });
 }
 
 Deno.serve(async (req) => {
@@ -80,8 +223,15 @@ Deno.serve(async (req) => {
     const o = event.data.object as unknown;
     switch (event.type) {
       case "checkout.session.completed":
-      case "checkout.session.async_payment_succeeded":
-        await fulfill(o as Stripe.Checkout.Session); break;
+      case "checkout.session.async_payment_succeeded": {
+        const sess = o as Stripe.Checkout.Session;
+        await fulfill(sess);
+        if (sess.mode === "subscription") {
+          const subId = typeof sess.subscription === "string" ? sess.subscription : sess.subscription?.id;
+          if (subId) await confirmPartnerLicense(subId, event.id, event.livemode, sess.id);
+        }
+        break;
+      }
       case "checkout.session.expired": {
         const sess = o as Stripe.Checkout.Session;
         const intent = sess.metadata?.gk_intent || sess.metadata?.gk_plus_intent || sess.metadata?.gk_wl_intent || "";
@@ -105,16 +255,28 @@ Deno.serve(async (req) => {
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
       case "customer.subscription.paused":
-      case "customer.subscription.resumed":
-        if(!await syncWhiteLabelSubscription((o as Stripe.Subscription).id))await syncSubscription((o as Stripe.Subscription).id); break;
-      case "invoice.paid":
+      case "customer.subscription.resumed": {
+        const subId = (o as Stripe.Subscription).id;
+        if (await syncWhiteLabelSubscription(subId)) await confirmPartnerLicense(subId, event.id, event.livemode);
+        else await syncSubscription(subId);
+        break;
+      }
+      case "invoice.paid": {
+        const inv = o as Stripe.Invoice, sub = subFromInvoice(inv);
+        if (sub && await syncWhiteLabelSubscription(sub)) await recordPartnerInvoice(inv, event.id, event.livemode);
+        else if (sub) await syncSubscription(sub);
+        break;
+      }
       case "invoice.payment_failed": {
         const sub = subFromInvoice(o as Stripe.Invoice); if(sub&&!await syncWhiteLabelSubscription(sub))await syncSubscription(sub); break; }
       case "charge.refunded": {
-        const ch = o as Stripe.Charge;if(ch.refunded&&!await suspendWhiteLabel(await subscriptionFromCharge(ch),'refunded:'+ch.id))await setPurchase(typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id, "refunded");break; }
+        const ch = o as Stripe.Charge;
+        await recordPartnerRefund(ch, event.id, event.livemode);
+        if(ch.refunded&&!await suspendWhiteLabel(await subscriptionFromCharge(ch),'refunded:'+ch.id))await setPurchase(typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id, "refunded");break; }
       case "charge.dispute.created": {
-        const dp=o as Stripe.Dispute,pi=typeof dp.payment_intent==='string'?dp.payment_intent:dp.payment_intent?.id;let sub:string|null=null;
-        if(pi){const payment=await stripe().paymentIntents.retrieve(pi,{expand:['latest_charge']}).catch(()=>null),ch=payment?.latest_charge;if(ch&&typeof ch!=='string')sub=await subscriptionFromCharge(ch);}
+        const dp=o as Stripe.Dispute,pi=typeof dp.payment_intent==='string'?dp.payment_intent:dp.payment_intent?.id;let sub:string|null=null;let chObj:Stripe.Charge|null=null;
+        if(pi){const payment=await stripe().paymentIntents.retrieve(pi,{expand:['latest_charge']}).catch(()=>null),ch=payment?.latest_charge;if(ch&&typeof ch!=='string'){chObj=ch;sub=await subscriptionFromCharge(ch);}}
+        await recordPartnerDispute(dp, chObj, event.id, event.livemode);
         if(!await suspendWhiteLabel(sub,'disputed:'+dp.id))await setPurchase(pi,"disputed");
         console.warn("Streitfall eröffnet", dp.id); break; }
       case "charge.dispute.closed": {

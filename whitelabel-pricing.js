@@ -4,6 +4,19 @@ const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel
 const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
 let currentOffer=null,manual=false,expiry;
 const billing=window.GK_BILLING||{},account=window.GK_ACCOUNT_CONFIG||{};
+const PARTNER_REF_KEY='gk-wl-partner-ref';
+function partnerRefCode(){
+ if(!billing.whitelabelPartnerPilotEnabled)return null;
+ const valid=v=>{const s=String(v||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(s)?s:null;};
+ try{
+  const existing=valid(localStorage.getItem(PARTNER_REF_KEY));
+  if(existing)return existing; // Erste gültige Empfehlung behalten, keine stille Überschreibung.
+  const incoming=valid(new URLSearchParams(location.search).get('ref'));
+  if(incoming){localStorage.setItem(PARTNER_REF_KEY,incoming);return incoming;}
+ }catch{}
+ return null;
+}
+partnerRefCode();
 const authClient=window.supabase&&account.url&&account.key?window.supabase.createClient(account.url,account.key,{auth:{storageKey:'gk.account.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}}):null;
 function money(amount,cur){return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,maximumFractionDigits:0}).format(amount/100);}
 // Letzte gültige Minute des Fensters in Genfer Zeit, z. B. „7. Dezember 2026, 23:59 Uhr“.
@@ -76,7 +89,8 @@ async function buy(plan,provider){
  if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
  const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{})})});
+ const partnerRef=provider==='stripe'?partnerRefCode():null;
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{}),...(partnerRef?{partner_ref:partnerRef}:{})})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
