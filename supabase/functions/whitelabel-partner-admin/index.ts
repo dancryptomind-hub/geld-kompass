@@ -3,6 +3,8 @@
 // Keine automatischen Auszahlungen: monatliche Auszahlungen werden ausschließlich manuell erfasst und abgerechnet.
 import {
   PARTNER_POLICY,
+  PARTNER_REFERRAL_UNLOCK,
+  isSelfReferral,
   normalizeEmail,
   normalizePartnerCode,
   partnerTierProgress,
@@ -77,17 +79,45 @@ Deno.serve(handle(async (req) => {
       const email = normalizeEmail(body.email);
       const code = normalizePartnerCode(body.partner_code);
       const displayName = String(body.display_name || "").trim();
+      const refCodeRaw = body.referred_by_partner_code ? normalizePartnerCode(body.referred_by_partner_code) : null;
+      const refIdRaw = typeof body.referred_by_partner_id === "string" && /^[0-9a-f-]{36}$/i.test(body.referred_by_partner_id)
+        ? body.referred_by_partner_id
+        : null;
       if (!email) throw new HttpError(400, "invalid_email");
       if (!code) throw new HttpError(400, "invalid_partner_code");
       if (displayName.length < 2 || displayName.length > 120) throw new HttpError(400, "invalid_display_name");
+      if (body.referred_by_partner_code && !refCodeRaw) throw new HttpError(400, "invalid_referrer_code");
       const users = await db`select id from auth.users where lower(email) = ${email} and email_confirmed_at is not null limit 1`;
       if (!users[0]) throw new HttpError(404, "confirmed_user_not_found");
       const targetUserId = String(users[0].id);
       if (targetUserId === user.id) throw new HttpError(409, "cannot_invite_admin_self");
+
+      // Option B: optionale Zuordnung eines werbenden aktiven Partners (keine Selbst-/Firmen-Empfehlung, keine Zyklen).
+      let referredByPartnerId: string | null = null;
+      if (refIdRaw || refCodeRaw) {
+        const refPartner = refIdRaw
+          ? await store.findPartnerById(refIdRaw)
+          : await store.findPartnerByCode(refCodeRaw!);
+        if (!refPartner || refPartner.status !== "active") throw new HttpError(400, "referrer_partner_not_active");
+        if (
+          isSelfReferral({
+            partnerUserId: refPartner.userId,
+            partnerEmail: refPartner.contactEmail,
+            partnerStripeCustomerId: refPartner.stripeCustomerId || null,
+            customerUserId: targetUserId,
+            customerEmail: email,
+            customerStripeCustomerId: null,
+          })
+        ) {
+          throw new HttpError(409, "self_partner_referral_not_allowed");
+        }
+        referredByPartnerId = refPartner.id;
+      }
+
       try {
         const inserted = await db`
-          insert into billing.whitelabel_partners (user_id, partner_code, display_name, contact_email, status, invited_by)
-          values (${targetUserId}::uuid, ${code}, ${displayName}, ${email}, 'invited', ${user.id}::uuid)
+          insert into billing.whitelabel_partners (user_id, partner_code, display_name, contact_email, status, referred_by_partner_id, invited_by)
+          values (${targetUserId}::uuid, ${code}, ${displayName}, ${email}, 'invited', ${referredByPartnerId}::uuid, ${user.id}::uuid)
           returning *
         `;
         const partner = mapPartner(inserted[0] as Record<string, unknown>);
@@ -95,7 +125,7 @@ Deno.serve(handle(async (req) => {
           eventType: "partner_invited",
           partnerId: partner.id,
           actorUserId: user.id,
-          details: { partnerCode: code },
+          details: { partnerCode: code, referredByPartnerId },
         });
         return json(req, { ok: true, partner });
       } catch (e) {
@@ -128,6 +158,9 @@ Deno.serve(handle(async (req) => {
 
   // GET: Vollständige Admin-Ansicht mit Prüfbelegen, Salden je Partner/Währung, Auszahlungen und Prüfprotokoll.
   const tiers = await store.getTiers();
+  const unlockPolicy = store.getPartnerReferralUnlockConfig
+    ? await store.getPartnerReferralUnlockConfig()
+    : PARTNER_REFERRAL_UNLOCK;
   const partnerRows = await db`select * from billing.whitelabel_partners order by created_at desc`;
   const refRows = await db`
     select * from billing.whitelabel_partner_referrals
@@ -159,9 +192,14 @@ Deno.serve(handle(async (req) => {
   const ledger = ledgerRows.map((r) => mapLedger(r as Record<string, unknown>));
   const payouts = payoutRows.map((r) => mapPayout(r as Record<string, unknown>));
 
+  const codeById = new Map<string, string>(partners.map((p) => [p.id, p.partnerCode]));
   const partnerSummaries = partners.map((p) => {
     const pEntries = ledger.filter((e) => e.partnerId === p.id);
     const pPayouts = payouts.filter((po) => po.partnerId === p.id);
+    const children = partners.filter((c) => c.referredByPartnerId === p.id && c.status !== "revoked");
+    const qualifiedChildren = children.filter(
+      (c) => c.status === "active" && c.confirmedCustomersCount >= unlockPolicy.recruitedPartnerMinConfirmedCustomers,
+    );
     return {
       id: p.id,
       partnerCode: p.partnerCode,
@@ -169,8 +207,16 @@ Deno.serve(handle(async (req) => {
       contactEmail: p.contactEmail,
       status: p.status,
       confirmedCustomersCount: p.confirmedCustomersCount,
+      referredByPartnerId: p.referredByPartnerId || null,
+      referredByPartnerCode: p.referredByPartnerId ? (codeById.get(p.referredByPartnerId) || null) : null,
+      recruitedPartnersTotal: children.length,
+      qualifiedRecruitedPartners: qualifiedChildren.length,
       termsAcceptedAt: p.termsAcceptedAt,
-      progress: partnerTierProgress(p.confirmedCustomersCount, tiers),
+      progress: partnerTierProgress(p.confirmedCustomersCount, tiers, {
+        qualifiedRecruitedPartners: qualifiedChildren.length,
+        recruitedPartnersTotal: children.length,
+        unlockPolicy,
+      }),
       balances: summarizeBalancesByCurrency(pEntries, pPayouts),
     };
   });
@@ -180,6 +226,7 @@ Deno.serve(handle(async (req) => {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
       tiers,
+      partnerReferralUnlock: unlockPolicy,
     },
     partners: partnerSummaries,
     referrals,

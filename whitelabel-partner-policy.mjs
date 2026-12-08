@@ -1,5 +1,6 @@
 // Zentral konfigurierbare Regeln für den einladungsbasierten B2B-White-Label-Partnerpilot.
-// Gilt ausschließlich für eigene White-Label-Lizenzen (Professional / Business), nie für Plus, Buch, Broker oder Sub-Affiliates.
+// Gilt ausschließlich für eigene White-Label-Lizenzen (Professional / Business), nie für Plus, Buch, Broker oder laufende Sub-Affiliate-Provisionen.
+// Option B (Partner-Level-Freischaltung): Ein geworbener Partner ab konfiguriertem Kundenlevel schaltet 20 % ausschließlich für EIGENE neue Abschlüsse frei (nie rückwirkend, 0 % auf fremde Verkäufe).
 // Alle Geldbeträge werden in kleinsten Währungseinheiten (z. B. Cent / Pence) ohne Gleitkomma-Rundungsdrift gerechnet.
 
 export const PARTNER_TIERS = Object.freeze([
@@ -10,14 +11,23 @@ export const PARTNER_TIERS = Object.freeze([
   Object.freeze({ id: 'tier_5', minCustomers: 40, maxCustomers: null, rateBps: 2000, percent: 20 }),
 ]);
 
+/** @type {Readonly<{ enabled: boolean; unlockRateBps: number; minRecruitedQualifiedPartners: number; recruitedPartnerMinConfirmedCustomers: number }>} */
+export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
+  enabled: true,
+  unlockRateBps: 2000,
+  minRecruitedQualifiedPartners: 1,
+  recruitedPartnerMinConfirmedCustomers: 5,
+});
+
 export const PARTNER_POLICY = Object.freeze({
-  version: 1,
+  version: 2,
   scope: 'whitelabel',
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
   allowedPlans: Object.freeze(['professional', 'business']),
   allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD', 'CAD']),
   tiers: PARTNER_TIERS,
+  partnerReferralUnlock: PARTNER_REFERRAL_UNLOCK,
 });
 
 const FREEMAIL_DOMAINS = new Set([
@@ -60,20 +70,70 @@ export function tierForCustomerRank(rank, tiers = PARTNER_TIERS) {
 }
 
 /**
- * Partner-Statusanzeige aus Anzahl bisher bestätigter Neukunden.
- * - currentTier: Stufe, die für den nächsten bestätigten Abschluss gilt (bei 0..3 -> 10 %, bei 4..8 -> 12 %, …, ab 39 -> 20 %).
- * - achievedTier: zuletzt erreichte Stufe der bisherigen Abschlüsse (bei 0 -> Stufe 1 als Einstiegsstufe).
- * - nextThreshold: nächste höhere Stufe und wie viele bestätigte Neukunden bis zu ihrem Eintritt noch fehlen.
+ * Ermittelt die effektive Provisionsstufe für einen NEUEN eigenen Abschluss (nie rückwirkend):
+ * Entweder über die eigene Kundenstaffel oder über Option B (Freischaltung auf 20 %, sobald mindestens
+ * minRecruitedQualifiedPartners geworbene Partner selbst das konfigurierte Kundenlevel erreicht haben).
  */
-export function partnerTierProgress(confirmedCount, tiers = PARTNER_TIERS) {
+export function effectiveTierForPartnerDeal({
+  customerRank,
+  qualifiedRecruitedPartners = 0,
+  tiers = PARTNER_TIERS,
+  unlockPolicy = PARTNER_REFERRAL_UNLOCK,
+}) {
+  const baseTier = tierForCustomerRank(customerRank, tiers);
+  const qualified = Math.max(0, Math.floor(Number(qualifiedRecruitedPartners) || 0));
+  const unlockOn = !!(
+    unlockPolicy &&
+    unlockPolicy.enabled === true &&
+    qualified >= (Number(unlockPolicy.minRecruitedQualifiedPartners) || 1) &&
+    Number(unlockPolicy.unlockRateBps) > baseTier.rateBps
+  );
+  if (!unlockOn) return { ...baseTier, unlockedByPartnerReferral: false };
+  const topTier = tiers[tiers.length - 1];
+  const rateBps = Math.trunc(Number(unlockPolicy.unlockRateBps));
+  return {
+    id: topTier && topTier.rateBps === rateBps ? topTier.id : 'tier_partner_unlock',
+    minCustomers: topTier ? topTier.minCustomers : baseTier.minCustomers,
+    maxCustomers: null,
+    rateBps,
+    percent: rateBps / 100,
+    unlockedByPartnerReferral: true,
+  };
+}
+
+/**
+ * Partner-Statusanzeige aus Anzahl bisher bestätigter Neukunden und optionaler Partner-Level-Freischaltung (Option B).
+ * - activeTier: Stufe, die für den nächsten eigenen bestätigten Abschluss gilt (nie rückwirkend).
+ * - achievedTier: zuletzt erreichte Stufe der bisherigen Abschlüsse (bei 0 -> Stufe 1 als Einstiegsstufe).
+ * - nextTier / customersUntilNextTier: nächste höhere Stufe bzw. null, wenn Höchststufe (oder Option-B-20 %) aktiv ist.
+ */
+export function partnerTierProgress(
+  confirmedCount,
+  tiers = PARTNER_TIERS,
+  {
+    qualifiedRecruitedPartners = 0,
+    recruitedPartnersTotal = 0,
+    unlockPolicy = PARTNER_REFERRAL_UNLOCK,
+  } = {},
+) {
   const count = Math.max(0, Math.floor(Number(confirmedCount) || 0));
   validatePartnerTiers(tiers);
   const nextDealRank = count + 1;
-  const activeTier = tierForCustomerRank(nextDealRank, tiers);
+  const qualified = Math.max(0, Math.floor(Number(qualifiedRecruitedPartners) || 0));
+  const recruitedTotal = Math.max(qualified, Math.floor(Number(recruitedPartnersTotal) || 0));
+  const activeTier = effectiveTierForPartnerDeal({
+    customerRank: nextDealRank,
+    qualifiedRecruitedPartners: qualified,
+    tiers,
+    unlockPolicy,
+  });
   const achievedTier = count > 0 ? tierForCustomerRank(count, tiers) : tiers[0];
   const idx = tiers.findIndex((t) => t.id === activeTier.id);
-  const nextTier = idx >= 0 && idx + 1 < tiers.length ? tiers[idx + 1] : null;
+  const nextTier = activeTier.unlockedByPartnerReferral ? null : (idx >= 0 && idx + 1 < tiers.length ? tiers[idx + 1] : null);
   const remainingToNext = nextTier ? Math.max(0, nextTier.minCustomers - nextDealRank) : 0;
+  const minPartners = Math.max(1, Math.floor(Number(unlockPolicy?.minRecruitedQualifiedPartners) || 1));
+  const minChildCustomers = Math.max(1, Math.floor(Number(unlockPolicy?.recruitedPartnerMinConfirmedCustomers) || 5));
+  const unlockRateBps = Math.trunc(Number(unlockPolicy?.unlockRateBps) || 2000);
   return {
     confirmedCount: count,
     nextDealRank,
@@ -83,6 +143,15 @@ export function partnerTierProgress(confirmedCount, tiers = PARTNER_TIERS) {
     // Anzahl zusätzlicher bestätigter Neukunden ab aktuellem Stand, bis die nächste Stufe greift (z. B. bei 3 bestätigten -> noch 2 bis #5 = 12 %).
     customersUntilNextTier: nextTier ? Math.max(0, nextTier.minCustomers - count) : 0,
     remainingAtCurrentTier: remainingToNext,
+    partnerUnlock: {
+      enabled: !!unlockPolicy?.enabled,
+      unlocked: !!(unlockPolicy?.enabled && qualified >= minPartners),
+      unlockRateBps,
+      minRecruitedQualifiedPartners: minPartners,
+      recruitedPartnerMinConfirmedCustomers: minChildCustomers,
+      recruitedPartnersTotal: recruitedTotal,
+      qualifiedRecruitedPartners: qualified,
+    },
   };
 }
 

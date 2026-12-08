@@ -219,10 +219,13 @@
     // KPI-Karten: Stufe, bestätigte Neukunden, nächste Schwelle
     var kpis = el('div', 'pilot-kpis');
     var kTier = el('div', 'pilot-kpi');
+    var unlockedByPartner = !!(prog.activeTier && prog.activeTier.unlockedByPartnerReferral);
     kTier.append(
       el('span', null, T('Aktuelle Stufe (nächster Abschluss)', 'Current tier (next deal)')),
       el('b', 'gold', fmtPct(prog.activeTier.rateBps)),
-      el('small', null, T('Nie rückwirkend auf frühere Abschlüsse', 'Never retroactive on earlier deals'))
+      el('small', null, unlockedByPartner
+        ? T('Freigeschaltet über Partner-Level · nie rückwirkend', 'Unlocked via partner level · never retroactive')
+        : T('Nie rückwirkend auf frühere Abschlüsse', 'Never retroactive on earlier deals'))
     );
     var kConf = el('div', 'pilot-kpi');
     kConf.append(
@@ -244,11 +247,37 @@
       kNext.append(
         el('span', null, T('Nächste Schwelle', 'Next threshold')),
         el('b', 'good', T('Höchststufe erreicht', 'Top tier reached')),
-        el('small', null, T('20 % auf alle weiteren neuen Abschlüsse', '20% on all further new deals'))
+        el('small', null, unlockedByPartner
+          ? T('20 % für deine eigenen neuen Abschlüsse (Partner-Level)', '20% on your own new deals (partner level)')
+          : T('20 % auf alle weiteren neuen Abschlüsse', '20% on all further new deals'))
       );
     }
     kpis.append(kTier, kConf, kNext);
     partnerBox.append(kpis);
+
+    // Option B: Anonymisierter Status für 20-%-Freischaltung über geworbene Partner (keine Sub-Affiliate-Provision, 0 Fremd-PII)
+    var pu = prog.partnerUnlock;
+    if (pu && pu.enabled) {
+      var puBox = el('div', 'pilot-demo');
+      var puTop = el('div', 'pilot-demo-top');
+      puTop.append(
+        el('b', null, T('20-%-Freischaltung über Partner-Level', '20% unlock via partner level')),
+        el('span', pu.unlocked ? 'pilot-pill ok' : 'pilot-pill', pu.unlocked
+          ? T('Freigeschaltet · 20 % aktiv', 'Unlocked · 20% active')
+          : T(pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ' qualifiziert', pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ' qualified'))
+      );
+      puBox.append(puTop);
+      puBox.append(el('p', 'pilot-note', pu.unlocked
+        ? T(
+          'Du hast mindestens ' + pu.minRecruitedQualifiedPartners + ' aktiven Partner gewonnen, der das Level von ' + pu.recruitedPartnerMinConfirmedCustomers + ' bestätigten B2B-Neukunden erreicht hat. Deine eigenen neuen B2B-Abschlüsse starten damit ab sofort bei ' + fmtPct(pu.unlockRateBps) + ' (nie rückwirkend, keine Provision auf Verkäufe anderer Partner).',
+          'You referred at least ' + pu.minRecruitedQualifiedPartners + ' active partner who reached ' + pu.recruitedPartnerMinConfirmedCustomers + ' confirmed B2B customers. Your own new B2B deals now earn ' + fmtPct(pu.unlockRateBps) + ' (never retroactive, zero commission on other partners\' sales).'
+        )
+        : T(
+          'Alternative zu 40 eigenen Neukunden: Sobald ' + pu.minRecruitedQualifiedPartners + ' von dir empfohlener und eingeladener Partner selbst ' + pu.recruitedPartnerMinConfirmedCustomers + ' bestätigte zahlende B2B-Neukunden (nach 30 Tagen Prüffrist) erreicht, wird für deine eigenen neuen Abschlüsse die ' + fmtPct(pu.unlockRateBps) + '-Stufe freigeschaltet. Keine Provision auf fremde Verkäufe. Aktuell geworbene Partner: ' + pu.recruitedPartnersTotal + ' (qualifiziert: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').',
+          'Alternative to 40 own new customers: once ' + pu.minRecruitedQualifiedPartners + ' invited partner you referred reaches ' + pu.recruitedPartnerMinConfirmedCustomers + ' confirmed paying B2B customers (after the 30-day review), your own new deals unlock the ' + fmtPct(pu.unlockRateBps) + ' tier. Zero commission on other partners\' sales. Currently referred partners: ' + pu.recruitedPartnersTotal + ' (qualified: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').'
+        )));
+      partnerBox.append(puBox);
+    }
 
     // Währungsgetrennte Salden (vorgemerkt / freigegeben / ausgezahlt)
     partnerBox.append(el('h3', 'pilot-sub', T('Provisionen nach Währung', 'Commissions by currency')));
@@ -611,13 +640,69 @@
 
     // --- Tab 3: Partner & Buchungen ---
     var pPart = panels.partners;
+    pPart.append(el('h3', 'pilot-sub', T('Partner einladen (Pilot · optional mit Empfehler für 20-%-Level)', 'Invite partner (pilot · optional referrer for 20% level)')));
+    var invForm = el('form');
+    invForm.id = 'gkInvitePartnerForm';
+    var invGrid = el('div', 'pilot-form-grid');
+
+    var lInvEmail = el('label', null, T('Konto-E-Mail (bestätigt)', 'Confirmed account email'));
+    var iInvEmail = el('input'); iInvEmail.id = 'gkInviteEmail'; iInvEmail.type = 'email'; iInvEmail.required = true; iInvEmail.placeholder = 'partner@firma.de';
+    lInvEmail.append(iInvEmail);
+
+    var lInvCode = el('label', null, T('Partner-Code', 'Partner code'));
+    var iInvCode = el('input'); iInvCode.id = 'gkInviteCode'; iInvCode.type = 'text'; iInvCode.required = true; iInvCode.pattern = '[a-z0-9][a-z0-9_-]{2,31}'; iInvCode.placeholder = 'kanzlei-sued';
+    lInvCode.append(iInvCode);
+
+    var lInvName = el('label', null, T('Anzeigename / Firma', 'Display name / company'));
+    var iInvName = el('input'); iInvName.id = 'gkInviteName'; iInvName.type = 'text'; iInvName.required = true; iInvName.minLength = 2; iInvName.maxLength = 120; iInvName.placeholder = 'Kanzlei Süd GmbH';
+    lInvName.append(iInvName);
+
+    var lInvRef = el('label', null, T('Empfohlen von Partner (optional)', 'Referred by partner (optional)'));
+    var sInvRef = el('select'); sInvRef.id = 'gkInviteReferrer';
+    var optNone = document.createElement('option'); optNone.value = ''; optNone.textContent = T('Direkte Einladung (kein Empfehler)', 'Direct invite (no referrer)');
+    sInvRef.append(optNone);
+    partners.filter(function (p) { return p.status === 'active'; }).forEach(function (p) {
+      var opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.displayName + ' (' + p.partnerCode + ')'; sInvRef.append(opt);
+    });
+    lInvRef.append(sInvRef);
+
+    invGrid.append(lInvEmail, lInvCode, lInvName, lInvRef);
+    invForm.append(invGrid);
+    var invActs = el('div', 'pilot-actions');
+    var invBtn = el('button', 'btn pri', T('Partner einladen', 'Invite partner'));
+    invBtn.type = 'submit';
+    invActs.append(invBtn);
+    invForm.append(invActs);
+    invForm.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      invBtn.disabled = true;
+      var payload = {
+        action: 'invite_partner',
+        email: iInvEmail.value.trim(),
+        partner_code: iInvCode.value.trim().toLowerCase(),
+        display_name: iInvName.value.trim(),
+      };
+      if (sInvRef.value) payload.referred_by_partner_id = sInvRef.value;
+      var res = await apiCall('whitelabel-partner-admin', token, payload);
+      if (res.ok) {
+        await reloadAdmin(T('Partner eingeladen.', 'Partner invited.'));
+      } else {
+        msgBox.dataset.error = 'true';
+        msgBox.textContent = res.data && res.data.error === 'self_partner_referral_not_allowed'
+          ? T('Selbst- oder Firmen-Empfehlung zwischen Partnern ist nicht zulässig.', 'Self or same-company partner referral is not allowed.')
+          : T('Einladung fehlgeschlagen: ' + ((res.data && res.data.error) || 'Fehler'), 'Invite failed: ' + ((res.data && res.data.error) || 'error'));
+        invBtn.disabled = false;
+      }
+    });
+    pPart.append(invForm);
+
     pPart.append(el('h3', 'pilot-sub', T('Eingeladene Partner', 'Invited partners')));
     if (partners.length) {
       var paWrap = el('div', 'pilot-tbl-wrap');
       var paTbl = el('table', 'pilot-tbl');
       var paHead = el('thead'), paHr = el('tr');
-      [T('Partner', 'Partner'), T('Code', 'Code'), T('Bestätigt', 'Confirmed'), T('Stufe', 'Tier'), T('Freigegeben', 'Approved'), T('Status', 'Status')].forEach(function (lbl, i) {
-        paHr.append(el('th', (i === 2 || i === 3) ? 'num' : null, lbl));
+      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Status', 'Status')].forEach(function (lbl, i) {
+        paHr.append(el('th', (i === 3 || i === 4) ? 'num' : null, lbl));
       });
       paHead.append(paHr); paTbl.append(paHead);
       var paBody = el('tbody');
@@ -637,11 +722,13 @@
           else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Statusänderung fehlgeschlagen.', 'Status update failed.'); sel.disabled = false; }
         });
         tdSel.append(sel);
+        var tierNote = fmtPct(p.progress.activeTier.rateBps) + (p.progress.activeTier.unlockedByPartnerReferral ? T(' (Partner-Level)', ' (Partner level)') : '');
         tr.append(
           el('td', null, p.displayName + ' (' + p.contactEmail + ')'),
           el('td', null, p.partnerCode),
+          el('td', null, p.referredByPartnerCode || '–'),
           el('td', 'num', String(p.confirmedCustomersCount)),
-          el('td', 'num', fmtPct(p.progress.activeTier.rateBps)),
+          el('td', 'num', tierNote),
           el('td', null, apprText),
           tdSel
         );

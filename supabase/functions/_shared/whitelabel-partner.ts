@@ -3,9 +3,11 @@
 // Ausschließlich für eigene White-Label-Lizenzen; keine Broker/Tarifcheck/CHECK24, keine Sub-Affiliates, keine automatischen Auszahlungen.
 import {
   PARTNER_POLICY,
+  PARTNER_REFERRAL_UNLOCK,
   PARTNER_TIERS,
   calculateCommissionMinor,
   calculateRefundAdjustmentMinor,
+  effectiveTierForPartnerDeal,
   extractInvoiceNetMinor,
   isEligibleBillingMonth,
   isSelfReferral,
@@ -40,7 +42,15 @@ export interface PartnerRecord {
   stripeCustomerId?: string | null;
   status: "invited" | "active" | "paused" | "revoked";
   confirmedCustomersCount: number;
+  referredByPartnerId?: string | null;
   termsAcceptedAt: string | null;
+}
+
+export interface PartnerReferralUnlockConfig {
+  enabled: boolean;
+  unlockRateBps: number;
+  minRecruitedQualifiedPartners: number;
+  recruitedPartnerMinConfirmedCustomers: number;
 }
 
 export interface ReferralRecord {
@@ -123,6 +133,11 @@ export interface PayoutRecord {
 
 export interface PartnerStore {
   getTiers(): Promise<typeof PARTNER_TIERS>;
+  getPartnerReferralUnlockConfig?(): Promise<PartnerReferralUnlockConfig>;
+  countRecruitedPartnerProgress?(
+    partnerId: string,
+    minConfirmedCustomers: number,
+  ): Promise<{ total: number; qualified: number }>;
   findPartnerByCode(code: string): Promise<PartnerRecord | null>;
   findPartnerById(id: string): Promise<PartnerRecord | null>;
   hasExistingWhiteLabelHistory(params: {
@@ -530,13 +545,25 @@ export class PartnerPilotEngine {
     const partner = await this.store.findPartnerById(ref.partnerId);
     if (!partner) return { booked: false, reason: "partner_not_found" };
     const tiers = await this.store.getTiers();
+    const unlockCfg = this.store.getPartnerReferralUnlockConfig
+      ? await this.store.getPartnerReferralUnlockConfig()
+      : PARTNER_REFERRAL_UNLOCK;
+    const recruited =
+      unlockCfg.enabled && this.store.countRecruitedPartnerProgress
+        ? await this.store.countRecruitedPartnerProgress(partner.id, unlockCfg.recruitedPartnerMinConfirmedCustomers)
+        : { total: 0, qualified: 0 };
 
     // Ist der Abschluss bereits bestätigt, gilt dauerhaft sein festgeschriebener Satz (nie rückwirkend geändert).
-    // Während der 30-Tage-Prüffrist wird der voraussichtliche Satz des nächsten Rangs als Vormerkung ausgewiesen.
+    // Während der 30-Tage-Prüffrist wird der voraussichtliche effektive Satz (Staffel oder Option-B-Freischaltung) vorgemerkt.
     const rateBps =
       ref.status === "confirmed" && ref.lockedRateBps
         ? ref.lockedRateBps
-        : tierForCustomerRank(partner.confirmedCustomersCount + 1, tiers).rateBps;
+        : effectiveTierForPartnerDeal({
+            customerRank: partner.confirmedCustomersCount + 1,
+            qualifiedRecruitedPartners: recruited.qualified,
+            tiers,
+            unlockPolicy: unlockCfg,
+          }).rateBps;
 
     const commissionMinor = calculateCommissionMinor(netInfo.netMinor, rateBps);
     if (commissionMinor <= 0) return { booked: false, reason: "zero_commission" };
@@ -795,9 +822,17 @@ export function buildPartnerPortalPayload(params: {
   referrals: ReferralRecord[];
   entries: LedgerEntryRecord[];
   payouts: PayoutRecord[];
+  recruitedPartnersTotal?: number;
+  qualifiedRecruitedPartners?: number;
+  unlockPolicy?: PartnerReferralUnlockConfig;
   site?: string;
 }) {
-  const progress = partnerTierProgress(params.partner.confirmedCustomersCount, params.tiers);
+  const unlockPolicy = params.unlockPolicy || PARTNER_REFERRAL_UNLOCK;
+  const progress = partnerTierProgress(params.partner.confirmedCustomersCount, params.tiers, {
+    qualifiedRecruitedPartners: params.qualifiedRecruitedPartners || 0,
+    recruitedPartnersTotal: params.recruitedPartnersTotal || 0,
+    unlockPolicy,
+  });
   const balances = summarizeBalancesByCurrency(params.entries, params.payouts);
   const refIndex = new Map<string, string>();
   params.referrals.forEach((r, idx) => refIndex.set(r.id, `WL-${String(idx + 1).padStart(3, "0")}`));
@@ -832,6 +867,7 @@ export function buildPartnerPortalPayload(params: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
       tiers: params.tiers,
+      partnerReferralUnlock: unlockPolicy,
     },
     progress,
     counts: {

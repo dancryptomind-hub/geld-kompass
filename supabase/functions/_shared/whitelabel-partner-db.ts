@@ -1,9 +1,10 @@
 // Postgres-Adapter für den B2B-White-Label-Partnerpiloten (nutzt parametrisierte Queries über billing.ts sql()).
-import { PARTNER_TIERS } from "../../../whitelabel-partner-policy.mjs";
+import { PARTNER_REFERRAL_UNLOCK, PARTNER_TIERS } from "../../../whitelabel-partner-policy.mjs";
 import { sql } from "./billing.ts";
 import type {
   LedgerEntryRecord,
   PartnerRecord,
+  PartnerReferralUnlockConfig,
   PartnerStore,
   PayoutRecord,
   ReferralRecord,
@@ -25,6 +26,7 @@ function mapPartner(r: Record<string, unknown>): PartnerRecord {
     stripeCustomerId: r.stripe_customer_id ? String(r.stripe_customer_id) : null,
     status: r.status as PartnerRecord["status"],
     confirmedCustomersCount: Number(r.confirmed_customers_count) || 0,
+    referredByPartnerId: r.referred_by_partner_id ? String(r.referred_by_partner_id) : null,
     termsAcceptedAt: iso(r.terms_accepted_at),
   };
 }
@@ -112,6 +114,31 @@ export function pgPartnerStore(): PartnerStore {
     async getTiers() {
       const rows = await db`select tiers from billing.whitelabel_partner_config where id = 'default' limit 1`;
       return (rows[0]?.tiers as typeof PARTNER_TIERS) || PARTNER_TIERS;
+    },
+    async getPartnerReferralUnlockConfig() {
+      const rows = await db`select partner_referral_unlock from billing.whitelabel_partner_config where id = 'default' limit 1`;
+      const cfg = rows[0]?.partner_referral_unlock as Partial<PartnerReferralUnlockConfig> | undefined;
+      if (!cfg) return PARTNER_REFERRAL_UNLOCK;
+      return {
+        enabled: cfg.enabled !== false,
+        unlockRateBps: Number(cfg.unlockRateBps) || PARTNER_REFERRAL_UNLOCK.unlockRateBps,
+        minRecruitedQualifiedPartners: Number(cfg.minRecruitedQualifiedPartners) || PARTNER_REFERRAL_UNLOCK.minRecruitedQualifiedPartners,
+        recruitedPartnerMinConfirmedCustomers: Number(cfg.recruitedPartnerMinConfirmedCustomers) || PARTNER_REFERRAL_UNLOCK.recruitedPartnerMinConfirmedCustomers,
+      };
+    },
+    async countRecruitedPartnerProgress(partnerId, minConfirmedCustomers) {
+      const rows = await db`
+        select
+          count(*)::integer as total,
+          count(*) filter (where status = 'active' and confirmed_customers_count >= ${minConfirmedCustomers})::integer as qualified
+        from billing.whitelabel_partners
+        where referred_by_partner_id = ${partnerId}::uuid
+          and status <> 'revoked'
+      `;
+      return {
+        total: Number(rows[0]?.total) || 0,
+        qualified: Number(rows[0]?.qualified) || 0,
+      };
     },
     async findPartnerByCode(code) {
       const rows = await db`

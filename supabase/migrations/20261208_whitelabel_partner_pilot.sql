@@ -10,6 +10,7 @@ alter table billing.whitelabel_checkouts add column if not exists partner_code t
 create table if not exists billing.whitelabel_partner_config (
   id text primary key check (id = 'default'),
   tiers jsonb not null,
+  partner_referral_unlock jsonb not null default '{"enabled":true,"unlockRateBps":2000,"minRecruitedQualifiedPartners":1,"recruitedPartnerMinConfirmedCustomers":5}'::jsonb,
   review_hold_days integer not null default 30 check (review_hold_days >= 1 and review_hold_days <= 180),
   max_paid_months integer not null default 3 check (max_paid_months >= 1 and max_paid_months <= 24),
   updated_by uuid references auth.users(id) on delete set null,
@@ -18,7 +19,7 @@ create table if not exists billing.whitelabel_partner_config (
 alter table billing.whitelabel_partner_config enable row level security;
 revoke all on billing.whitelabel_partner_config from public, anon, authenticated;
 
-insert into billing.whitelabel_partner_config (id, tiers, review_hold_days, max_paid_months)
+insert into billing.whitelabel_partner_config (id, tiers, partner_referral_unlock, review_hold_days, max_paid_months)
 values (
   'default',
   '[
@@ -28,12 +29,13 @@ values (
     {"id":"tier_4","minCustomers":20,"maxCustomers":39,"rateBps":1800,"percent":18},
     {"id":"tier_5","minCustomers":40,"maxCustomers":null,"rateBps":2000,"percent":20}
   ]'::jsonb,
+  '{"enabled":true,"unlockRateBps":2000,"minRecruitedQualifiedPartners":1,"recruitedPartnerMinConfirmedCustomers":5}'::jsonb,
   30,
   3
 )
 on conflict (id) do nothing;
 
--- 2) Eingeladene B2B-Partner (strikte 1:1-Bindung an ein bestätigtes Konto, keine Sub-Affiliates).
+-- 2) Eingeladene B2B-Partner (strikte 1:1-Bindung an ein bestätigtes Konto; Option B: optionale Zuordnung eines werbenden Partners ausschließlich zur 20-%-Stufenfreischaltung für eigene neue Abschlüsse, keine Sub-Affiliate-Provision).
 create table if not exists billing.whitelabel_partners (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users(id) on delete restrict,
@@ -42,12 +44,15 @@ create table if not exists billing.whitelabel_partners (
   contact_email text not null check (contact_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   status text not null default 'invited' check (status in ('invited', 'active', 'paused', 'revoked')),
   confirmed_customers_count integer not null default 0 check (confirmed_customers_count >= 0),
+  referred_by_partner_id uuid references billing.whitelabel_partners(id) on delete set null,
   terms_accepted_at timestamptz,
   invited_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (referred_by_partner_id is null or referred_by_partner_id <> id)
 );
 create index if not exists whitelabel_partners_status_idx on billing.whitelabel_partners(status);
+create index if not exists whitelabel_partners_referred_by_idx on billing.whitelabel_partners(referred_by_partner_id) where referred_by_partner_id is not null;
 alter table billing.whitelabel_partners enable row level security;
 revoke all on billing.whitelabel_partners from public, anon, authenticated;
 
@@ -205,6 +210,41 @@ begin
 end $$;
 revoke execute on function billing.partner_tier_rate_bps(integer) from public, anon, authenticated;
 
+-- Hilfsfunktion (Option B): Effektiver Satz für einen NEUEN Abschluss von p_partner_id.
+-- Kombiniert eigene Kundenstaffel mit optionaler 20-%-Freischaltung über qualifizierte geworbene Partner (nie rückwirkend, keine Sub-Affiliate-Provision).
+create or replace function billing.partner_effective_rate_bps(p_partner_id uuid, p_rank integer)
+returns integer language plpgsql stable security invoker set search_path = '' as $$
+declare
+  base_bps integer;
+  unlock_cfg jsonb;
+  min_partners integer;
+  min_child_customers integer;
+  unlock_bps integer;
+  qualified_children integer := 0;
+begin
+  base_bps := billing.partner_tier_rate_bps(p_rank);
+  select partner_referral_unlock into unlock_cfg from billing.whitelabel_partner_config where id = 'default';
+  if unlock_cfg is null or coalesce((unlock_cfg ->> 'enabled')::boolean, false) = false then
+    return base_bps;
+  end if;
+  min_partners := greatest(1, coalesce((unlock_cfg ->> 'minRecruitedQualifiedPartners')::integer, 1));
+  min_child_customers := greatest(1, coalesce((unlock_cfg ->> 'recruitedPartnerMinConfirmedCustomers')::integer, 5));
+  unlock_bps := coalesce((unlock_cfg ->> 'unlockRateBps')::integer, 2000);
+  if unlock_bps <= base_bps then
+    return base_bps;
+  end if;
+  select count(*)::integer into qualified_children
+    from billing.whitelabel_partners child
+    where child.referred_by_partner_id = p_partner_id
+      and child.status = 'active'
+      and child.confirmed_customers_count >= min_child_customers;
+  if qualified_children >= min_partners then
+    return unlock_bps;
+  end if;
+  return base_bps;
+end $$;
+revoke execute on function billing.partner_effective_rate_bps(uuid, integer) from public, anon, authenticated;
+
 -- Atomare Bestätigung fälliger 30-Tage-Prüffristen:
 -- Bestätigt nur eindeutige zahlende Firmen mit bestätigter Zahlung UND bestätigter Lizenz, ohne vollständige Erstattung/Streitfall.
 -- Schreibt Rang und Staffelsatz dauerhaft auf diesem Abschluss fest (nie rückwirkend auf frühere Abschlüsse).
@@ -236,7 +276,7 @@ begin
       where id = rec.partner_id
       returning confirmed_customers_count into next_rank;
 
-    locked_bps := billing.partner_tier_rate_bps(next_rank);
+    locked_bps := billing.partner_effective_rate_bps(rec.partner_id, next_rank);
 
     update billing.whitelabel_partner_referrals
       set status = 'confirmed',

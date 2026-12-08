@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   PARTNER_POLICY,
+  PARTNER_REFERRAL_UNLOCK,
   PARTNER_TIERS,
   calculateCommissionMinor,
   calculateRefundAdjustmentMinor,
+  effectiveTierForPartnerDeal,
   extractInvoiceNetMinor,
   isEligibleBillingMonth,
   isSelfReferral,
@@ -75,6 +77,18 @@ for (const tbl of [
 }
 assert.ok(sql.includes('company_key text not null unique'), 'Eindeutige Firma-Empfehlung fehlt');
 assert.ok(sql.includes('idempotency_key text not null unique'), 'Idempotenzschlüssel im Ledger fehlt');
+assert.ok(sql.includes('referred_by_partner_id uuid references billing.whitelabel_partners'), 'Option-B-Spalte referred_by_partner_id fehlt');
+assert.ok(sql.includes('billing.partner_effective_rate_bps'), 'SQL-Funktion partner_effective_rate_bps fehlt');
 assert.ok(PARTNER_POLICY.reviewHoldDays === 30 && PARTNER_POLICY.maxPaidBillingMonths === 3);
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Cent-Rechnung, Feature-Flag (aus) und SQL-RLS geprüft');
+// 6) Option B: 20-%-Freischaltung über qualifizierten geworbenen Partner (nur neue eigene Abschlüsse)
+assert.equal(effectiveTierForPartnerDeal({ customerRank: 1, qualifiedRecruitedPartners: 0 }).rateBps, 1000);
+assert.equal(effectiveTierForPartnerDeal({ customerRank: 1, qualifiedRecruitedPartners: 1 }).rateBps, 2000);
+assert.equal(effectiveTierForPartnerDeal({ customerRank: 1, qualifiedRecruitedPartners: 1 }).unlockedByPartnerReferral, true);
+assert.equal(effectiveTierForPartnerDeal({ customerRank: 1, qualifiedRecruitedPartners: 1, unlockPolicy: { ...PARTNER_REFERRAL_UNLOCK, enabled: false } }).rateBps, 1000);
+const progB = partnerTierProgress(2, PARTNER_TIERS, { qualifiedRecruitedPartners: 1, recruitedPartnersTotal: 1 });
+assert.equal(progB.activeTier.rateBps, 2000);
+assert.equal(progB.partnerUnlock.unlocked, true);
+assert.equal(progB.nextTier, null);
+
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, Cent-Rechnung, Feature-Flag (aus) und SQL-RLS geprüft');

@@ -56,6 +56,13 @@ Deno.serve(handle(async (req) => {
   const includeTest = isPartnerSandboxAllowed();
   const store = pgPartnerStore();
   const tiers = await store.getTiers();
+  const unlockPolicy = store.getPartnerReferralUnlockConfig
+    ? await store.getPartnerReferralUnlockConfig()
+    : undefined;
+  const recruited =
+    unlockPolicy && store.countRecruitedPartnerProgress
+      ? await store.countRecruitedPartnerProgress(partner.id, unlockPolicy.recruitedPartnerMinConfirmedCustomers)
+      : { total: 0, qualified: 0 };
 
   const refRows = await db`
     select * from billing.whitelabel_partner_referrals
@@ -84,6 +91,9 @@ Deno.serve(handle(async (req) => {
     referrals: refRows.map((r) => mapReferral(r as Record<string, unknown>)),
     entries: ledgerRows.map((r) => mapLedger(r as Record<string, unknown>)),
     payouts: payoutRows.map((r) => mapPayout(r as Record<string, unknown>)),
+    recruitedPartnersTotal: recruited.total,
+    qualifiedRecruitedPartners: recruited.qualified,
+    unlockPolicy,
     site: SITE,
   });
 

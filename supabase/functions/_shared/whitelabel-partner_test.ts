@@ -6,10 +6,11 @@
 import { assertEquals, assertExists } from "jsr:@std/assert@1";
 import Stripe from "npm:stripe@23.1.0";
 import {
+  PARTNER_REFERRAL_UNLOCK,
   PARTNER_TIERS,
   calculateCommissionMinor,
+  effectiveTierForPartnerDeal,
   partnerTierProgress,
-  tierForCustomerRank,
 } from "../../../whitelabel-partner-policy.mjs";
 import {
   PartnerPilotEngine,
@@ -37,6 +38,14 @@ class InMemoryPartnerStore implements PartnerStore {
 
   async getTiers() {
     return PARTNER_TIERS;
+  }
+  async getPartnerReferralUnlockConfig() {
+    return PARTNER_REFERRAL_UNLOCK;
+  }
+  async countRecruitedPartnerProgress(partnerId: string, minConfirmedCustomers: number) {
+    const children = [...this.partners.values()].filter((p) => p.referredByPartnerId === partnerId && p.status !== "revoked");
+    const qualified = children.filter((p) => p.status === "active" && p.confirmedCustomersCount >= minConfirmedCustomers);
+    return { total: children.length, qualified: qualified.length };
   }
   async findPartnerByCode(code: string) {
     return [...this.partners.values()].find((p) => p.partnerCode === code) || null;
@@ -122,7 +131,13 @@ class InMemoryPartnerStore implements PartnerStore {
       const p = this.partners.get(r.partnerId)!;
       p.confirmedCustomersCount += 1;
       const rank = p.confirmedCustomersCount;
-      const lockedRateBps = tierForCustomerRank(rank, PARTNER_TIERS).rateBps;
+      const recruited = await this.countRecruitedPartnerProgress(p.id, PARTNER_REFERRAL_UNLOCK.recruitedPartnerMinConfirmedCustomers);
+      const lockedRateBps = effectiveTierForPartnerDeal({
+        customerRank: rank,
+        qualifiedRecruitedPartners: recruited.qualified,
+        tiers: PARTNER_TIERS,
+        unlockPolicy: PARTNER_REFERRAL_UNLOCK,
+      }).rateBps;
       r.status = "confirmed";
       r.confirmedCustomerRank = rank;
       r.lockedRateBps = lockedRateBps;
@@ -742,4 +757,178 @@ Deno.test("Fehlende Empfehlung, konkurrierende Empfehlung (kein Überschreiben),
   assertEquals(testBuy.booked, false);
   assertEquals(testBuy.reason, "test_purchase");
   assertExists(store.audit.find((a) => a.eventType === "referral_rejected_test_mode"));
+});
+
+Deno.test("Option B: 20-%-Freischaltung über qualifizierten geworbenen Partner (nur eigene neue Abschlüsse, nie rückwirkend, 0 % Sub-Affiliate)", async () => {
+  const { store, engine } = setup();
+  // Partner A (partner-alpha) wirbt Partner B (partner-beta) an
+  store.partners.get("partner-2")!.referredByPartnerId = "partner-1";
+
+  const baseMs = Date.parse("2026-03-01T00:00:00.000Z");
+
+  // 1) Partner A schließt Deal #1 ab -> bestätigt mit 10 % (noch kein geworbener Partner auf Level >= 5)
+  const t0 = new Date(baseMs).toISOString();
+  const t31 = new Date(baseMs + 31 * 86400_000).toISOString();
+  await engine.confirmLicenseActivation({
+    partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_a_1",
+    stripeCustomerId: "cus_a_1",
+    licenseId: "lic_a_1",
+    licenseActive: true,
+    customerEmail: "cfo@alpha-deal1.de",
+    plan: "business",
+    currency: "EUR",
+    livemode: false,
+    stripeEventId: "evt_a1_lic",
+    nowIso: t0,
+  });
+  await engine.recordInvoicePaid({
+    stripeEventId: "evt_a1_m1",
+    livemode: false,
+    partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_a_1",
+    stripeCustomerId: "cus_a_1",
+    customerEmail: "cfo@alpha-deal1.de",
+    plan: "business",
+    invoice: { id: "in_a1_m1", status: "paid", currency: "eur", amount_paid: 19900, tax: 0 },
+    paidAtIso: t0,
+  });
+  assertEquals(await engine.confirmDue(t31), 1);
+  assertEquals((await store.findReferralBySubscription("sub_a_1"))?.lockedRateBps, 1000);
+
+  // 2) Partner B bringt 4 bestätigte Kunden -> noch unter Level 5 -> Partner A bleibt bei 10 %
+  for (let i = 1; i <= 4; i++) {
+    const bt0 = new Date(baseMs + i * 86400_000).toISOString();
+    const bt31 = new Date(baseMs + (i + 31) * 86400_000).toISOString();
+    await engine.confirmLicenseActivation({
+      partnerCodeRaw: "partner-beta",
+      stripeSubscriptionId: `sub_b_${i}`,
+      stripeCustomerId: `cus_b_${i}`,
+      licenseId: `lic_b_${i}`,
+      licenseActive: true,
+      customerEmail: `buyer${i}@beta-client${i}.de`,
+      plan: "professional",
+      currency: "EUR",
+      livemode: false,
+      stripeEventId: `evt_b_${i}_lic`,
+      nowIso: bt0,
+    });
+    await engine.recordInvoicePaid({
+      stripeEventId: `evt_b_${i}_m1`,
+      livemode: false,
+      partnerCodeRaw: "partner-beta",
+      stripeSubscriptionId: `sub_b_${i}`,
+      stripeCustomerId: `cus_b_${i}`,
+      customerEmail: `buyer${i}@beta-client${i}.de`,
+      plan: "professional",
+      invoice: { id: `in_b_${i}_m1`, status: "paid", currency: "eur", amount_paid: 7900, tax: 0 },
+      paidAtIso: bt0,
+    });
+    assertEquals(await engine.confirmDue(bt31), 1);
+  }
+  const progBefore5 = partnerTierProgress(1, PARTNER_TIERS, {
+    qualifiedRecruitedPartners: (await store.countRecruitedPartnerProgress("partner-1", 5)).qualified,
+    recruitedPartnersTotal: 1,
+    unlockPolicy: PARTNER_REFERRAL_UNLOCK,
+  });
+  assertEquals(progBefore5.activeTier.rateBps, 1000);
+  assertEquals(progBefore5.partnerUnlock.unlocked, false);
+
+  // 3) Partner B bestätigt seinen 5. B2B-Neukunden -> Partner A erhält KEINE Provision auf Partner B, schaltet aber 20 % für EIGENE neue Abschlüsse frei!
+  const b5t0 = new Date(baseMs + 10 * 86400_000).toISOString();
+  const b5t31 = new Date(baseMs + 41 * 86400_000).toISOString();
+  await engine.confirmLicenseActivation({
+    partnerCodeRaw: "partner-beta",
+    stripeSubscriptionId: "sub_b_5",
+    stripeCustomerId: "cus_b_5",
+    licenseId: "lic_b_5",
+    licenseActive: true,
+    customerEmail: "buyer5@beta-client5.de",
+    plan: "professional",
+    currency: "EUR",
+    livemode: false,
+    stripeEventId: "evt_b_5_lic",
+    nowIso: b5t0,
+  });
+  await engine.recordInvoicePaid({
+    stripeEventId: "evt_b_5_m1",
+    livemode: false,
+    partnerCodeRaw: "partner-beta",
+    stripeSubscriptionId: "sub_b_5",
+    stripeCustomerId: "cus_b_5",
+    customerEmail: "buyer5@beta-client5.de",
+    plan: "professional",
+    invoice: { id: "in_b_5_m1", status: "paid", currency: "eur", amount_paid: 7900, tax: 0 },
+    paidAtIso: b5t0,
+  });
+  assertEquals(await engine.confirmDue(b5t31), 1);
+
+  // Keine Sub-Affiliate-Buchung für Partner A aus Partner Bs Verkäufen!
+  assertEquals(store.ledger.filter((e) => e.partnerId === "partner-1").length, 1);
+
+  // Nie rückwirkend: Monat 2 von Partner As altem Deal #1 bleibt fest bei 10 %!
+  const a1m2 = await engine.recordInvoicePaid({
+    stripeEventId: "evt_a1_m2",
+    livemode: false,
+    partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_a_1",
+    stripeCustomerId: "cus_a_1",
+    plan: "business",
+    invoice: { id: "in_a1_m2", status: "paid", currency: "eur", amount_paid: 19900, tax: 0 },
+    paidAtIso: b5t31,
+  });
+  assertEquals(a1m2.booked, true);
+  assertEquals(a1m2.entry?.rateBps, 1000);
+
+  // Partner As EIGENER NEUER Deal #2 erhält jetzt sofort 20 % (2000 bps)!
+  const a2t0 = new Date(baseMs + 42 * 86400_000).toISOString();
+  const a2t31 = new Date(baseMs + 73 * 86400_000).toISOString();
+  await engine.confirmLicenseActivation({
+    partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_a_2",
+    stripeCustomerId: "cus_a_2",
+    licenseId: "lic_a_2",
+    licenseActive: true,
+    customerEmail: "ceo@alpha-deal2.de",
+    plan: "business",
+    currency: "EUR",
+    livemode: false,
+    stripeEventId: "evt_a2_lic",
+    nowIso: a2t0,
+  });
+  const a2m1 = await engine.recordInvoicePaid({
+    stripeEventId: "evt_a2_m1",
+    livemode: false,
+    partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_a_2",
+    stripeCustomerId: "cus_a_2",
+    customerEmail: "ceo@alpha-deal2.de",
+    plan: "business",
+    invoice: { id: "in_a2_m1", status: "paid", currency: "eur", amount_paid: 19900, tax: 0 },
+    paidAtIso: a2t0,
+  });
+  assertEquals(a2m1.booked, true);
+  assertEquals(a2m1.entry?.rateBps, 2000);
+  assertEquals(a2m1.entry?.commissionMinor, 3980);
+  assertEquals(await engine.confirmDue(a2t31), 1);
+  assertEquals((await store.findReferralBySubscription("sub_a_2"))?.lockedRateBps, 2000);
+
+  // Partner-Portal-Payload für Partner A zeigt 20 % freigeschaltet, aber KEINE PII von Partner B oder dessen Kunden!
+  const recProgress = await store.countRecruitedPartnerProgress("partner-1", 5);
+  const portal = buildPartnerPortalPayload({
+    partner: store.partners.get("partner-1")!,
+    tiers: PARTNER_TIERS,
+    referrals: [...store.referrals.values()].filter((r) => r.partnerId === "partner-1"),
+    entries: store.ledger.filter((e) => e.partnerId === "partner-1"),
+    payouts: [],
+    recruitedPartnersTotal: recProgress.total,
+    qualifiedRecruitedPartners: recProgress.qualified,
+    unlockPolicy: PARTNER_REFERRAL_UNLOCK,
+  });
+  assertEquals(portal.progress.activeTier.rateBps, 2000);
+  assertEquals(portal.progress.partnerUnlock.unlocked, true);
+  const raw = JSON.stringify(portal);
+  assertEquals(raw.includes("partner-beta"), false);
+  assertEquals(raw.includes("beta-client"), false);
+  assertEquals(raw.includes("alpha-deal2"), false);
 });
