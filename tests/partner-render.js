@@ -59,10 +59,11 @@ module.exports = async function () {
       check(posted === 'POST' && after.msg === 'TEST-' + lang && !after.rowShown && p.url() === before, path + ': Anmeldung zeigt keine Antwort unter dem Feld ' + JSON.stringify({ posted, after }));
       await c.close();
     }
-    /* Tarifcheck-Karten (Girokonto-Vergleich, Kfz-Werbespiel): vor dem Klick keine Anfrage an Dritte, nach dem Klick Platz-Kennung und Skript von Tarifcheck. */
+    /* Tarifcheck-Karten (Girokonto, Kfz, Handytarife): vor dem Klick keine Anfrage an Dritte, nach dem Klick Platz-Kennung und Skript von Tarifcheck. */
     for (const [page, slot, btnText, id, script] of [
       ['/ratgeber/girokonto-gebuehren-sparen/', 'girokonto', /Girokonten vergleichen/, 'tcpp-iframe-giro', 'https://form.partner-versicherung.de/widgets/207896/tcpp-iframe-giro/giro-iframe.js'],
-      ['/ratgeber/kfz-versicherung-wechseln/', 'kfz', /Werbespiel starten/, 'kfz-game-iframe', 'https://www.tarifcheck-partnerprogramm.de/widgets/207896/kfz-game-iframe/kfz-game-iframe.js'],
+      ['/ratgeber/kfz-versicherung-wechseln/', 'kfz', /Kfz-Versicherung vergleichen/, 'kfz-iframe', 'https://www.tarifcheck-partnerprogramm.de/widgets/207896/kfz-iframe/kfz-iframe.js'],
+      ['/ratgeber/handy-internet-sparen/', 'mobilfunk', /Handytarife vergleichen/, 'c24pp-mobileservice-iframe', 'https://files.check24.net/widgets/auto/1182014/c24pp-mobileservice-iframe/sim-only-iframe.js'],
     ]) {
       const c = await b.newContext({ serviceWorkers: 'block' }); const p = await c.newPage(); const ext = [];
       await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); ext.push(u); return r.abort(); });
@@ -78,18 +79,33 @@ module.exports = async function () {
       check(ext.some(u => u === script), slot + ': Skript von Tarifcheck nicht angefordert');
       await c.close();
     }
-    /* Safari (sperrt Drittanbieter-Cookies): Girokonto-Knopf ist ein Link in neuen Tab statt eingebettetem Vergleich; vor dem Klick keine Anfrage an Dritte. */
-    {
+    /* Safari (sperrt Drittanbieter-Cookies): der Knopf ist ein Link in neuen Tab statt eingebettetem Vergleich; vor dem Klick keine Anfrage an Dritte. */
+    for (const [page, slot, href, pixel] of [
+      ['/ratgeber/girokonto-gebuehren-sparen/', 'girokonto', 'https://girokonto.check24.de/vergleich/?scope=TARIFCHECK&cpid=tarifcheck24&cpref=207896_1226_', 'https://a.partner-versicherung.de/click.php?pixel=yes&partner_id=207896'],
+      ['/ratgeber/kfz-versicherung-wechseln/', 'kfz', 'https://form.partner-versicherung.de/show2.php?aid=1226&cid=6&partner_id=207896&insurance_id=6&deviceoutput=desktop', 'https://a.partner-versicherung.de/click.php?pixel=yes&partner_id=207896'],
+      ['/ratgeber/handy-internet-sparen/', 'mobilfunk', 'https://a.check24.net/misc/click.php?pid=1182014&aid=18&deep=handytarife&cat=7', null],
+    ]) {
       const c = await b.newContext({ serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15' }); const p = await c.newPage(); const ext = [];
       await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); ext.push(u); return r.abort(); });
-      await p.goto(base + '/ratgeber/girokonto-gebuehren-sparen/', { waitUntil: 'load', timeout: 90000 });
+      await p.goto(base + page, { waitUntil: 'load', timeout: 90000 });
       await p.waitForFunction(() => typeof window.GK_partnerRender === 'function');
-      const a = p.locator('[data-partner="girokonto"] a.gk-out');
-      check(await a.count() === 1 && /^https:\/\/girokonto\.check24\.de\/vergleich\/\?scope=TARIFCHECK&cpid=tarifcheck24&cpref=207896_1226_$/.test(await a.getAttribute('href')) && /sponsored/.test(await a.getAttribute('rel')) && await a.getAttribute('target') === '_blank', 'Girokonto Safari: Link fehlt oder falsch');
-      check(await p.locator('[data-partner="girokonto"] button.gk-load').count() === 0, 'Girokonto Safari: eingebetteter Knopf darf nicht erscheinen');
-      check(ext.filter(u => /partner-versicherung|tarifcheck|check24/.test(u)).length === 0, 'Girokonto Safari: Anfrage an Dritte vor dem Klick');
+      const a = p.locator('[data-partner="' + slot + '"] a.gk-out');
+      check(await a.count() === 1 && await a.getAttribute('href') === href && /sponsored/.test(await a.getAttribute('rel')) && await a.getAttribute('target') === '_blank', slot + ' Safari: Link fehlt oder falsch');
+      check(await p.locator('[data-partner="' + slot + '"] button.gk-load').count() === 0, slot + ' Safari: eingebetteter Knopf darf nicht erscheinen');
+      check(ext.filter(u => /partner-versicherung|tarifcheck|check24/.test(u)).length === 0, slot + ' Safari: Anfrage an Dritte vor dem Klick');
       await a.evaluate(el => el.addEventListener('click', e => e.preventDefault())); await a.click(); await p.waitForTimeout(500);
-      check(ext.some(u => u.startsWith('https://a.partner-versicherung.de/click.php?pixel=yes&partner_id=207896')), 'Girokonto Safari: Klick wird nicht gemeldet');
+      check(!pixel || ext.some(u => u.startsWith(pixel)), slot + ' Safari: Klick wird nicht gemeldet');
+      await c.close();
+    }
+    /* Übersichtsseiten: jede Kachel hat ein Symbol und ein Ziel, das es gibt; der Ratgeber führt in vier Schritten. */
+    for (const [page, schritte] of [['/ratgeber/', 4], ['/rechner/', 0], ['/en/calculators/', 0]]) {
+      const c = await b.newContext({ serviceWorkers: 'block' }); const p = await c.newPage();
+      await p.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+      await p.goto(base + page, { waitUntil: 'load', timeout: 90000 });
+      const r = await p.evaluate(() => ({ cards: [...document.querySelectorAll('main .more.ic a')].map(a => ({ href: a.getAttribute('href'), ico: !!a.querySelector('.ico'), txt: (a.textContent || '').trim().length })), steps: document.querySelectorAll('ol.steps > li.step').length, nums: [...document.querySelectorAll('.step-n')].map(n => n.textContent) }));
+      check(r.cards.length > 8 && r.cards.every(k => k.ico && k.txt > 10), page + ': Kachel ohne Symbol oder Text');
+      check(r.steps === schritte && (schritte === 0 || r.nums.join() === '1,2,3,4'), page + ': Schritte falsch ' + JSON.stringify([r.steps, r.nums]));
+      for (const k of r.cards) { const u = new URL(k.href, base + page); const res = await c.request.get(u.href); check(res.status() === 200, page + ': Ziel fehlt ' + k.href); }
       await c.close();
     }
   } finally { await b.close(); }
