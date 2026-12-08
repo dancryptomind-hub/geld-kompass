@@ -2,6 +2,8 @@
 # aus data/dividends.json (Ausschüttungen der letzten 12 Monate, wöchentlich), data/markets.json (Kurse in EUR),
 # scripts/instruments.json (Namen, Typ) und data/dividend_meta.json (Abzeichen, Kurzinfo). Läuft im Workflow „Dividenden“.
 import json, html, os, datetime
+import csp
+import unify_chrome
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 J = lambda p: json.load(open(os.path.join(ROOT, p), encoding="utf-8"))
@@ -136,12 +138,20 @@ document.getElementById("dq").addEventListener("input",function(e){{q=e.target.v
 </body></html>'''
 
 
-for lang, path in (("de", "dividenden-kalender"), ("en", "en/dividend-calendar")):
-    d = os.path.join(ROOT, path)
-    os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(page(lang))
-print("Dividenden-Seiten:", len(rows()), "Werte")
 
-# Einheitlicher Rahmen (Kopfzeile, Fuß, ui.css) für alle öffentlichen Seiten
-import importlib.util as _ilu, os as _os
-_sp = _ilu.spec_from_file_location('unify_chrome', _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'unify_chrome.py')); _m = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_m); _m.run()
+# Der Dividenden-Workflow darf nur seine beiden Kalender umschreiben.
+for lang, folder in (("de", "dividenden-kalender"), ("en", "en/dividend-calendar")):
+    path = os.path.join(ROOT, folder, "index.html")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page(lang))
+    unify_chrome.process(path)
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    wrapped = csp.build(folder + "/index.html", source)
+    if wrapped is None:
+        raise ValueError("CSP konnte nicht erzeugt werden: " + folder)
+    if wrapped != source:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(wrapped)
+print("Dividenden-Seiten:", len(rows()), "Werte")

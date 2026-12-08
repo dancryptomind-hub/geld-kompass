@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   div:
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -20,17 +21,24 @@ jobs:
       - run: pip install yfinance==1.8.0
       - run: python scripts/dividends.py
       - run: python scripts/dividend_pages.py
-      - run: python scripts/csp.py   # neu erzeugte Seiten bekommen wieder ihren CSP-Tag
+      - run: python scripts/csp.py --check  # nur prüfen, keine fremden Seiten umschreiben
       - id: save
         run: |
           git config user.name "geld-kompass-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/dividends.json dividenden-kalender en/dividend-calendar
-          if ! git diff --cached --quiet; then git commit -m "Dividenden aktualisiert"; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+          if ! git diff --quiet; then
+            echo "Unerwartete Änderungen außerhalb der Dividenden-Dateien:"
+            git diff --name-only
+            exit 1
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Dividenden aktualisiert"
           git pull --rebase origin main
           git push origin HEAD:main
+          echo "changed=1" >> "$GITHUB_OUTPUT"
       - name: Tests starten (Veröffentlichung nur bei grünen Tests über „Webseite aktualisieren“)
-        if: always() && steps.save.outputs.changed == '1' && github.ref_name == 'main'
+        if: steps.save.outputs.changed == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run test.yml --ref main
