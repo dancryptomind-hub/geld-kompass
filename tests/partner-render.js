@@ -108,6 +108,16 @@ module.exports = async function () {
       for (const k of r.cards) { const u = new URL(k.href, base + page); const res = await c.request.get(u.href); check(res.status() === 200, page + ': Ziel fehlt ' + k.href); }
       await c.close();
     }
+    /* Alle öffentlichen Seiten: kein altes Kachel-Raster ohne Symbole mehr; Ratgeber mit Partner-Link: Partnerkasten unter der Zahl, kein „Alle Kosten“-Knopf. */
+    {
+      const fs = require('node:fs'), path = require('node:path'); const alt = [];
+      (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['.git', 'node_modules', 'scripts', 'tests', 'vendor', '_Backups', 'app', 'konto'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.html')) { const s = fs.readFileSync(p, 'utf8'); if (s.includes('<div class="more">') && s.includes('/ui.css')) alt.push(p); } } })('.');
+      check(alt.length === 0, 'Altes Kachel-Raster ohne Symbole auf: ' + alt.slice(0, 5).join(', '));
+      for (const slug of ['internet-anschluss-guenstiger', 'handy-internet-sparen', 'strom-gas-wechseln', 'kfz-versicherung-wechseln', 'girokonto-gebuehren-sparen']) {
+        const s = fs.readFileSync('ratgeber/' + slug + '/index.html', 'utf8');
+        check(!s.includes('href="/app/#recurring"') && s.includes('id="rgBridge"') && s.indexOf('id="rgRes"') < s.indexOf('data-partner=') && s.indexOf('data-partner=') < s.indexOf('Rechenbeispiel ohne Gewähr'), slug + ': Partnerkasten nicht im Fokus (Knopf/Brücke/Reihenfolge)');
+      }
+    }
   } finally { await b.close(); }
   if (bad.length) throw new Error('Partner-Plätze: ' + bad.join('; '));
   console.log('Partner-Plätze: Ledger/OneKey, Bitget DE+EN (London ausgeblendet), Partner je Sprache, Newsletter-Liste je Sprache.');

@@ -28,6 +28,10 @@ def icon_for(href):
         or re.fullmatch(r'(eur|usd|gbp|chf|try|gel|myr|vnd|rub|pln|btc|thb)-to-(eur|usd|gbp|chf|try|gel|myr|vnd|rub|pln|btc|thb)', slug)
     if m:
         return H.sym('%s→%s' % (CUR[m.group(1)], CUR[m.group(2)]))
+    if href.rstrip('/') in ('/rechner', '/en/calculators'):
+        return H.ico('sparplan')
+    if href.rstrip('/') in ('/ratgeber', '/en/guides'):
+        return H.ico('buch')
     for pat, name in KEYS:
         if re.search(pat, slug):
             return H.ico(name)
@@ -113,8 +117,66 @@ def rechner(rel, start_slug, start_text, hinweis):
     write(rel, s[:a] + main + s[b:])
 
 
+# ---------- Alle Seiten: unteres Kachel-Raster („Weitere Ratgeber / Rechner“) mit Symbolen ----------
+SKIP_DIRS = ('.git', 'node_modules', 'scripts', 'tests', 'vendor', '_Backups', 'app', 'konto')
+OLD_GRID = re.compile(r'<div class="more">(.*?)</div>', re.S)
+
+
+def alle_seiten():
+    geaendert = uebersprungen = 0
+    for dp, dn, fn in os.walk(ROOT):
+        dn[:] = sorted(d for d in dn if d not in SKIP_DIRS and not d.startswith('.'))
+        for f in sorted(fn):
+            if not f.endswith('.html'):
+                continue
+            p = os.path.join(dp, f)
+            s = open(p, encoding='utf-8').read()
+            if '<div class="more">' not in s:
+                continue
+            if '/ui.css' not in s:      # Seite ohne gemeinsamen Rahmen: Symbole wären ungestaltet
+                uebersprungen += 1
+                continue
+            neu = OLD_GRID.sub(lambda m: more(cards(m.group(1))) if cards(m.group(1)) else m.group(0), s)
+            if neu != s:
+                open(p, 'w', encoding='utf-8').write(neu)
+                geaendert += 1
+    print('Raster mit Symbolen: %d Seiten geändert, %d ohne ui.css übersprungen' % (geaendert, uebersprungen))
+
+
+# ---------- Ratgeber mit Partner-Link: Partnerkasten direkt unter der Zahl, kein zweiter Knopf daneben ----------
+PARTNER_SEITEN = ('internet-anschluss-guenstiger', 'handy-internet-sparen', 'strom-gas-wechseln', 'kfz-versicherung-wechseln', 'girokonto-gebuehren-sparen')
+CTA_ALLE_KOSTEN = re.compile(r'<div class="cta"><a href="/app/#recurring">.*?</a></div>\n?', re.S)
+BRUECKE_JS = (" var rb=$('rgBridge');if(rb)rb.textContent='Das sind '+f.format(y)+' im Jahr. Dafür arbeitest du '+wt+', nur für diesen einen Vertrag. Genau hier lohnt der Vergleich.';")
+
+
+def partner_fokus():
+    for slug in PARTNER_SEITEN:
+        rel = 'ratgeber/%s/index.html' % slug
+        s = read(rel)
+        s = CTA_ALLE_KOSTEN.sub('', s)
+        m = re.search(r'<div data-partner="([a-z0-9]+)" hidden></div>\n?', s)
+        if not m or 'id="rgBridge"' in s:
+            if 'id="rgBridge"' not in s:
+                print('Partner-Platz fehlt:', rel)
+            write(rel, s)
+            continue
+        slot = m.group(0).rstrip('\n')
+        s = s.replace(m.group(0), '', 1)
+        ziel = '<div class="res" id="rgRes"></div>\n'
+        if ziel not in s:
+            raise SystemExit('Ergebnis-Feld fehlt: ' + rel)
+        s = s.replace(ziel, ziel + '<p class="rg-bridge" id="rgBridge" aria-live="polite"></p>\n' + slot + '\n', 1)
+        anker = "$('rgBig').textContent=f.format(y)+' im Jahr';"
+        if anker not in s:
+            raise SystemExit('Rechen-Skript abweichend: ' + rel)
+        s = s.replace(anker, anker + BRUECKE_JS, 1)
+        write(rel, s)
+
+
 if __name__ == '__main__':
     ratgeber()
     rechner('rechner/index.html', 'notgroschen-rechner', 'Start hier', '<b>Neu hier?</b> Fang mit dem Notgroschen-Rechner an, dann Freiheitstage und Sparplan. Der Rest wartet, bis du ihn brauchst.')
     rechner('en/calculators/index.html', 'emergency-fund-calculator', 'Start here', '<b>New here?</b> Start with the emergency fund calculator, then freedom days and the savings plan. The rest can wait until you need it.')
+    partner_fokus()
+    alle_seiten()
     print('ok')

@@ -57,3 +57,10 @@ li.step .guide{margin:0;color:var(--muted,#a9b2c6);max-width:64ch}
 li.step .more{margin-left:0}
 h2.next{margin-top:34px}
 @media(max-width:560px){li.step{padding-left:16px}li.step .step-h{margin-left:-39px;gap:10px}li.step .step-n{flex-basis:40px;width:40px;height:40px;font-size:17px}}
+/* Ratgeber mit Partner-Link: der Partnerkasten ist der Blickfang direkt unter der Zahl (AIDA: Zahl = Aufmerksamkeit, Knopf = Handlung) */
+.rg-bridge{margin:18px 0 6px;font-size:1.08rem;line-height:1.45;font-weight:700;color:#f4f1ea}
+.rg-bridge:empty{display:none}
+.calc .gk-partner{border:1px solid rgba(227,181,90,.85);border-style:solid;background:linear-gradient(160deg,#2a3a68,#1d2d58);box-shadow:0 10px 34px rgba(227,181,90,.14);padding:20px 22px;gap:9px}
+.calc .gk-partner .gk-aida{font-size:1.22rem}
+.calc .gk-partner a.gk-btn,.calc .gk-partner button.gk-btn{padding:16px 28px;font-size:1.04rem;box-shadow:0 6px 22px rgba(227,181,90,.35)}
+@media(max-width:560px){.calc .gk-partner{padding:18px 16px}.calc .gk-partner .gk-btns>*{flex:1 1 100%}}
