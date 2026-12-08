@@ -27,6 +27,10 @@ FRAME = ["'self'", "https://geld-kompass.com", "https://*.tradingview.com", "htt
 EXTRA = {"app/index.html": ["window.onload=function(){window.print();}"]}
 # Nur die App lädt den Plus-Code (vom Server nach Prüfung des Kontos) als blob:-Skript.
 SCRIPT_EXTRA = {"app/index.html": ["blob:"]}
+# Nur diese Seite lädt nach Klick den Girokonto-Vergleich von Tarifcheck (Skript, Rahmen).
+GIRO = "ratgeber/girokonto-gebuehren-sparen/index.html"
+PAGE_FRAME = {GIRO: ["https://girokonto.check24.de"]}   # der Vergleich selbst läuft in einem Rahmen von CHECK24
+PAGE_HOSTS = {GIRO: ["https://form.partner-versicherung.de", "https://www.tarifchecks.de", "https://www.tarifcheck-partnerprogramm.de"]}
 
 TAG_RE = re.compile(r'[ \t]*<meta http-equiv="Content-Security-Policy" data-gk-csp[^>]*>\n?')
 SCRIPT_RE = re.compile(r"<script(\s[^>]*)?>(.*?)</script>", re.S | re.I)
@@ -54,12 +58,12 @@ def policy(hashes, rel=""):
     h = sorted(set(hashes))
     parts = [
         "default-src 'self'",
-        "script-src " + " ".join(SCRIPT + SCRIPT_EXTRA.get(rel, []) + h),
+        "script-src " + " ".join(SCRIPT + SCRIPT_EXTRA.get(rel, []) + PAGE_HOSTS.get(rel, []) + h),
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         "connect-src " + " ".join(CONNECT),
-        "frame-src " + " ".join(FRAME),
+        "frame-src " + " ".join(FRAME + PAGE_HOSTS.get(rel, []) + PAGE_FRAME.get(rel, [])),
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
