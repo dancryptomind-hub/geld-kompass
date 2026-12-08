@@ -26,7 +26,11 @@ FRAME = ["'self'", "https://geld-kompass.com", "https://*.tradingview.com", "htt
 # Skripte, die zur Laufzeit in neue Fenster geschrieben werden (erben die CSP der App)
 EXTRA = {"app/index.html": ["window.onload=function(){window.print();}"]}
 # Nur die App lädt den Plus-Code (vom Server nach Prüfung des Kontos) als blob:-Skript.
-SCRIPT_EXTRA = {"app/index.html": ["blob:"]}
+SCRIPT_EXTRA = {
+    "app/index.html": ["blob:"],
+    "ratgeber/kfz-versicherung-wechseln/werbespiel/index.html": ["https://www.tarifcheck-partnerprogramm.de/widgets/207896/kfz-game-iframe/kfz-game-iframe.js"],
+}
+FRAME_EXTRA = {"ratgeber/kfz-versicherung-wechseln/werbespiel/index.html": ["https://www.tarifcheck.de/werbemittel/monster-pursuit/"]}
 
 TAG_RE = re.compile(r'[ \t]*<meta http-equiv="Content-Security-Policy" data-gk-csp[^>]*>\n?')
 SCRIPT_RE = re.compile(r"<script(\s[^>]*)?>(.*?)</script>", re.S | re.I)
@@ -59,7 +63,7 @@ def policy(hashes, rel=""):
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         "connect-src " + " ".join(CONNECT),
-        "frame-src " + " ".join(FRAME),
+        "frame-src " + " ".join(FRAME + FRAME_EXTRA.get(rel, [])),
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
