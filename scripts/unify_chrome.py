@@ -7,7 +7,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'https://geld-kompass.com'
 LOGO = '<img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34">'
 SKIP = ('app/', 'konto/', 'go/', 'en/go/', 'start/', 'buchbegruessung/', 'en/advertising/', 'node_modules/', 'tests/', '_')
-TECHNICAL_PAGES = {'ratgeber/kfz-versicherung-wechseln/werbespiel/index.html'}
 UI = '<link rel="stylesheet" href="/ui.css?v=1">'
 
 def chrome(lang, other, bilingual):
@@ -44,7 +43,7 @@ def chrome(lang, other, bilingual):
 
 def process(path):
     rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
-    if rel in TECHNICAL_PAGES or rel.startswith(SKIP) or '/_' in rel:
+    if rel.startswith(SKIP) or '/_' in rel:
         return False
     s = open(path, encoding='utf-8').read()
     if 'http-equiv="refresh"' in s:

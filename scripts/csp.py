@@ -26,15 +26,13 @@ FRAME = ["'self'", "https://geld-kompass.com", "https://*.tradingview.com", "htt
 # Skripte, die zur Laufzeit in neue Fenster geschrieben werden (erben die CSP der App)
 EXTRA = {"app/index.html": ["window.onload=function(){window.print();}"]}
 # Nur die App lädt den Plus-Code (vom Server nach Prüfung des Kontos) als blob:-Skript.
-SCRIPT_EXTRA = {
-    "app/index.html": ["blob:"],
-    "ratgeber/kfz-versicherung-wechseln/werbespiel/index.html": ["https://www.tarifcheck-partnerprogramm.de/widgets/207896/kfz-game-iframe/kfz-game-iframe.js"],
-}
-FRAME_EXTRA = {"ratgeber/kfz-versicherung-wechseln/werbespiel/index.html": ["https://www.tarifcheck.de/werbemittel/monster-pursuit/"]}
+SCRIPT_EXTRA = {"app/index.html": ["blob:"]}
 # Nur diese Seite lädt nach Klick den Girokonto-Vergleich von Tarifcheck (Skript, Rahmen).
 GIRO = "ratgeber/girokonto-gebuehren-sparen/index.html"
-PAGE_FRAME = {GIRO: ["https://girokonto.check24.de"]}   # der Vergleich selbst läuft in einem Rahmen von CHECK24
-PAGE_HOSTS = {GIRO: ["https://form.partner-versicherung.de", "https://www.tarifchecks.de", "https://www.tarifcheck-partnerprogramm.de"]}
+KFZ = "ratgeber/kfz-versicherung-wechseln/index.html"   # Werbespiel von Tarifcheck, lädt nach Klick
+PAGE_FRAME = {GIRO: ["https://girokonto.check24.de"], KFZ: ["https://www.tarifcheck.de"]}   # der Vergleich selbst läuft in einem Rahmen von CHECK24
+PAGE_HOSTS = {GIRO: ["https://form.partner-versicherung.de", "https://www.tarifchecks.de", "https://www.tarifcheck-partnerprogramm.de"],
+              KFZ: ["https://www.tarifcheck-partnerprogramm.de", "https://form.partner-versicherung.de", "https://www.tarifcheck.de"]}
 
 TAG_RE = re.compile(r'[ \t]*<meta http-equiv="Content-Security-Policy" data-gk-csp[^>]*>\n?')
 SCRIPT_RE = re.compile(r"<script(\s[^>]*)?>(.*?)</script>", re.S | re.I)
@@ -67,7 +65,7 @@ def policy(hashes, rel=""):
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         "connect-src " + " ".join(CONNECT),
-        "frame-src " + " ".join(FRAME + FRAME_EXTRA.get(rel, []) + PAGE_HOSTS.get(rel, []) + PAGE_FRAME.get(rel, [])),
+        "frame-src " + " ".join(FRAME + PAGE_HOSTS.get(rel, []) + PAGE_FRAME.get(rel, [])),
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
