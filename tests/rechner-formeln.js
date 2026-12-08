@@ -13,11 +13,21 @@ const bad = [];
 const norm = s => String(s).replace(/ | /g, ' ').replace(/\s+/g, ' ').trim();
 (async () => {
   const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
-  const run = async (slug, vals, read = ['big', 'bigsub', 'res']) => {
+  const run = async (slug, vals, read = ['big', 'bigsub', 'res'], marketFixture) => {
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(BASE + '/rechner/' + slug + '/'); await p.waitForTimeout(600);
+    if (marketFixture) {
+      const markets = new URL('/data/markets.json', BASE).href;
+      await p.route(markets, route => route.fulfill({ json: { fx: marketFixture } }));
+      await p.goto(BASE + '/rechner/' + slug + '/');
+    } else {
+      await p.goto(BASE + '/rechner/' + slug + '/'); await p.waitForTimeout(600);
+    }
     await p.evaluate(v => { Object.keys(v).forEach(id => { const el = document.getElementById(id); if (!el) throw new Error('Feld fehlt: ' + id); el.value = v[id]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }); }, vals);
-    await p.waitForTimeout(500);
+    if (marketFixture) {
+      await p.waitForFunction(() => /\d/.test(document.getElementById('big')?.textContent || ''));
+    } else {
+      await p.waitForTimeout(500);
+    }
     const out = {}; for (const id of read) out[id] = norm(await p.evaluate(id => (document.getElementById(id) || {}).innerText || '', id));
     if (errs.length) bad.push(slug + ': JS-Fehler ' + errs.join(' | ')); await p.close(); return out;
   };
@@ -61,10 +71,13 @@ const norm = s => String(s).replace(/ | /g, ' ').replace(/\s+/g, ' ').trim();
   { const ix = R('data/hicp_annual.json').DE.index, f = ix['2025'] / ix['2010'];
     const o = await run('inflationsrechner', { geo: 'DE', amt: '100', y0: '2010', y1: '2025' }); has('Inflation Kaufkraft', o.big, eur0(100 / f)); has('Inflation brauchst du', o.res, eur0(100 * f)); }
 
-  // 10) Währung: 100 € in Dollar und 100 $ in Euro mit dem Kurs der Seite (Basis EUR).
-  { const rt = R('data/markets.json').fx.rates;
-    const o1 = await run('euro-in-dollar', { amt: '100' }); has('Euro in Dollar', o1.big, de.format(Math.round(100 * rt.USD)));
-    const o2 = await run('dollar-in-euro', { amt: '100' }); has('Dollar in Euro', o2.big, de.format(Math.round(100 / rt.USD))); }
+  // 10) Fester Kurs mit Nachkommastellen, damit tägliche Kursupdates den Test nicht verändern.
+  // 100 × 1,0865 = 108,65 USD; 100 ÷ 1,0865 = 92,038… EUR (Anzeige: 92,04 EUR).
+  { const fx = { rates: { EUR: 1, USD: 1.0865 } };
+    for (const [slug, expected] of [['euro-in-dollar', '108,65 $'], ['dollar-in-euro', '92,04 €']]) {
+      const { big } = await run(slug, { amt: '100' }, ['big'], fx);
+      if (big !== expected) bad.push(slug + ': erwartet „' + expected + '“, angezeigt „' + big + '“');
+    } }
 
   await b.close();
   if (bad.length) { console.error('FEHLER:\n' + bad.join('\n')); process.exit(1); }
