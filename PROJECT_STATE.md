@@ -80,3 +80,10 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 - Vor Veröffentlichung: Klauseln und Partner-Portal-Anleitung für dieses Werbemittel prüfen; Desktop/Mobilvorschau inkl. CSP, bewusstem Laden, Schließen, Rendering und Tracking ohne künstliche Konversion verifizieren. Kein Produktionsdeploy erfolgt.
 
 - CI-Nachtrag: Nur der exakte technische Spielrahmen ist vom allgemeinen Layout-Scan ausgenommen und wird im eigenen Browser-Test auf Mobil/Desktop geprüft. Der öffentliche Kfz-Ratgeber bleibt im Layout-Test, alle Seiten bleiben in der CSP-Prüfung. Der Browser-Test simuliert Anbieter-Skript, Spiel und Ladefehler; er erzeugt keine Partner-Requests oder Conversions. Die echte Anbieter-/Trackingabnahme bleibt offen.
+
+## Ergänzung 2026-12-08 · Wiederkehrende CI-Fehler (Review-Branch)
+
+- Branch `dot/ci-regression-fixes-dec08`, Basis `d1aab5d`. Keine Änderung an Zahlungswegen, Produktseiten oder Veröffentlichung.
+- Der Währungstest prüft die deutschen EUR/USD-Rechner in beide Richtungen gegen einen festen Kurs mit exakter Cent-Anzeige. Der öffentliche Layout-Test wartet auf das DOM und sein echtes Bereitschaftssignal statt auf alle Nebenressourcen. Der bestehende Browser-CSP-Test bleibt erhalten; der generierte CSP-Stand wird zusätzlich schon vor dem Browserstart geprüft.
+- Der Dividenden-Generator fasst nur noch die beiden Kalender an. Am früheren Fehlerstand `1b56734` schrieb der alte Generator auch `globus/index.html` um; diese Änderung blieb außerhalb der erlaubten Commit-Pfade liegen. Neues Verhalten lokal mit vorhandenen Daten verifiziert: nur zwei Kalender geändert, vollständiger CSP-Check grün. Tests auf `main` erst nach erfolgreichem Push anstoßen.
+- Nächster Schritt: vollständigen PR-Testlauf prüfen und sicher zusammenführen. Das isolierte Werbespiel in PR #50 getrennt abnehmen; diese Änderung schließt keine öffentlichen Seiten aus dem visuellen Test aus.

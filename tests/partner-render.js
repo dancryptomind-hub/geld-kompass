@@ -18,7 +18,9 @@ module.exports = async function () {
         for (const k of ['tagesgeld', 'ruhestand', 'internet', 'energie']) { const d = document.createElement('div'); d.setAttribute('data-partner', k); d.hidden = true; document.body.appendChild(d); }
         window.GK_partnerRender();
         const aida = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? [...el.querySelectorAll('.gk-partner > *')].map(n => n.tagName + (n.classList.contains('gk-aida') ? '.aida' : '')).join(' ') : null; };
-        return { internet: links('internet'), energie: links('energie'), aidaE: aida('energie'), aidaI: aida('internet'), wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
+        const btn = k => { const el = document.querySelector('[data-partner="' + k + '"]'); return el && !el.hidden ? el.querySelectorAll('a.gk-btn').length : 0; };
+        const ze = document.querySelector('[data-partner="energie"] small.gk-disc');
+        return { btnE: btn('energie'), btnI: btn('internet'), ohneGrossesLabel: !document.querySelector('.gk-ad'), hinweis: ze ? ze.textContent : '', hinweisKlein: ze ? parseFloat(getComputedStyle(ze).fontSize) <= 11.5 : false, internet: links('internet'), energie: links('energie'), aidaE: aida('energie'), aidaI: aida('internet'), wallet: links('wallet'), boerse: links('boerse'), tg: links('tagesgeld'), rs: links('ruhestand'), rel: [...document.querySelectorAll('[data-partner] a[rel~=sponsored]')].every(a => a.target === '_blank' && /noopener/.test(a.rel)),
           news: [...document.querySelectorAll('[data-partner="newsletter"] form')].map(f => ({ action: f.action, locale: (f.querySelector('input[name=locale]') || {}).value, email: !!f.querySelector('input[type=email][name=EMAIL][required]'), trap: !!f.querySelector('input[name=email_address_check]') })) };
       });
       check(JSON.stringify(r.wallet) === JSON.stringify(['https://shop.ledger.com/?r=1e97005dc72e', 'https://onekey.so/r/G3MP1J']), path + ': Ledger/OneKey falsch ' + JSON.stringify(r.wallet));
@@ -31,8 +33,9 @@ module.exports = async function () {
       if (lang === 'de') {
         check(JSON.stringify(r.internet) === JSON.stringify([K + 'dsl-anbieterwechsel&cat=4']), path + ': DSL-Link falsch ' + JSON.stringify(r.internet));
         check(JSON.stringify(r.energie) === JSON.stringify([K + 'stromanbieter-wechseln&cat=1', K + 'gasanbieter-wechseln&cat=3']), path + ': Strom/Gas-Links falsch ' + JSON.stringify(r.energie));
-        check(/^A B\.aida P P A A SMALL$/.test(r.aidaE), path + ': AIDA-Aufbau Energie falsch ' + r.aidaE);
-        check(/^A B\.aida P P A SMALL$/.test(r.aidaI), path + ': AIDA-Aufbau Internet falsch ' + r.aidaI);
+        check(r.aidaE === 'B.aida P P DIV SMALL' && r.btnE === 2, path + ': AIDA-Aufbau Energie falsch ' + r.aidaE + ' / Knöpfe ' + r.btnE);
+        check(r.aidaI === 'B.aida P P DIV SMALL' && r.btnI === 1, path + ': AIDA-Aufbau Internet falsch ' + r.aidaI + ' / Knöpfe ' + r.btnI);
+        check(r.ohneGrossesLabel && r.hinweis.startsWith('Anzeige') && r.hinweisKlein, path + ': Kasten: grosses Partner-Label noch da oder Hinweis nicht klein ' + JSON.stringify({ l: r.ohneGrossesLabel, h: r.hinweis, k: r.hinweisKlein }));
       } else check(r.internet === null && r.energie === null, path + ': CHECK24 darf auf Englisch nicht erscheinen');
       /* Volle Adresse samt '==' am Ende: ohne die zwei Zeichen antwortet Brevo nur mit „Invalid token“. */
       const want = lang === 'de' ? '/serve/MUIFAPNxLYM8' : '/serve/MUIFAHvkiQ5m';
@@ -54,6 +57,22 @@ module.exports = async function () {
       await p.waitForFunction(() => { const m = document.querySelector('[data-partner="newsletter"] .gk-news-msg'); return m && !m.hidden; }, null, { timeout: 15000 }).catch(() => {});
       const after = await f.evaluate(el => ({ msg: el.querySelector('.gk-news-msg').textContent, rowShown: getComputedStyle(el.querySelector('.gk-news-row')).display !== 'none' }));
       check(posted === 'POST' && after.msg === 'TEST-' + lang && !after.rowShown && p.url() === before, path + ': Anmeldung zeigt keine Antwort unter dem Feld ' + JSON.stringify({ posted, after }));
+      await c.close();
+    }
+    /* Girokonto-Vergleich (Tarifcheck): vor dem Klick keine Anfrage an Dritte, nach dem Klick Platz-Kennung und Skript von Tarifcheck. */
+    {
+      const c = await b.newContext({ serviceWorkers: 'block' }); const p = await c.newPage(); const ext = [];
+      await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); ext.push(u); return r.abort(); });
+      await p.goto(base + '/ratgeber/girokonto-gebuehren-sparen/', { waitUntil: 'load', timeout: 90000 });
+      await p.waitForFunction(() => typeof window.GK_partnerRender === 'function');
+      const vor = ext.filter(u => /partner-versicherung|tarifcheck|check24/.test(u)).length;
+      check(vor === 0, 'Girokonto: Anfrage an Tarifcheck schon vor dem Klick (' + vor + ')');
+      const btn = p.locator('[data-partner="girokonto"] button.gk-load');
+      check(await btn.count() === 1 && /Girokonten vergleichen/.test(await btn.textContent()), 'Girokonto: Knopf fehlt');
+      check(await p.locator('[data-partner="girokonto"] .gk-disc a[href="/werbung/"]').count() === 1, 'Girokonto: Anzeige-Hinweis fehlt');
+      await btn.click(); await p.waitForTimeout(800);
+      check(await p.locator('#tcpp-iframe-giro').count() === 1, 'Girokonto: Platz tcpp-iframe-giro nicht angelegt');
+      check(ext.some(u => u === 'https://form.partner-versicherung.de/widgets/207896/tcpp-iframe-giro/giro-iframe.js'), 'Girokonto: Skript von Tarifcheck nicht angefordert');
       await c.close();
     }
   } finally { await b.close(); }
