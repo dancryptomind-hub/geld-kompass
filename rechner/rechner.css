@@ -25,6 +25,7 @@ h3{font-size:18px;margin:22px 0 6px}
 p{margin:0 0 14px}
 .card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:22px}
 .calc .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.calc .grid>label{justify-content:flex-end} /* Eingabefelder stehen auf einer Höhe, auch wenn eine Beschriftung zwei Zeilen braucht */
 .calc label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600}
 .calc input,.calc select{font:inherit;font-size:17px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-width:0}
 .calc input:focus,.calc select:focus{outline:2px solid var(--gold);outline-offset:1px}
