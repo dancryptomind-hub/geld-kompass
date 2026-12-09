@@ -39,3 +39,28 @@ main.wrap h1{font-size:clamp(30px,4.6vw,44px)}
 header.top.gk-chrome .gk-language{display:none!important}
 header.top.gk-chrome .wrap{flex-wrap:nowrap!important}header.top.gk-chrome nav{flex-basis:auto!important}header.top.gk-chrome nav a{white-space:nowrap!important}
 @media(max-width:520px){header.top.gk-chrome .wrap{flex-wrap:wrap!important;row-gap:6px;padding:10px 12px}header.top.gk-chrome nav{flex:1 0 100%!important;justify-content:space-between;border-top:1px solid rgba(227,181,90,.16);padding-top:6px}}
+/* Übersichtsseiten /rechner/ und /ratgeber/: Symbol je Punkt, Wegweiser in Schritten (scripts/hub_wegweiser.py) */
+.more.ic a{display:flex;gap:12px;align-items:flex-start}
+.more.ic .ico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;border:1px solid rgba(227,181,90,.45);background:rgba(227,181,90,.08);display:grid;place-items:center}
+.more.ic .ico svg{width:22px;height:22px}
+.more.ic .ico.sym{font:800 12px/1 Figtree,system-ui,sans-serif;color:#e3b55a;white-space:nowrap}
+.more.ic .tx{display:block;min-width:0}
+.more.ic .badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#f0c56a,#c99227);color:#1a1405;font:800 10.5px/1.4 Figtree,system-ui,sans-serif;font-style:normal;letter-spacing:.03em;text-transform:uppercase;vertical-align:2px}
+.neu-hier{margin:14px 0 4px;padding:12px 14px;border-left:3px solid #e3b55a;background:rgba(227,181,90,.07);border-radius:0 12px 12px 0;color:var(--muted,#a9b2c6)}
+.neu-hier b{color:#f4f1ea}
+ol.steps{list-style:none;margin:8px 0 0;padding:0;counter-reset:none}
+li.step{margin:0;padding:22px 0 8px 22px;border-left:2px dashed rgba(227,181,90,.35);position:relative}
+li.step .step-h{display:flex;gap:14px;align-items:flex-start;margin-left:-45px}
+li.step .step-n{flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#f0c56a,#c99227);color:#1a1405;font:800 20px/1 Figtree,system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 0 0 5px #0e1730}
+li.step h2{margin:2px 0 4px}
+li.step .guide{margin:0;color:var(--muted,#a9b2c6);max-width:64ch}
+li.step .more{margin-left:0}
+h2.next{margin-top:34px}
+@media(max-width:560px){li.step{padding-left:16px}li.step .step-h{margin-left:-39px;gap:10px}li.step .step-n{flex-basis:40px;width:40px;height:40px;font-size:17px}}
+/* Ratgeber mit Partner-Link: der Partnerkasten ist der Blickfang direkt unter der Zahl (AIDA: Zahl = Aufmerksamkeit, Knopf = Handlung) */
+.rg-bridge{margin:18px 0 6px;font-size:1.08rem;line-height:1.45;font-weight:700;color:#f4f1ea}
+.rg-bridge:empty{display:none}
+.calc .gk-partner{border:1px solid rgba(227,181,90,.85);border-style:solid;background:linear-gradient(160deg,#2a3a68,#1d2d58);box-shadow:0 10px 34px rgba(227,181,90,.14);padding:20px 22px;gap:9px}
+.calc .gk-partner .gk-aida{font-size:1.22rem}
+.calc .gk-partner a.gk-btn,.calc .gk-partner button.gk-btn{padding:16px 28px;font-size:1.04rem;box-shadow:0 6px 22px rgba(227,181,90,.35)}
+@media(max-width:560px){.calc .gk-partner{padding:18px 16px}.calc .gk-partner .gk-btns>*{flex:1 1 100%}}

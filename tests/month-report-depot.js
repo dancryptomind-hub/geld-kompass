@@ -43,10 +43,35 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
         { id: 'h3', s: 'VWCE.DE', qty: 100, buy: 60, tx: [{ d: a.today, k: 'in', q: 100, p: 60 }] }], cache: {}, cur: 'EUR' } };
     localStorage.setItem('geldkompass.v3', JSON.stringify(S)); localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 })); localStorage.setItem('geld-kompass-currency', 'EUR');
   }, { M1, M3, today });
-  const read = () => p.evaluate(() => document.getElementById('mrCard').innerText);
-  const until = async re => { for (let i = 0; i < 40; i++) { const t = await read(); if (re.test(t) && !/werden geladen/.test(t)) return t; await p.waitForTimeout(250); } return read(); };
+  const readMonth = async (month, phase) => {
+    const monthName = new Date(month + '-01T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    // Poll from Node: Playwright's page.waitForFunction compiles the
+    // predicate in-page, which the deployed Content Security Policy disallows.
+    // The picker can update before the report; accept one atomic DOM snapshot.
+    const deadline = performance.now() + 10_000;
+    const heading = 'Depot im ' + monthName;
+    let state;
+    do {
+      const snapshot = await p.evaluate(() => {
+        const card = document.getElementById('mrCard');
+        const text = card?.innerText ?? '';
+        return {
+          text,
+          selected: card?.querySelector('[data-mrpick]')?.value,
+          title: card?.querySelector('.mrdep > h3')?.firstChild?.textContent?.trim(),
+          headings: Array.from(card?.querySelectorAll('.mrdiv > h3') ?? [], h => h.innerText),
+          loading: /werden geladen/.test(text),
+        };
+      });
+      const { text, ...observed } = snapshot;
+      state = observed;
+      if (state.selected === month && state.title === heading && !state.loading) return text;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } while (performance.now() < deadline);
+    throw new Error(phase + ': Depotbericht für ' + month + ' nicht bereit; Zustand: ' + JSON.stringify(state));
+  };
   await p.goto(BASE + '/app/?lang=de&r=1#overview');
-  let t = await until(/Depot im/);
+  let t = await readMonth(M1, 'Vormonat');
   const line = (txt, label) => { const l = txt.split('\n').find(x => x.startsWith(label) || x.includes(label)); return l || ''; };
   const after = (txt, label) => { const i = txt.split('\n').findIndex(x => x.trim() === label); return i < 0 ? '' : txt.split('\n').slice(i + 1, i + 3).join(' '); };
   // Vormonat
@@ -60,7 +85,16 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   if (!/Allianz/.test(line(t, 'Stärkste Positionen') + t.split('Stärkste Positionen')[1]?.slice(0, 80))) bad.push('Stärkste Position fehlt');
   if (!/durch Kursbewegungen/.test(t)) bad.push('Kopfzeile erwähnt die Depot-Entwicklung nicht');
   // laufender Monat
-  await p.selectOption('#mrCard [data-mrpick]', M0); t = await until(/Depot im/);
+  // The app can replace the entire select when late prices arrive. Access the
+  // live node, change the value and dispatch the UI events in one browser task.
+  await p.evaluate(month => {
+    const select = document.querySelector('#mrCard [data-mrpick]');
+    if (!select) throw new Error('Monatsauswahl fehlt');
+    select.value = month;
+    if (select.value !== month) throw new Error('Monat nicht zur Auswahl verfügbar: ' + month);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }, M0);
+  t = await readMonth(M0, 'Laufender Monat');
   const g0 = eur(after(t, 'Kursgewinn/-verlust'));
   if (!near(g0, 245.45)) bad.push('Laufender Monat Kursgewinn ' + g0 + ' statt 245,45 (Vanguard darf keinen Scheingewinn bringen)');
   if (!near(eur(after(t, 'Einnahmen')), 3000)) bad.push('Laufender Monat Einnahmen ' + after(t, 'Einnahmen') + ' statt 3.000 (kein Dividenden-Durchschnitt beimischen)');
@@ -77,7 +111,7 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   SERIES['ALV.DE'].m[M2] = 380;
   await p.goto(BASE + '/robots.txt');
   await p.evaluate(a => { const S = JSON.parse(localStorage.getItem('geldkompass.v3')); S.own.hold = [{ id: 'h1', s: 'ALV.DE', qty: 10, tx: [{ d: a.M3 + '-10', k: 'in', q: 10, p: 400 }] }]; S.calc.mr = a.M2; localStorage.setItem('geldkompass.v3', JSON.stringify(S)); }, { M2, M3 });
-  await p.goto(BASE + '/app/?lang=de&r=2#overview'); t = await until(/Depot im/);
+  await p.goto(BASE + '/app/?lang=de&r=2#overview'); t = await readMonth(M2, 'Gegenprobe Kurssturz');
   if (!near(eur(after(t, 'Kursgewinn/-verlust')), -200)) bad.push('Kurssturz ' + M2 + ': ' + after(t, 'Kursgewinn/-verlust') + ' statt −200');
   if (!/verloren/.test(t)) bad.push('Kopfzeile nennt den Verlust nicht');
   if (errs.length) bad.push('JS-Fehler: ' + errs.join(' | '));
