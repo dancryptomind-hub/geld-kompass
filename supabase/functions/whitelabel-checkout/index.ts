@@ -3,7 +3,7 @@ import { checkoutQuote } from "../../../whitelabel-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
 import { whiteLabelInvoiceFooter } from "../_shared/fulfillment-policy.ts";
 import { handle,json,HttpError,readJson,rateLimit,userFrom,sql,stripe,customerFor,ensureWhiteLabelPrice,ensureWhiteLabelOfferCoupon,SITE } from "../_shared/billing.ts";
-import { PartnerPilotEngine, isPartnerPilotEnabled, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 Deno.serve(handle(async(req)=>{
@@ -29,10 +29,11 @@ Deno.serve(handle(async(req)=>{
  }
  const rows=await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state) values(${guest?null:user!.id},'stripe',${plan},${currency},${quote.amount},${quote.regularAmount},${quote.domainLimit},${quote.offer?.id||null},'reserved') returning id`;
  const intent=String(rows[0].id),price=await ensureWhiteLabelPrice(quote),coupon=await ensureWhiteLabelOfferCoupon(quote),customer=guest?null:await customerFor(user!);
- // Optionaler B2B-Partnerpilot: nur aktiv, wenn WHITELABEL_PARTNER_PILOT_ENABLED=1. Niemals Auswirkung auf Preise oder bestehende Checkouts.
+ // Optionaler B2B-Partnerpilot: nur aktiv, wenn serverseitig freigeschaltet. Niemals Auswirkung auf Preise oder bestehende Checkouts.
  let partnerCode:string|null=null;
- if(isPartnerPilotEnabled()&&body.partner_ref){
-  const partnerEngine=new PartnerPilotEngine(pgPartnerStore(),isPartnerSandboxAllowed());
+ const partnerStore=body.partner_ref?pgPartnerStore():null;
+ if(partnerStore&&await isPartnerPilotActive(partnerStore)){
+  const partnerEngine=new PartnerPilotEngine(partnerStore,isPartnerSandboxAllowed());
   const validated=await partnerEngine.validateCheckoutReferral({rawPartnerCode:body.partner_ref,buyerUser:guest?null:{id:user!.id,email:user!.email},buyerStripeCustomerId:customer}).catch(()=>null);
   if(validated){
    partnerCode=validated.partnerCode;

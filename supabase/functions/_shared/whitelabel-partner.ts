@@ -23,6 +23,16 @@ export function isPartnerPilotEnabled(): boolean {
   return Deno.env.get("WHITELABEL_PARTNER_PILOT_ENABLED") === "1";
 }
 
+export async function isPartnerPilotActive(store?: Pick<PartnerStore, "isPilotEnabled">): Promise<boolean> {
+  const envFlag = Deno.env.get("WHITELABEL_PARTNER_PILOT_ENABLED");
+  if (envFlag === "0") return false;
+  if (envFlag === "1") return true;
+  if (store?.isPilotEnabled) {
+    return await store.isPilotEnabled().catch(() => false);
+  }
+  return false;
+}
+
 export function isPartnerSandboxAllowed(): boolean {
   return Deno.env.get("STRIPE_SANDBOX_MODE") === "1";
 }
@@ -132,6 +142,7 @@ export interface PayoutRecord {
 }
 
 export interface PartnerStore {
+  isPilotEnabled?(): Promise<boolean>;
   getTiers(): Promise<typeof PARTNER_TIERS>;
   getPartnerReferralUnlockConfig?(): Promise<PartnerReferralUnlockConfig>;
   countRecruitedPartnerProgress?(

@@ -12,7 +12,7 @@ import {
 import { HttpError, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
 import {
   PartnerPilotEngine,
-  isPartnerPilotEnabled,
+  isPartnerPilotActive,
   isPartnerSandboxAllowed,
   summarizeBalancesByCurrency,
 } from "../_shared/whitelabel-partner.ts";
@@ -20,7 +20,8 @@ import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from ".
 
 Deno.serve(handle(async (req) => {
   if (!["GET", "POST"].includes(req.method)) throw new HttpError(405, "method_not_allowed");
-  if (!isPartnerPilotEnabled()) throw new HttpError(503, "partner_pilot_not_enabled");
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) throw new HttpError(503, "partner_pilot_not_enabled");
 
   const user = await userFrom(req);
   if (!user || !user.email_confirmed_at) throw new HttpError(401, "login_required");
@@ -29,7 +30,6 @@ Deno.serve(handle(async (req) => {
 
   const db = sql();
   const includeTest = isPartnerSandboxAllowed();
-  const store = pgPartnerStore();
   const engine = new PartnerPilotEngine(store, includeTest);
 
   if (req.method === "POST") {

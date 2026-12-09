@@ -9,6 +9,7 @@ alter table billing.whitelabel_checkouts add column if not exists partner_code t
 -- 1) Zentrale, konfigurierbare Staffel- und Piloteinstellungen (Singleton).
 create table if not exists billing.whitelabel_partner_config (
   id text primary key check (id = 'default'),
+  pilot_enabled boolean not null default false,
   tiers jsonb not null,
   partner_referral_unlock jsonb not null default '{"enabled":true,"unlockRateBps":2000,"minRecruitedQualifiedPartners":1,"recruitedPartnerMinConfirmedCustomers":5}'::jsonb,
   review_hold_days integer not null default 30 check (review_hold_days >= 1 and review_hold_days <= 180),
@@ -19,9 +20,10 @@ create table if not exists billing.whitelabel_partner_config (
 alter table billing.whitelabel_partner_config enable row level security;
 revoke all on billing.whitelabel_partner_config from public, anon, authenticated;
 
-insert into billing.whitelabel_partner_config (id, tiers, partner_referral_unlock, review_hold_days, max_paid_months)
+insert into billing.whitelabel_partner_config (id, pilot_enabled, tiers, partner_referral_unlock, review_hold_days, max_paid_months)
 values (
   'default',
+  false,
   '[
     {"id":"tier_1","minCustomers":1,"maxCustomers":4,"rateBps":1000,"percent":10},
     {"id":"tier_2","minCustomers":5,"maxCustomers":9,"rateBps":1200,"percent":12},

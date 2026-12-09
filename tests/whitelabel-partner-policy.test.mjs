@@ -60,9 +60,9 @@ assert.equal(partnerDemoLink('partner-alpha', 'en'), 'https://geld-kompass.com/e
 assert.equal(isSelfReferral({ partnerEmail: 'a@firma.de', customerEmail: 'b@firma.de' }), true);
 assert.equal(isSelfReferral({ partnerEmail: 'a@gmail.com', customerEmail: 'b@gmail.com' }), false);
 
-// 5) Feature-Flag standardmäßig AUS & SQL-Sicherheitsvertrag
+// 5) Feature-Flag (nach Go-Live-Freigabe aktiv) & SQL-Sicherheitsvertrag
 const billingCfg = fs.readFileSync(new URL('../billing-config.js', import.meta.url), 'utf8');
-assert.match(billingCfg, /whitelabelPartnerPilotEnabled:\s*false/, 'Feature-Flag muss standardmäßig false sein');
+assert.match(billingCfg, /whitelabelPartnerPilotEnabled:\s*true/, 'Feature-Flag muss nach Go-Live-Freigabe true sein');
 
 const sql = fs.readFileSync(new URL('../supabase/migrations/20261208_whitelabel_partner_pilot.sql', import.meta.url), 'utf8');
 for (const tbl of [
@@ -106,4 +106,4 @@ assert.equal(simOptB.schedule[0].monthlyCommissionMinor, 4000); // 2 @ 20 %
 assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Cent-Rechnung, Feature-Flag (aus) und SQL-RLS geprüft');
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');

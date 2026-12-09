@@ -72,8 +72,8 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, recor
     if (url.endsWith('/konto/config.js')) {
       return r.fulfill({ contentType: 'application/javascript', body: 'window.GK_ACCOUNT_CONFIG={url:"https://cwznthfefbeglamnwyry.supabase.co",key:"sb_publishable_fixture",registrationOpen:true};' });
     }
-    if (flagEnabled && url.startsWith(`${BASE}/billing-config.js`)) {
-      const body = fs.readFileSync(path.join(__dirname, '..', 'billing-config.js'), 'utf8').replace('whitelabelPartnerPilotEnabled: false', 'whitelabelPartnerPilotEnabled: true');
+    if (url.startsWith(`${BASE}/billing-config.js`)) {
+      const body = fs.readFileSync(path.join(__dirname, '..', 'billing-config.js'), 'utf8').replace(/whitelabelPartnerPilotEnabled:\s*(true|false)/, `whitelabelPartnerPilotEnabled: ${flagEnabled ? 'true' : 'false'}`);
       return r.fulfill({ contentType: 'application/javascript', body });
     }
     if (url.startsWith('https://cwznthfefbeglamnwyry.supabase.co/')) {

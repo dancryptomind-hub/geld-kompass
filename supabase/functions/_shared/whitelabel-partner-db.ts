@@ -111,6 +111,10 @@ function mapPayout(r: Record<string, unknown>): PayoutRecord {
 export function pgPartnerStore(): PartnerStore {
   const db = sql();
   return {
+    async isPilotEnabled() {
+      const rows = await db`select pilot_enabled from billing.whitelabel_partner_config where id = 'default' limit 1`;
+      return rows[0]?.pilot_enabled === true;
+    },
     async getTiers() {
       const rows = await db`select tiers from billing.whitelabel_partner_config where id = 'default' limit 1`;
       return (rows[0]?.tiers as typeof PARTNER_TIERS) || PARTNER_TIERS;

@@ -4,14 +4,15 @@
 import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
 import {
   buildPartnerPortalPayload,
-  isPartnerPilotEnabled,
+  isPartnerPilotActive,
   isPartnerSandboxAllowed,
 } from "../_shared/whitelabel-partner.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 Deno.serve(handle(async (req) => {
   if (!["GET", "POST"].includes(req.method)) throw new HttpError(405, "method_not_allowed");
-  if (!isPartnerPilotEnabled()) throw new HttpError(503, "partner_pilot_not_enabled");
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) throw new HttpError(503, "partner_pilot_not_enabled");
 
   const user = await userFrom(req);
   if (!user || !user.email_confirmed_at) throw new HttpError(401, "login_required");
@@ -54,7 +55,6 @@ Deno.serve(handle(async (req) => {
   }
 
   const includeTest = isPartnerSandboxAllowed();
-  const store = pgPartnerStore();
   const tiers = await store.getTiers();
   const unlockPolicy = store.getPartnerReferralUnlockConfig
     ? await store.getPartnerReferralUnlockConfig()

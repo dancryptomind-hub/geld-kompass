@@ -3,7 +3,7 @@
 import type Stripe from "npm:stripe@23.1.0";
 import { purchaseProduct, whiteLabelSubscription } from "../_shared/fulfillment-policy.ts";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
-import { PartnerPilotEngine, isPartnerPilotEnabled, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
@@ -78,7 +78,8 @@ async function partnerCustomerContext(sub: Stripe.Subscription) {
   return { customerId, email: activeCust?.email || null, taxId, label };
 }
 async function confirmPartnerLicense(subId: string, eventId: string, livemode: boolean, sessionId?: string | null) {
-  if (!isPartnerPilotEnabled()) return;
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) return;
   const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
   const wl = sub ? whiteLabelSubscription(sub) : null;
   if (!sub || !wl) return;
@@ -86,7 +87,7 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
   if (!customerId) return;
   const licRows = await sql()`select id, user_id, status from billing.whitelabel_licenses where provider = 'stripe' and provider_reference = ${sub.id} limit 1`;
   const lic = licRows[0] || null;
-  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   await engine.confirmLicenseActivation({
     partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
     stripeSubscriptionId: sub.id,
@@ -105,7 +106,8 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
   });
 }
 async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemode: boolean) {
-  if (!isPartnerPilotEnabled()) return;
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) return;
   const subId = subFromInvoice(inv);
   if (!subId) return;
   const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
@@ -117,7 +119,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
   const lic = licRows[0] || null;
   const invExt = inv as Stripe.Invoice & { tax?: number | null; total_taxes?: Array<{ amount: number }> | null; charge?: string | Stripe.Charge | null };
   const chargeId = typeof invExt.charge === "string" ? invExt.charge : invExt.charge?.id || null;
-  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   await engine.recordInvoicePaid({
     stripeEventId: eventId,
     livemode,
@@ -159,11 +161,13 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
   }
 }
 async function recordPartnerRefund(ch: Stripe.Charge, eventId: string, livemode: boolean) {
-  if (!isPartnerPilotEnabled() || !(ch.amount_refunded > 0)) return;
+  if (!(ch.amount_refunded > 0)) return;
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) return;
   const inv = await invoiceFromCharge(ch);
   if (!inv) return;
   const refunds = ch.refunds?.data || [];
-  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   if (refunds.length > 0) {
     for (const r of refunds) {
       if (r.amount > 0) {
@@ -191,10 +195,12 @@ async function recordPartnerRefund(ch: Stripe.Charge, eventId: string, livemode:
   }
 }
 async function recordPartnerDispute(dp: Stripe.Dispute, ch: Stripe.Charge | null, eventId: string, livemode: boolean) {
-  if (!isPartnerPilotEnabled() || !ch) return;
+  if (!ch) return;
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) return;
   const inv = await invoiceFromCharge(ch);
   if (!inv) return;
-  const engine = new PartnerPilotEngine(pgPartnerStore(), isPartnerSandboxAllowed());
+  const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   await engine.recordRefundOrChargeback({
     stripeEventId: eventId,
     livemode,
