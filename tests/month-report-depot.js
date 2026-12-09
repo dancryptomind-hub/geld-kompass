@@ -47,28 +47,30 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   const picker = report.locator('[data-mrpick]');
   const readMonth = async (month, phase) => {
     const monthName = new Date(month + '-01T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
-    try {
-      // The picker can update before the report. Read one browser snapshot only
-      // after the actual depot result has rendered for the requested month.
-      const result = await p.waitForFunction(({ month, heading }) => {
+    // Poll from Node: Playwright's page.waitForFunction compiles the
+    // predicate in-page, which the deployed Content Security Policy disallows.
+    // The picker can update before the report; accept one atomic DOM snapshot.
+    const deadline = performance.now() + 10_000;
+    const heading = 'Depot im ' + monthName;
+    let state;
+    do {
+      const snapshot = await p.evaluate(() => {
         const card = document.getElementById('mrCard');
-        const depot = card?.querySelector('.mrdep > h3');
-        const title = depot?.firstChild?.textContent?.trim();
-        if (card?.querySelector('[data-mrpick]')?.value !== month ||
-            title !== heading || /werden geladen/.test(card.innerText)) return false;
-        return card.innerText;
-      }, { month, heading: 'Depot im ' + monthName }, { timeout: 10_000 });
-      const snapshot = await result.jsonValue();
-      await result.dispose();
-      return snapshot;
-    } catch (e) {
-      const state = await report.evaluate(card => ({
-        selected: card.querySelector('[data-mrpick]')?.value,
-        headings: [...card.querySelectorAll('.mrdiv > h3')].map(h => h.innerText),
-        loading: /werden geladen/.test(card.innerText),
-      })).catch(() => null);
-      throw new Error(phase + ': Depotbericht für ' + month + ' nicht bereit; Zustand: ' + JSON.stringify(state), { cause: e });
-    }
+        const text = card?.innerText ?? '';
+        return {
+          text,
+          selected: card?.querySelector('[data-mrpick]')?.value,
+          title: card?.querySelector('.mrdep > h3')?.firstChild?.textContent?.trim(),
+          headings: Array.from(card?.querySelectorAll('.mrdiv > h3') ?? [], h => h.innerText),
+          loading: /werden geladen/.test(text),
+        };
+      });
+      const { text, ...observed } = snapshot;
+      state = observed;
+      if (state.selected === month && state.title === heading && !state.loading) return text;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } while (performance.now() < deadline);
+    throw new Error(phase + ': Depotbericht für ' + month + ' nicht bereit; Zustand: ' + JSON.stringify(state));
   };
   await p.goto(BASE + '/app/?lang=de&r=1#overview');
   let t = await readMonth(M1, 'Vormonat');
