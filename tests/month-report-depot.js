@@ -43,8 +43,6 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
         { id: 'h3', s: 'VWCE.DE', qty: 100, buy: 60, tx: [{ d: a.today, k: 'in', q: 100, p: 60 }] }], cache: {}, cur: 'EUR' } };
     localStorage.setItem('geldkompass.v3', JSON.stringify(S)); localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 })); localStorage.setItem('geld-kompass-currency', 'EUR');
   }, { M1, M3, today });
-  const report = p.locator('#mrCard');
-  const picker = report.locator('[data-mrpick]');
   const readMonth = async (month, phase) => {
     const monthName = new Date(month + '-01T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
     // Poll from Node: Playwright's page.waitForFunction compiles the
@@ -87,7 +85,16 @@ const eur = s => { const m = String(s).match(/([+−-]?)\s*(\d{1,3}(?:\.\d{3})*(
   if (!/Allianz/.test(line(t, 'Stärkste Positionen') + t.split('Stärkste Positionen')[1]?.slice(0, 80))) bad.push('Stärkste Position fehlt');
   if (!/durch Kursbewegungen/.test(t)) bad.push('Kopfzeile erwähnt die Depot-Entwicklung nicht');
   // laufender Monat
-  await picker.selectOption(M0, { timeout: 10_000 }); t = await readMonth(M0, 'Laufender Monat');
+  // The app can replace the entire select when late prices arrive. Access the
+  // live node, change the value and dispatch the UI events in one browser task.
+  await p.evaluate(month => {
+    const select = document.querySelector('#mrCard [data-mrpick]');
+    if (!select) throw new Error('Monatsauswahl fehlt');
+    select.value = month;
+    if (select.value !== month) throw new Error('Monat nicht zur Auswahl verfügbar: ' + month);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }, M0);
+  t = await readMonth(M0, 'Laufender Monat');
   const g0 = eur(after(t, 'Kursgewinn/-verlust'));
   if (!near(g0, 245.45)) bad.push('Laufender Monat Kursgewinn ' + g0 + ' statt 245,45 (Vanguard darf keinen Scheingewinn bringen)');
   if (!near(eur(after(t, 'Einnahmen')), 3000)) bad.push('Laufender Monat Einnahmen ' + after(t, 'Einnahmen') + ' statt 3.000 (kein Dividenden-Durchschnitt beimischen)');
