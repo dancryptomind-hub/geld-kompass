@@ -10,23 +10,71 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  security:
+    name: Browserregeln und Server-Sicherheit
+    timeout-minutes: 10
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Generierte Browser-Sicherheitsregeln prüfen
-        run: python3 scripts/csp.py --check
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+      - name: Generierte Browser-Sicherheitsregeln prüfen
+        run: python3 scripts/csp.py --check
       - name: Sicherheitstests Server (Supabase Edge Functions)
         run: npx -y deno@2.9.6 test --allow-env supabase/functions/_shared/billing_test.ts
+
+  browser:
+    name: ${{ matrix.name }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: layout
+            name: Layout und öffentliche Seiten
+          - suite: application
+            name: App, Konten und Rechner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
       - run: npm i --no-save playwright@1.48.2
       - run: npx playwright install --with-deps chromium
-      - run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
-          sleep 2
+      - name: Layout und öffentliche Seiten testen
+        if: matrix.suite == 'layout'
+        shell: bash
+        run: |
+          server_log=$(mktemp)
+          python3 -m http.server 8765 --bind 127.0.0.1 >"$server_log" 2>&1 &
+          server_pid=$!
+          trap 'result=$?; if (( result != 0 )); then tail -n 30 "$server_log" >&2; fi; kill "$server_pid" 2>/dev/null || true; rm -f "$server_log"' EXIT
+          for i in {1..40}; do
+            curl --fail --silent --max-time 1 http://localhost:8765/ >/dev/null && break
+            sleep .25
+          done
+          curl --fail --silent --show-error --max-time 2 http://localhost:8765/ >/dev/null
+          set -x
+          node tests/visuals-ui.js
+          node tests/visuals-site.js
+          node tests/visuals-offline.js
+          node tests/layout-gaps.js
+      - name: App, Konten und Rechner testen
+        if: matrix.suite == 'application'
+        shell: bash
+        run: |
+          server_log=$(mktemp)
+          python3 -m http.server 8765 --bind 127.0.0.1 >"$server_log" 2>&1 &
+          server_pid=$!
+          trap 'result=$?; if (( result != 0 )); then tail -n 30 "$server_log" >&2; fi; kill "$server_pid" 2>/dev/null || true; rm -f "$server_log"' EXIT
+          for i in {1..40}; do
+            curl --fail --silent --max-time 1 http://localhost:8765/ >/dev/null && break
+            sleep .25
+          done
+          curl --fail --silent --show-error --max-time 2 http://localhost:8765/ >/dev/null
+          set -x
           node tests/preset-icons.js
           node tests/preset-ui.js
           node tests/nomad-tax-link.js
@@ -38,10 +86,7 @@ jobs:
           node tests/audit-fx-ui.js
           node tests/audit-portfolio-ui.js
           node tests/audit-context-ui.js
-          node tests/visuals-ui.js
-          node tests/visuals-site.js
           node tests/home-international.js
-          node tests/visuals-offline.js
           node tests/plus-closed.js
           node tests/admin-preview-ui.js
           node tests/account-ui.js
@@ -51,7 +96,6 @@ jobs:
           node tests/service-worker-auth.js
           node tests/csv_import.js
           node tests/smoke.js
-          node tests/layout-gaps.js
           node tests/recurring-scan.js
           node tests/tour.js
           node tests/guide-wanderer.js
@@ -94,3 +138,18 @@ jobs:
           node tests/csp.js
           node tests/security-xss.js
           node tests/frame-guard.js
+
+  smoke:
+    name: smoke
+    if: ${{ always() }}
+    needs: [security, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alle Teilprüfungen müssen erfolgreich sein
+        env:
+          SECURITY_RESULT: ${{ needs.security.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          printf 'Sicherheit: %s; Browser: %s\n' "$SECURITY_RESULT" "$BROWSER_RESULT"
+          test "$SECURITY_RESULT" = success && test "$BROWSER_RESULT" = success
