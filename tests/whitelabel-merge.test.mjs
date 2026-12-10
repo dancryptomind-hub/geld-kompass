@@ -11,8 +11,8 @@ for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
   for (const currency of ['EUR', 'GBP', 'CHF', 'USD', 'CAD']) {
     assert.match(html, new RegExp(`<option>${currency}</option>`), `${file}: ${currency} missing`);
   }
-  assert.match(html, /src="\/whitelabel-pricing\.js"/, `${file}: Stripe pricing client missing`);
-  assert.match(html, /src="\/billing-config\.js"/, `${file}: billing feature gates missing`);
+  assert.match(html, /src="\/whitelabel-pricing\.js(?:\?[^"]+)?"/, `${file}: Stripe pricing client missing`);
+  assert.match(html, /src="\/billing-config\.js(?:\?[^"]+)?"/, `${file}: billing feature gates missing`);
   assert.match(html, /data-wl-inquiry="professional"/, `${file}: Stripe Professional path missing`);
   assert.match(html, /data-wl-inquiry="business"/, `${file}: Stripe Business path missing`);
   assert.match(html, /data-wise="professional"/, `${file}: Wise Professional path missing`);
