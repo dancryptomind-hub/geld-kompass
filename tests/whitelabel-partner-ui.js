@@ -60,7 +60,7 @@ function makeJwt(sub) {
   return ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url'), 'fixture'].join('.');
 }
 
-async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, recorded }) {
+async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partnerFixture = null, recorded }) {
   const token = user ? makeJwt(user.id) : null;
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   if (user) {
@@ -82,7 +82,23 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, recor
       recorded.push({ method: r.request().method(), pathname, postBody });
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       if (pathname.endsWith('/user')) return r.fulfill({ headers: cors, status: user ? 200 : 401, json: user || { code: 'bad_jwt' } });
-      if (pathname.endsWith('/functions/v1/whitelabel-partner')) return r.fulfill({ headers: cors, status: partnerStatus, json: partnerStatus === 200 ? PARTNER_FIXTURE : { error: 'not_a_partner' } });
+      if (pathname.endsWith('/functions/v1/whitelabel-partner')) {
+        if (postBody?.action === 'accept_terms') {
+          return r.fulfill({
+            headers: cors,
+            status: 200,
+            json: {
+              ...PARTNER_FIXTURE,
+              partner: { ...PARTNER_FIXTURE.partner, status: 'active', termsAcceptedAt: '2026-12-10T10:00:00Z', termsVersion: postBody.terms_version || '2026-12' },
+            },
+          });
+        }
+        return r.fulfill({
+          headers: cors,
+          status: partnerStatus,
+          json: partnerStatus === 200 ? (partnerFixture || PARTNER_FIXTURE) : { error: 'not_a_partner' },
+        });
+      }
       if (pathname.endsWith('/functions/v1/whitelabel-partner-admin')) {
         if (postBody?.action === 'run_review_confirmation') return r.fulfill({ headers: cors, json: { ok: true, confirmed: 1 } });
         if (postBody?.action === 'record_manual_payout') return r.fulfill({ headers: cors, json: { ok: true, payout_id: 'po-2' } });
@@ -131,23 +147,48 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, recor
       await c.close();
     }
 
-    // 3) Admin view + keyboard tab navigation + role isolation
+    // 3) Admin view + keyboard tab navigation + cron status + CSV export + role isolation
     {
       const recorded = [];
       const admin = { id: 'adm-1', email: 'dan@geld-kompass.com', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { gk_admin: true }, user_metadata: {} };
-      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
       await routeContext(c, { flagEnabled: true, user: admin, recorded });
       const p = await c.newPage();
+      const errors = []; p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(`${BASE}/konto/?lang=de`);
       await p.locator('#gkAdminPartnerSection').waitFor({ state: 'visible' });
       assert.equal(await p.locator('#gkPartnerSection').isVisible(), false);
+      assert.equal(await p.locator('#gkCronStatusBanner').isVisible(), true);
       await p.locator('#gkAdminTab-evidence').focus();
       await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('#gkAdminPanel-payouts').isVisible(), true);
+      await p.locator('#gkExportLedgerCsv').click();
+      await p.locator('#gkExportPayoutsCsv').click();
+      assert.deepEqual(errors, []);
       await c.close();
     }
 
-    console.log('OK: B2B-Partnerpilot UI (Flag AUS, Partner DE/EN Light/Dark ohne PII, Admin Tastatur-Tabs, Rollentrennung)');
+    // 4) Invited partner: terms link + checkbox gate + accept_terms API call
+    {
+      const recorded = [];
+      const invited = { id: 'p-2', email: 'neu@beratung.de', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
+      const invitedFixture = { ...PARTNER_FIXTURE, partner: { ...PARTNER_FIXTURE.partner, status: 'invited', termsAcceptedAt: null } };
+      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await routeContext(c, { flagEnabled: true, user: invited, partnerFixture: invitedFixture, recorded });
+      const p = await c.newPage();
+      await p.goto(`${BASE}/konto/?lang=de`);
+      await p.locator('#gkPartnerTermsBox').waitFor({ state: 'visible' });
+      assert.equal(await p.locator('#gkPartnerTermsLink').getAttribute('href'), '/partner-bedingungen/');
+      assert.equal(await p.locator('#gkAcceptTermsBtn').isDisabled(), true);
+      await p.locator('#gkPartnerTermsCheck').check();
+      assert.equal(await p.locator('#gkAcceptTermsBtn').isDisabled(), false);
+      await p.locator('#gkAcceptTermsBtn').click();
+      await p.locator('#gkPartnerTermsBox').waitFor({ state: 'hidden' });
+      assert.ok(recorded.some((r) => r.pathname.endsWith('/whitelabel-partner') && r.postBody?.action === 'accept_terms'));
+      await c.close();
+    }
+
+    console.log('OK: B2B-Partnerpilot UI (Flag AUS, Partner DE/EN Light/Dark ohne PII, Teilnahmebedingungen-Checkbox, Admin Tastatur-Tabs, Cron-Status & CSV-Export, Rollentrennung)');
   } finally {
     await browser.close();
   }

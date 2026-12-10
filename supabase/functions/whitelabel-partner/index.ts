@@ -36,9 +36,12 @@ Deno.serve(handle(async (req) => {
       if (partner.status !== "invited" && partner.status !== "active") {
         throw new HttpError(409, "partner_not_eligible");
       }
+      const rawVer = typeof body.terms_version === "string" ? body.terms_version.trim() : "";
+      const termsVersion = /^[0-9]{4}-[0-9]{2}(?:-[a-z0-9]+)?$/i.test(rawVer) ? rawVer : "2026-12";
       const updated = await db`
         update billing.whitelabel_partners
         set terms_accepted_at = coalesce(terms_accepted_at, now()),
+            terms_version = coalesce(terms_version, ${termsVersion}),
             status = case when status = 'invited' then 'active' else status end,
             updated_at = now()
         where id = ${partner.id}::uuid
@@ -47,7 +50,7 @@ Deno.serve(handle(async (req) => {
       partner = mapPartner(updated[0] as Record<string, unknown>);
       await db`
         insert into billing.whitelabel_partner_audit_log (event_type, partner_id, actor_user_id, details)
-        values ('partner_terms_accepted', ${partner.id}::uuid, ${user.id}::uuid, '{}'::jsonb)
+        values ('partner_terms_accepted', ${partner.id}::uuid, ${user.id}::uuid, ${JSON.stringify({ termsVersion })}::jsonb)
       `;
     } else {
       throw new HttpError(400, "invalid_action");

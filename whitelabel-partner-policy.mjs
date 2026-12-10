@@ -19,8 +19,15 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
+export const PARTNER_TERMS_VERSION = '2026-12';
+export const PARTNER_TERMS_URLS = Object.freeze({
+  de: '/partner-bedingungen/',
+  en: '/partner-bedingungen/?lang=en',
+});
+
 export const PARTNER_POLICY = Object.freeze({
   version: 2,
+  termsVersion: PARTNER_TERMS_VERSION,
   scope: 'whitelabel',
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
@@ -356,4 +363,103 @@ export function simulatePartnerEarnings({
     finalConfirmedCustomers: rankCursor,
     finalRateBps: schedule[schedule.length - 1]?.latestRateBps || tiers[0].rateBps,
   };
+}
+
+/**
+ * CSV-Zelle nach RFC 4180 inkl. Schutz gegen Tabellenkalkulations-Formelinjektion (OWASP).
+ * Numerische Felder (z. B. negative Korrekturbuchungen wie -15.80) bleiben unverfälscht numerisch.
+ */
+export function escapeCsvCell(value, { numeric = false } = {}) {
+  if (value === null || value === undefined) return '';
+  let s = String(value);
+  if (!numeric && /^[=+\-@\t\r]/.test(s)) {
+    s = "'" + s;
+  }
+  if (/[",\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+function minorToDecimal(minor) {
+  return (Math.trunc(Number(minor) || 0) / 100).toFixed(2);
+}
+
+/**
+ * Erstellt eine Buchhaltungs-CSV (UTF-8 mit BOM) für Partner-Provisionsbuchungen nach optionalem Monat (YYYY-MM) und Währung.
+ */
+export function buildPartnerLedgerCsv({ ledger = [], partners = [], periodMonth = '', currency = '' } = {}) {
+  const byPartner = new Map(partners.map((p) => [p.id, p]));
+  const monthFilter = String(periodMonth || '').trim();
+  const curFilter = String(currency || '').trim().toUpperCase();
+  const header = [
+    'date_utc', 'period_month', 'partner_code', 'partner_name', 'partner_email',
+    'entry_type', 'billing_month', 'stripe_invoice_id', 'currency',
+    'net_amount', 'net_minor', 'rate_percent', 'commission_amount', 'commission_minor',
+    'status', 'payout_id', 'note',
+  ];
+  const rows = [header.join(',')];
+  for (const e of ledger) {
+    const created = String(e.createdAt || '');
+    const ym = created.slice(0, 7);
+    const cur = String(e.currency || '').toUpperCase();
+    if (monthFilter && ym !== monthFilter) continue;
+    if (curFilter && curFilter !== 'ALL' && cur !== curFilter) continue;
+    const p = byPartner.get(e.partnerId);
+    rows.push([
+      escapeCsvCell(created),
+      escapeCsvCell(ym),
+      escapeCsvCell(p?.partnerCode || ''),
+      escapeCsvCell(p?.displayName || ''),
+      escapeCsvCell(p?.contactEmail || ''),
+      escapeCsvCell(e.entryType || ''),
+      escapeCsvCell(e.billingMonthIndex ?? '', { numeric: true }),
+      escapeCsvCell(e.stripeInvoiceId || ''),
+      escapeCsvCell(cur),
+      escapeCsvCell(minorToDecimal(e.netMinor), { numeric: true }),
+      escapeCsvCell(Math.trunc(Number(e.netMinor) || 0), { numeric: true }),
+      escapeCsvCell(((Number(e.rateBps) || 0) / 100).toFixed(2), { numeric: true }),
+      escapeCsvCell(minorToDecimal(e.commissionMinor), { numeric: true }),
+      escapeCsvCell(Math.trunc(Number(e.commissionMinor) || 0), { numeric: true }),
+      escapeCsvCell(e.status || ''),
+      escapeCsvCell(e.payoutId || ''),
+      escapeCsvCell(e.note || ''),
+    ].join(','));
+  }
+  return '\uFEFF' + rows.join('\r\n') + '\r\n';
+}
+
+/**
+ * Erstellt eine Buchhaltungs-CSV (UTF-8 mit BOM) für erfasste monatliche manuelle Auszahlungen nach Monat & Währung.
+ */
+export function buildPartnerPayoutsCsv({ payouts = [], partners = [], periodMonth = '', currency = '' } = {}) {
+  const byPartner = new Map(partners.map((p) => [p.id, p]));
+  const monthFilter = String(periodMonth || '').trim();
+  const curFilter = String(currency || '').trim().toUpperCase();
+  const header = [
+    'period_month', 'paid_at_utc', 'partner_code', 'partner_name', 'partner_email',
+    'currency', 'entry_count', 'total_amount', 'total_minor', 'payment_reference', 'note',
+  ];
+  const rows = [header.join(',')];
+  for (const po of payouts) {
+    const ym = String(po.periodMonth || '');
+    const cur = String(po.currency || '').toUpperCase();
+    if (monthFilter && ym !== monthFilter) continue;
+    if (curFilter && curFilter !== 'ALL' && cur !== curFilter) continue;
+    const p = byPartner.get(po.partnerId);
+    rows.push([
+      escapeCsvCell(ym),
+      escapeCsvCell(po.paidAt || ''),
+      escapeCsvCell(p?.partnerCode || ''),
+      escapeCsvCell(p?.displayName || ''),
+      escapeCsvCell(p?.contactEmail || ''),
+      escapeCsvCell(cur),
+      escapeCsvCell(Math.trunc(Number(po.entryCount) || 0), { numeric: true }),
+      escapeCsvCell(minorToDecimal(po.totalMinor), { numeric: true }),
+      escapeCsvCell(Math.trunc(Number(po.totalMinor) || 0), { numeric: true }),
+      escapeCsvCell(po.paymentReference || ''),
+      escapeCsvCell(po.note || ''),
+    ].join(','));
+  }
+  return '\uFEFF' + rows.join('\r\n') + '\r\n';
 }
