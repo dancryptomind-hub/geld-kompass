@@ -156,11 +156,18 @@ Deno.serve(handle(async (req) => {
     throw new HttpError(400, "invalid_action");
   }
 
-  // GET: Vollständige Admin-Ansicht mit Prüfbelegen, Salden je Partner/Währung, Auszahlungen und Prüfprotokoll.
+  // GET: Vollständige Admin-Ansicht mit Prüfbelegen, Salden je Partner/Währung, Auszahlungen, Automatik-Status und Prüfprotokoll.
   const tiers = await store.getTiers();
   const unlockPolicy = store.getPartnerReferralUnlockConfig
     ? await store.getPartnerReferralUnlockConfig()
     : PARTNER_REFERRAL_UNLOCK;
+  const cfgRows = await db`
+    select last_cron_review_at, last_cron_confirmed
+    from billing.whitelabel_partner_config
+    where id = 'default'
+    limit 1
+  `.catch(() => []);
+  const cronRow = cfgRows[0] as Record<string, unknown> | undefined;
   const partnerRows = await db`select * from billing.whitelabel_partners order by created_at desc`;
   const refRows = await db`
     select * from billing.whitelabel_partner_referrals
@@ -212,6 +219,7 @@ Deno.serve(handle(async (req) => {
       recruitedPartnersTotal: children.length,
       qualifiedRecruitedPartners: qualifiedChildren.length,
       termsAcceptedAt: p.termsAcceptedAt,
+      termsVersion: p.termsVersion || null,
       progress: partnerTierProgress(p.confirmedCustomersCount, tiers, {
         qualifiedRecruitedPartners: qualifiedChildren.length,
         recruitedPartnersTotal: children.length,
@@ -225,8 +233,16 @@ Deno.serve(handle(async (req) => {
     policy: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
+      termsVersion: PARTNER_POLICY.termsVersion,
       tiers,
       partnerReferralUnlock: unlockPolicy,
+    },
+    automation: {
+      dailyReviewCron: "15 3 * * *",
+      lastRunAt: cronRow?.last_cron_review_at instanceof Date
+        ? cronRow.last_cron_review_at.toISOString()
+        : (cronRow?.last_cron_review_at ? String(cronRow.last_cron_review_at) : null),
+      lastConfirmedCount: Number(cronRow?.last_cron_confirmed) || 0,
     },
     partners: partnerSummaries,
     referrals,

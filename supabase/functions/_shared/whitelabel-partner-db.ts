@@ -28,6 +28,7 @@ function mapPartner(r: Record<string, unknown>): PartnerRecord {
     confirmedCustomersCount: Number(r.confirmed_customers_count) || 0,
     referredByPartnerId: r.referred_by_partner_id ? String(r.referred_by_partner_id) : null,
     termsAcceptedAt: iso(r.terms_accepted_at),
+    termsVersion: r.terms_version ? String(r.terms_version) : null,
   };
 }
 

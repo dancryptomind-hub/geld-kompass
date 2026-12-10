@@ -148,21 +148,50 @@
     msgBox.setAttribute('aria-live', 'polite');
     partnerBox.append(msgBox);
 
-    if (p.status === 'invited') {
+    var termsUrl = en ? '/partner-bedingungen/?lang=en' : '/partner-bedingungen/';
+    var termsVer = (policy && policy.termsVersion) || '2026-12';
+    if (p.status === 'invited' || !p.termsAcceptedAt) {
       var termsWrap = el('div', 'pilot-demo');
-      termsWrap.append(el('p', null, T(
-        'Du bist zum B2B-White-Label-Partnerpiloten eingeladen. Bestätige die Teilnahmebedingungen (ausschließlich eigene B2B-White-Label-Lizenzen, 30 Tage Prüffrist, erste 3 bezahlte Monate auf Nettoerlös ohne USt., manuelle monatliche Abrechnung), um deinen Demo-Link zu aktivieren.',
-        'You are invited to the B2B White-Label partner pilot. Confirm the pilot terms (own B2B White-Label licences only, 30-day review period, first 3 paid months on net revenue excl. VAT, manual monthly settlement) to activate your demo link.'
-      )));
-      var acceptBtn = el('button', 'btn pri', T('Teilnahmebedingungen bestätigen', 'Confirm pilot terms'));
+      termsWrap.id = 'gkPartnerTermsBox';
+      var tIntro = el('p', null, T(
+        'Du bist zum B2B-White-Label-Partnerpiloten eingeladen. Bitte lies die vollständigen Bedingungen (Staffel, Option B, 30 Tage Prüffrist, erste 3 bezahlte Monate auf Nettoerlös ohne USt., manuelle monatliche Abrechnung) und bestätige sie zur Freischaltung:',
+        'You are invited to the B2B White-Label partner pilot. Please review the full terms (tiers, Option B, 30-day review period, first 3 paid months on net revenue excl. VAT, manual monthly settlement) and confirm to activate:'
+      ));
+      var tLinkP = el('p', 'pilot-note');
+      var tLink = el('a', 'pilot-link', T('Partner-Teilnahmebedingungen (Fassung ' + termsVer + ') öffnen', 'Open Partner Pilot Terms (version ' + termsVer + ')'));
+      tLink.id = 'gkPartnerTermsLink';
+      tLink.href = termsUrl;
+      tLink.target = '_blank';
+      tLink.rel = 'noopener';
+      tLinkP.append(tLink);
+
+      var tChkLbl = el('label', 'pilot-sim-check');
+      var tChk = el('input');
+      tChk.type = 'checkbox';
+      tChk.id = 'gkPartnerTermsCheck';
+      tChkLbl.append(
+        tChk,
+        el('span', null, T(
+          'Ich habe die Partner-Teilnahmebedingungen (Fassung ' + termsVer + ') gelesen, handle als Unternehmer (B2B) und akzeptiere sie verbindlich.',
+          'I have read the Partner Pilot Terms (version ' + termsVer + '), act as a business (B2B), and accept them.'
+        ))
+      );
+
+      var acceptBtn = el('button', 'btn pri', T('Teilnahmebedingungen verbindlich bestätigen', 'Confirm partner terms'));
       acceptBtn.type = 'button';
+      acceptBtn.id = 'gkAcceptTermsBtn';
+      acceptBtn.disabled = true;
+      tChk.addEventListener('change', function () {
+        acceptBtn.disabled = !tChk.checked;
+      });
       acceptBtn.addEventListener('click', async function () {
+        if (!tChk.checked) return;
         acceptBtn.disabled = true;
-        var res = await apiCall('whitelabel-partner', token, { action: 'accept_terms' });
+        var res = await apiCall('whitelabel-partner', token, { action: 'accept_terms', terms_version: termsVer });
         if (res.ok) renderPartner(res.data, token);
         else { msgBox.textContent = T('Bestätigung derzeit nicht möglich.', 'Could not confirm right now.'); msgBox.dataset.error = 'true'; acceptBtn.disabled = false; }
       });
-      termsWrap.append(acceptBtn);
+      termsWrap.append(tIntro, tLinkP, tChkLbl, acceptBtn);
       partnerBox.append(termsWrap);
     }
 
@@ -673,10 +702,22 @@
       poTbl.append(poBody); poWrap.append(poTbl); partnerBox.append(poWrap);
     }
 
-    partnerBox.append(el('p', 'pilot-note', T(
-      'Regeln: Auszahlung nur für die ersten 3 tatsächlich bezahlten Monate je Neukunde auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Manuelle monatliche Abrechnung, keine automatische Auszahlung.',
-      'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Manual monthly settlement, no automatic payouts.'
-    )));
+    var footNote = el('p', 'pilot-note');
+    footNote.append(
+      document.createTextNode(T(
+        'Regeln: Auszahlung nur für die ersten 3 tatsächlich bezahlten Monate je Neukunde auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Manuelle monatliche Abrechnung, keine automatische Auszahlung. ',
+        'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Manual monthly settlement, no automatic payouts. '
+      ))
+    );
+    if (p.termsAcceptedAt) {
+      footNote.append(document.createTextNode(T('Teilnahmebedingungen bestätigt am ' + fmtDate(p.termsAcceptedAt) + ' · ', 'Terms accepted on ' + fmtDate(p.termsAcceptedAt) + ' · ')));
+    }
+    var footLink = el('a', 'pilot-link', T('Partner-Teilnahmebedingungen', 'Partner Pilot Terms'));
+    footLink.href = termsUrl;
+    footLink.target = '_blank';
+    footLink.rel = 'noopener';
+    footNote.append(footLink);
+    partnerBox.append(footNote);
   }
 
   function renderAdmin(data, token) {
@@ -767,6 +808,20 @@
 
     // --- Tab 1: Prüfbelege ---
     var pEv = panels.evidence;
+    var autoInfo = data.automation || { dailyReviewCron: '15 3 * * *', lastRunAt: null, lastConfirmedCount: 0 };
+    var cronBanner = el('div', 'pilot-demo');
+    cronBanner.id = 'gkCronStatusBanner';
+    var cronTop = el('div', 'pilot-demo-top');
+    cronTop.append(
+      el('b', null, T('Automatischer 30-Tage-Prüflauf (pg_cron)', 'Automatic 30-day review run (pg_cron)')),
+      el('span', 'pilot-pill ok', T('Aktiv · täglich 03:15 UTC', 'Active · daily 03:15 UTC'))
+    );
+    cronBanner.append(cronTop);
+    cronBanner.append(el('p', 'pilot-note', autoInfo.lastRunAt
+      ? T('Letzter automatischer Lauf: ' + fmtDate(autoInfo.lastRunAt) + ' (' + (autoInfo.lastConfirmedCount || 0) + ' Neukunde(n) bestätigt). Du kannst fällige Prüfungen jederzeit zusätzlich manuell auslösen.', 'Last automatic run: ' + fmtDate(autoInfo.lastRunAt) + ' (' + (autoInfo.lastConfirmedCount || 0) + ' customer(s) confirmed). You can also trigger due checks manually at any time.')
+      : T('Läuft automatisch täglich um 03:15 UTC nur auf Live-Daten (ohne Testkäufe). Du kannst fällige Prüfungen jederzeit zusätzlich manuell auslösen.', 'Runs automatically every day at 03:15 UTC on live data only (excludes test purchases). You can also trigger due checks manually at any time.')));
+    pEv.append(cronBanner);
+
     var actRow = el('div', 'pilot-actions');
     var runBtn = el('button', 'btn pri', T('Fällige 30-Tage-Prüffristen bestätigen', 'Confirm due 30-day reviews'));
     runBtn.type = 'button';
@@ -908,6 +963,152 @@
     });
     pPay.append(form);
 
+    // CSV-Export für Monatsabrechnung & Buchhaltung (UTF-8 BOM, RFC 4180 + OWASP-Formelschutz)
+    (function renderCsvExport() {
+      function csvCell(val, numeric) {
+        if (val === null || val === undefined) return '';
+        var s = String(val);
+        if (!numeric && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+      function toDec(minor) { return (Math.trunc(Number(minor) || 0) / 100).toFixed(2); }
+      function downloadCsv(filename, csvText) {
+        var blob = new Blob(['\uFEFF' + csvText], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      var expBox = el('div', 'pilot-demo');
+      expBox.id = 'gkAdminCsvBox';
+      expBox.append(el('b', null, T('CSV-Export für Monatsabrechnung & Buchhaltung', 'CSV export for monthly settlement & accounting')));
+      expBox.append(el('p', 'pilot-note', T(
+        'Exportiert Buchungen oder erfasste Auszahlungen als UTF-8-CSV (Excel/Numbers/Wise/Buchhaltung) gefiltert nach Monat und Währung.',
+        'Exports ledger entries or recorded payouts as UTF-8 CSV (Excel/Numbers/Wise/accounting) filtered by month and currency.'
+      )));
+
+      var expGrid = el('div', 'pilot-form-grid');
+      var lCsvMonth = el('label', null, T('Monat filtern', 'Filter month'));
+      var sCsvMonth = el('select'); sCsvMonth.id = 'gkCsvMonth';
+      var optAllM = document.createElement('option'); optAllM.value = ''; optAllM.textContent = T('Alle Monate', 'All months');
+      sCsvMonth.append(optAllM);
+      var monthsSet = {};
+      monthsSet[new Date().toISOString().slice(0, 7)] = true;
+      ledger.forEach(function (e) { if (e.createdAt) monthsSet[String(e.createdAt).slice(0, 7)] = true; });
+      payouts.forEach(function (po) { if (po.periodMonth) monthsSet[String(po.periodMonth)] = true; });
+      Object.keys(monthsSet).sort().reverse().forEach(function (ym) {
+        var o = document.createElement('option'); o.value = ym; o.textContent = ym; sCsvMonth.append(o);
+      });
+      lCsvMonth.append(sCsvMonth);
+
+      var lCsvCur = el('label', null, T('Währung filtern', 'Filter currency'));
+      var sCsvCur = el('select'); sCsvCur.id = 'gkCsvCurrency';
+      var optAllC = document.createElement('option'); optAllC.value = 'ALL'; optAllC.textContent = T('Alle Währungen', 'All currencies');
+      sCsvCur.append(optAllC);
+      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+        var o = document.createElement('option'); o.value = c; o.textContent = c; sCsvCur.append(o);
+      });
+      lCsvCur.append(sCsvCur);
+      expGrid.append(lCsvMonth, lCsvCur);
+      expBox.append(expGrid);
+
+      var byP = {};
+      partners.forEach(function (p) { byP[p.id] = p; });
+
+      var expActs = el('div', 'pilot-actions');
+      var btnLedgerCsv = el('button', 'btn sec', T('Buchungen als CSV exportieren', 'Export ledger CSV'));
+      btnLedgerCsv.type = 'button';
+      btnLedgerCsv.id = 'gkExportLedgerCsv';
+      btnLedgerCsv.addEventListener('click', function () {
+        var mf = sCsvMonth.value, cf = sCsvCur.value;
+        var rows = [[
+          'date_utc', 'period_month', 'partner_code', 'partner_name', 'partner_email',
+          'entry_type', 'billing_month', 'stripe_invoice_id', 'currency',
+          'net_amount', 'net_minor', 'rate_percent', 'commission_amount', 'commission_minor',
+          'status', 'payout_id', 'note',
+        ].join(',')];
+        var count = 0;
+        ledger.forEach(function (e) {
+          var ym = String(e.createdAt || '').slice(0, 7);
+          var cur = String(e.currency || '').toUpperCase();
+          if (mf && ym !== mf) return;
+          if (cf !== 'ALL' && cur !== cf) return;
+          var p = byP[e.partnerId];
+          count++;
+          rows.push([
+            csvCell(e.createdAt || ''),
+            csvCell(ym),
+            csvCell(p ? p.partnerCode : ''),
+            csvCell(p ? p.displayName : ''),
+            csvCell(p ? p.contactEmail : ''),
+            csvCell(e.entryType || ''),
+            csvCell(e.billingMonthIndex == null ? '' : e.billingMonthIndex, true),
+            csvCell(e.stripeInvoiceId || ''),
+            csvCell(cur),
+            csvCell(toDec(e.netMinor), true),
+            csvCell(Math.trunc(Number(e.netMinor) || 0), true),
+            csvCell(((Number(e.rateBps) || 0) / 100).toFixed(2), true),
+            csvCell(toDec(e.commissionMinor), true),
+            csvCell(Math.trunc(Number(e.commissionMinor) || 0), true),
+            csvCell(e.status || ''),
+            csvCell(e.payoutId || ''),
+            csvCell(e.note || ''),
+          ].join(','));
+        });
+        var tag = (mf || 'alle') + '-' + (cf === 'ALL' ? 'alle' : cf);
+        downloadCsv('partner-buchungen-' + tag + '.csv', rows.join('\r\n') + '\r\n');
+        msgBox.dataset.error = 'false';
+        msgBox.textContent = T('Buchungs-CSV exportiert (' + count + ' Zeilen).', 'Ledger CSV exported (' + count + ' rows).');
+      });
+
+      var btnPayoutsCsv = el('button', 'btn sec', T('Auszahlungen als CSV exportieren', 'Export payouts CSV'));
+      btnPayoutsCsv.type = 'button';
+      btnPayoutsCsv.id = 'gkExportPayoutsCsv';
+      btnPayoutsCsv.addEventListener('click', function () {
+        var mf = sCsvMonth.value, cf = sCsvCur.value;
+        var rows = [[
+          'period_month', 'paid_at_utc', 'partner_code', 'partner_name', 'partner_email',
+          'currency', 'entry_count', 'total_amount', 'total_minor', 'payment_reference', 'note',
+        ].join(',')];
+        var count = 0;
+        payouts.forEach(function (po) {
+          var ym = String(po.periodMonth || '');
+          var cur = String(po.currency || '').toUpperCase();
+          if (mf && ym !== mf) return;
+          if (cf !== 'ALL' && cur !== cf) return;
+          var p = byP[po.partnerId];
+          count++;
+          rows.push([
+            csvCell(ym),
+            csvCell(po.paidAt || ''),
+            csvCell(p ? p.partnerCode : ''),
+            csvCell(p ? p.displayName : ''),
+            csvCell(p ? p.contactEmail : ''),
+            csvCell(cur),
+            csvCell(Math.trunc(Number(po.entryCount) || 0), true),
+            csvCell(toDec(po.totalMinor), true),
+            csvCell(Math.trunc(Number(po.totalMinor) || 0), true),
+            csvCell(po.paymentReference || ''),
+            csvCell(po.note || ''),
+          ].join(','));
+        });
+        var tag = (mf || 'alle') + '-' + (cf === 'ALL' ? 'alle' : cf);
+        downloadCsv('partner-auszahlungen-' + tag + '.csv', rows.join('\r\n') + '\r\n');
+        msgBox.dataset.error = 'false';
+        msgBox.textContent = T('Auszahlungs-CSV exportiert (' + count + ' Zeilen).', 'Payouts CSV exported (' + count + ' rows).');
+      });
+
+      expActs.append(btnLedgerCsv, btnPayoutsCsv);
+      expBox.append(expActs);
+      pPay.append(expBox);
+    })();
+
     if (payouts.length) {
       pPay.append(el('h3', 'pilot-sub', T('Erfasste Auszahlungen', 'Recorded payouts')));
       var apWrap = el('div', 'pilot-tbl-wrap');
@@ -996,14 +1197,18 @@
       var paWrap = el('div', 'pilot-tbl-wrap');
       var paTbl = el('table', 'pilot-tbl');
       var paHead = el('thead'), paHr = el('tr');
-      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Status', 'Status')].forEach(function (lbl, i) {
-        paHr.append(el('th', (i === 3 || i === 4) ? 'num' : null, lbl));
+      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bedingungen', 'Terms'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Status', 'Status')].forEach(function (lbl, i) {
+        paHr.append(el('th', (i === 4 || i === 5) ? 'num' : null, lbl));
       });
       paHead.append(paHr); paTbl.append(paHead);
       var paBody = el('tbody');
       partners.forEach(function (p) {
         var tr = el('tr');
         var apprText = (p.balances || []).map(function (b) { return fmtMoney(b.approvedMinor, b.currency); }).join(' · ') || '–';
+        var tdTerms = el('td');
+        tdTerms.append(p.termsAcceptedAt
+          ? el('span', 'pilot-pill ok', fmtDate(p.termsAcceptedAt))
+          : el('span', 'pilot-pill muted', T('Offen', 'Pending')));
         var tdSel = el('td');
         var sel = el('select', 'pilot-inline-select');
         sel.setAttribute('aria-label', T('Status für ', 'Status for ') + p.partnerCode);
@@ -1022,6 +1227,7 @@
           el('td', null, p.displayName + ' (' + p.contactEmail + ')'),
           el('td', null, p.partnerCode),
           el('td', null, p.referredByPartnerCode || '–'),
+          tdTerms,
           el('td', 'num', String(p.confirmedCustomersCount)),
           el('td', 'num', tierNote),
           el('td', null, apprText),

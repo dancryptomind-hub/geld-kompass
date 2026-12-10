@@ -75,6 +75,7 @@ main.has-pilot{max-width:960px}
 .pilot-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .pilot-actions .btn{width:auto;padding:10px 16px;font-size:14px}
 .pilot-note{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.55}
+.pilot-link{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .pilot-inline-select{height:34px;padding:4px 8px;font-size:13px;min-width:110px}
 /* Interaktiver Provisionsrechner + SVG-Diagramm (ohne Fremdbibliothek, ohne maskierende Eckradien am SVG) */
 .pilot-sim{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0 18px}

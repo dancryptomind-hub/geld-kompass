@@ -54,6 +54,7 @@ export interface PartnerRecord {
   confirmedCustomersCount: number;
   referredByPartnerId?: string | null;
   termsAcceptedAt: string | null;
+  termsVersion?: string | null;
 }
 
 export interface PartnerReferralUnlockConfig {
@@ -869,6 +870,7 @@ export function buildPartnerPortalPayload(params: {
       displayName: params.partner.displayName,
       status: params.partner.status,
       termsAcceptedAt: params.partner.termsAcceptedAt,
+      termsVersion: params.partner.termsVersion || null,
       demoLinks: {
         de: partnerDemoLink(params.partner.partnerCode, "de", params.site),
         en: partnerDemoLink(params.partner.partnerCode, "en", params.site),
@@ -877,6 +879,7 @@ export function buildPartnerPortalPayload(params: {
     policy: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
+      termsVersion: PARTNER_POLICY.termsVersion,
       tiers: params.tiers,
       partnerReferralUnlock: unlockPolicy,
     },

@@ -3,10 +3,15 @@ import fs from 'node:fs';
 import {
   PARTNER_POLICY,
   PARTNER_REFERRAL_UNLOCK,
+  PARTNER_TERMS_URLS,
+  PARTNER_TERMS_VERSION,
   PARTNER_TIERS,
+  buildPartnerLedgerCsv,
+  buildPartnerPayoutsCsv,
   calculateCommissionMinor,
   calculateRefundAdjustmentMinor,
   effectiveTierForPartnerDeal,
+  escapeCsvCell,
   extractInvoiceNetMinor,
   isEligibleBillingMonth,
   isSelfReferral,
@@ -106,4 +111,42 @@ assert.equal(simOptB.schedule[0].monthlyCommissionMinor, 4000); // 2 @ 20 %
 assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
+// 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
+assert.equal(PARTNER_TERMS_VERSION, '2026-12');
+assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
+assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
+const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
+assert.ok(termsHtml.includes('data-l="de"') && termsHtml.includes('data-l="en"'), 'DE/EN-Fassungen fehlen in /partner-bedingungen/');
+assert.ok(termsHtml.includes('Option B') && termsHtml.includes('30 Tagen') && termsHtml.includes('30-day review'), 'Kernregeln fehlen in /partner-bedingungen/');
+assert.ok(!/\p{Extended_Pictographic}/u.test(termsHtml.replace(/©/g, '')), 'Keine Emojis in /partner-bedingungen/');
+
+const cronSql = fs.readFileSync(new URL('../supabase/migrations/20261210_whitelabel_partner_cron.sql', import.meta.url), 'utf8');
+assert.ok(cronSql.includes('billing.run_scheduled_partner_review_confirmation()'), 'Cron-Wrapper-Funktion fehlt');
+assert.ok(cronSql.includes('confirm_due_partner_referrals(now(), false)'), 'Cron muss streng auf Live-Daten (false) begrenzt sein');
+assert.ok(cronSql.includes('revoke all on function billing.run_scheduled_partner_review_confirmation() from public, anon, authenticated'), 'REVOKE fehlt auf Cron-Funktion');
+assert.ok(cronSql.includes("'whitelabel_partner_daily_review'") && cronSql.includes("'15 3 * * *'"), 'pg_cron Zeitplan fehlt');
+
+assert.equal(escapeCsvCell('=CMD()'), "'=CMD()");
+assert.equal(escapeCsvCell('+1+1'), "'+1+1");
+assert.equal(escapeCsvCell('@SUM(A1)'), "'@SUM(A1)");
+assert.equal(escapeCsvCell('A, "B"'), '"A, ""B"""');
+assert.equal(escapeCsvCell('-15.80', { numeric: true }), '-15.80');
+
+const samplePartners = [{ id: 'p-1', partnerCode: 'beratung-nord', displayName: '=Formula GmbH', contactEmail: 'p@nord.de' }];
+const sampleLedger = [
+  { partnerId: 'p-1', createdAt: '2026-12-04T10:00:00Z', entryType: 'invoice_commission', billingMonthIndex: 1, stripeInvoiceId: 'in_1', currency: 'EUR', netMinor: 7900, rateBps: 1000, commissionMinor: 790, status: 'approved', payoutId: null, note: 'Monat 1/3' },
+  { partnerId: 'p-1', createdAt: '2026-11-20T10:00:00Z', entryType: 'refund_adjustment', billingMonthIndex: 1, stripeInvoiceId: 'in_0', currency: 'GBP', netMinor: -7900, rateBps: 1000, commissionMinor: -790, status: 'approved', payoutId: null, note: 'Erstattung' },
+];
+const ledgerCsvDec = buildPartnerLedgerCsv({ ledger: sampleLedger, partners: samplePartners, periodMonth: '2026-12', currency: 'EUR' });
+assert.ok(ledgerCsvDec.startsWith('\uFEFFdate_utc,'), 'UTF-8 BOM und Header fehlen');
+assert.ok(ledgerCsvDec.includes("'=Formula GmbH"), 'CSV-Formelschutz für Firmenname fehlt');
+assert.ok(ledgerCsvDec.includes(',79.00,7900,10.00,7.90,790,'), 'Exakte Beträge fehlen im Ledger-CSV');
+assert.ok(!ledgerCsvDec.includes('in_0'), 'Monats-/Währungsfilter hat Nov/GBP nicht ausgefiltert');
+
+const samplePayouts = [
+  { partnerId: 'p-1', periodMonth: '2026-12', paidAt: '2026-12-30T10:00:00Z', currency: 'EUR', entryCount: 2, totalMinor: 1580, paymentReference: 'WISE-2026-12-001', note: 'Dezember' },
+];
+const payoutCsv = buildPartnerPayoutsCsv({ payouts: samplePayouts, partners: samplePartners, periodMonth: '2026-12', currency: 'EUR' });
+assert.ok(payoutCsv.startsWith('\uFEFFperiod_month,') && payoutCsv.includes('WISE-2026-12-001') && payoutCsv.includes(',15.80,1580,'));
+
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
