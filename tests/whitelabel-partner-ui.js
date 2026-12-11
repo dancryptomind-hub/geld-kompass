@@ -49,6 +49,18 @@ const PARTNER_FIXTURE = {
 
 const ADMIN_FIXTURE = {
   policy: PARTNER_FIXTURE.policy,
+  health: {
+    status: 'ok',
+    windowHours: 24,
+    pendingWebhooks: 0,
+    stuckWebhooks: [],
+    webhooksTotal: 4,
+    webhooksProcessed: 4,
+    partnerAuditAlerts: 0,
+    recentAuditAlerts: [],
+    pendingOutboxEmails: 0,
+    cronStale: false,
+  },
   partners: [{ id: 'p-1', partnerCode: 'beratung-nord', displayName: 'Beratung Nord GmbH', contactEmail: 'partner@beratung-nord.de', status: 'active', confirmedCustomersCount: 5, progress: PARTNER_FIXTURE.progress, balances: PARTNER_FIXTURE.balances }],
   referrals: [{ id: 'r-1', partnerCode: 'beratung-nord', companyLabel: 'Kanzlei Alster GmbH', stripeCustomerId: 'cus_test_alster', plan: 'business', currency: 'EUR', paymentConfirmed: true, licenseConfirmed: true, reviewEligibleAt: '2026-11-15T10:00:00Z', paidMonthsCounted: 3, confirmedCustomerRank: 4, lockedRateBps: 1000, status: 'confirmed' }],
   ledger: [{ id: 'l-1', stripeInvoiceId: 'in_test_001', entryType: 'invoice_commission', billingMonthIndex: 1, currency: 'EUR', netMinor: 79000, rateBps: 1200, commissionMinor: 9480, status: 'pending', createdAt: '2026-12-04T10:00:00Z' }],
@@ -160,11 +172,15 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       await p.locator('#gkAdminPartnerSection').waitFor({ state: 'visible' });
       assert.equal(await p.locator('#gkPartnerSection').isVisible(), false);
       assert.equal(await p.locator('#gkCronStatusBanner').isVisible(), true);
+      assert.equal(await p.locator('#gkHealthMonitorBox').isVisible(), true);
       await p.locator('#gkAdminTab-evidence').focus();
       await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('#gkAdminPanel-payouts').isVisible(), true);
       await p.locator('#gkExportLedgerCsv').click();
       await p.locator('#gkExportPayoutsCsv').click();
+      await p.locator('#gkAdminTab-partners').click();
+      assert.equal(await p.locator('#gkInviteLang').isVisible(), true);
+      assert.equal(await p.locator('#gkInviteSendMail').isChecked(), true);
       assert.deepEqual(errors, []);
       await c.close();
     }
