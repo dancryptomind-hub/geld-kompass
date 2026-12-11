@@ -822,6 +822,51 @@
       : T('Läuft automatisch täglich um 03:15 UTC nur auf Live-Daten (ohne Testkäufe). Du kannst fällige Prüfungen jederzeit zusätzlich manuell auslösen.', 'Runs automatically every day at 03:15 UTC on live data only (excludes test purchases). You can also trigger due checks manually at any time.')));
     pEv.append(cronBanner);
 
+    // Webhook-, Outbox- und Partner-Audit-Gesundheitskarte (24h)
+    if (data.health) {
+      var h = data.health;
+      var hBox = el('div', 'pilot-demo');
+      hBox.id = 'gkHealthMonitorBox';
+      var hTop = el('div', 'pilot-demo-top');
+      var hPillCls = h.status === 'alert' ? 'pilot-pill bad' : (h.status === 'warning' ? 'pilot-pill' : 'pilot-pill ok');
+      var hPillTxt = h.status === 'alert'
+        ? T('Warnung · Prüfung nötig', 'Alert · Action needed')
+        : (h.status === 'warning' ? T('Hinweis · Audit-Einträge', 'Notice · Audit entries') : T('Gesund · 0 Fehler', 'Healthy · 0 issues'));
+      hTop.append(
+        el('b', null, T('Webhook- & Partner-Monitoring (' + (h.windowHours || 24) + 'h)', 'Webhook & partner monitoring (' + (h.windowHours || 24) + 'h)')),
+        el('span', hPillCls, hPillTxt)
+      );
+      hBox.append(hTop);
+      var hKpis = el('div', 'pilot-kpis');
+      var hk1 = el('div', 'pilot-kpi');
+      hk1.append(
+        el('span', null, T('Offene Stripe-Webhooks (>5 Min.)', 'Stuck Stripe webhooks (>5 min)')),
+        el('b', (h.pendingWebhooks || 0) > 0 ? 'bad' : 'good', String(h.pendingWebhooks || 0)),
+        el('small', null, T('24h verarbeitet: ', '24h processed: ') + String(h.webhooksProcessed || 0) + '/' + String(h.webhooksTotal || 0))
+      );
+      var hk2 = el('div', 'pilot-kpi');
+      hk2.append(
+        el('span', null, T('Partner-Audit-Hinweise (24h)', 'Partner audit alerts (24h)')),
+        el('b', (h.partnerAuditAlerts || 0) > 0 ? 'gold' : 'good', String(h.partnerAuditAlerts || 0)),
+        el('small', null, T('Ablehnungen, Chargebacks, Mail-Fehler', 'Rejections, chargebacks, mail errors'))
+      );
+      var hk3 = el('div', 'pilot-kpi');
+      hk3.append(
+        el('span', null, T('Offene E-Mail-Outbox (>15 Min.)', 'Pending email outbox (>15 min)')),
+        el('b', (h.pendingOutboxEmails || 0) > 0 ? 'bad' : 'good', String(h.pendingOutboxEmails || 0)),
+        el('small', null, h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
+      );
+      hKpis.append(hk1, hk2, hk3);
+      hBox.append(hKpis);
+      if (Array.isArray(h.stuckWebhooks) && h.stuckWebhooks.length) {
+        hBox.append(el('p', 'pilot-note', T('Hängende Webhooks: ', 'Stuck webhooks: ') + h.stuckWebhooks.map(function (w) { return w.type + ' (' + w.id + ')'; }).join(', ')));
+      }
+      if (Array.isArray(h.recentAuditAlerts) && h.recentAuditAlerts.length) {
+        hBox.append(el('p', 'pilot-note', T('Letzte Audit-Hinweise: ', 'Recent audit alerts: ') + h.recentAuditAlerts.map(function (a) { return a.eventType + ' (' + fmtDate(a.createdAt) + ')'; }).join(', ')));
+      }
+      pEv.append(hBox);
+    }
+
     var actRow = el('div', 'pilot-actions');
     var runBtn = el('button', 'btn pri', T('Fällige 30-Tage-Prüffristen bestätigen', 'Confirm due 30-day reviews'));
     runBtn.type = 'button';
@@ -1162,8 +1207,27 @@
     });
     lInvRef.append(sInvRef);
 
-    invGrid.append(lInvEmail, lInvCode, lInvName, lInvRef);
+    var lInvLang = el('label', null, T('E-Mail-Sprache', 'Invite email language'));
+    var sInvLang = el('select'); sInvLang.id = 'gkInviteLang';
+    [['de', 'Deutsch (DE)'], ['en', 'English (EN)']].forEach(function (pair) {
+      var opt = document.createElement('option'); opt.value = pair[0]; opt.textContent = pair[1]; opt.selected = pair[0] === (en ? 'en' : 'de'); sInvLang.append(opt);
+    });
+    lInvLang.append(sInvLang);
+
+    invGrid.append(lInvEmail, lInvCode, lInvName, lInvRef, lInvLang);
     invForm.append(invGrid);
+
+    var lSendMail = el('label', 'pilot-sim-check');
+    var cSendMail = el('input');
+    cSendMail.type = 'checkbox';
+    cSendMail.id = 'gkInviteSendMail';
+    cSendMail.checked = true;
+    lSendMail.append(cSendMail, el('span', null, T(
+      'Einladungs-E-Mail mit Konto-, Demo- und Teilnahmebedingungen-Link direkt über Brevo senden',
+      'Send invitation email with account, demo, and terms links directly via Brevo'
+    )));
+    invForm.append(lSendMail);
+
     var invActs = el('div', 'pilot-actions');
     var invBtn = el('button', 'btn pri', T('Partner einladen', 'Invite partner'));
     invBtn.type = 'submit';
@@ -1177,11 +1241,18 @@
         email: iInvEmail.value.trim(),
         partner_code: iInvCode.value.trim().toLowerCase(),
         display_name: iInvName.value.trim(),
+        lang: sInvLang.value,
+        send_email: cSendMail.checked,
       };
       if (sInvRef.value) payload.referred_by_partner_id = sInvRef.value;
       var res = await apiCall('whitelabel-partner-admin', token, payload);
       if (res.ok) {
-        await reloadAdmin(T('Partner eingeladen.', 'Partner invited.'));
+        var mailInfo = !cSendMail.checked
+          ? T('Partner eingeladen (ohne E-Mail-Versand).', 'Partner invited (without sending email).')
+          : (res.data && res.data.emailSent
+            ? T('Partner eingeladen und Einladungs-E-Mail erfolgreich gesendet.', 'Partner invited and invitation email sent.')
+            : T('Partner eingeladen, E-Mail-Versand fehlgeschlagen (' + ((res.data && res.data.emailError) || 'Provider') + ').', 'Partner invited, email delivery failed (' + ((res.data && res.data.emailError) || 'provider') + ').'));
+        await reloadAdmin(mailInfo);
       } else {
         msgBox.dataset.error = 'true';
         msgBox.textContent = res.data && res.data.error === 'self_partner_referral_not_allowed'
@@ -1222,6 +1293,23 @@
           else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Statusänderung fehlgeschlagen.', 'Status update failed.'); sel.disabled = false; }
         });
         tdSel.append(sel);
+        if (p.status === 'invited') {
+          var resendBtn = el('button', 'btn sec pilot-resend-btn', T('Mail erneut', 'Resend mail'));
+          resendBtn.type = 'button';
+          resendBtn.addEventListener('click', async function () {
+            resendBtn.disabled = true;
+            var res = await apiCall('whitelabel-partner-admin', token, { action: 'resend_invite_email', partner_id: p.id, lang: en ? 'en' : 'de' });
+            if (res.ok && res.data && res.data.emailSent) {
+              msgBox.dataset.error = 'false';
+              msgBox.textContent = T('Einladungs-E-Mail an ' + p.contactEmail + ' gesendet.', 'Invitation email sent to ' + p.contactEmail + '.');
+            } else {
+              msgBox.dataset.error = 'true';
+              msgBox.textContent = T('E-Mail-Versand fehlgeschlagen.', 'Email delivery failed.');
+            }
+            resendBtn.disabled = false;
+          });
+          tdSel.append(resendBtn);
+        }
         var tierNote = fmtPct(p.progress.activeTier.rateBps) + (p.progress.activeTier.unlockedByPartnerReferral ? T(' (Partner-Level)', ' (Partner level)') : '');
         tr.append(
           el('td', null, p.displayName + ' (' + p.contactEmail + ')'),

@@ -149,4 +149,10 @@ const samplePayouts = [
 const payoutCsv = buildPartnerPayoutsCsv({ payouts: samplePayouts, partners: samplePartners, periodMonth: '2026-12', currency: 'EUR' });
 assert.ok(payoutCsv.startsWith('\uFEFFperiod_month,') && payoutCsv.includes('WISE-2026-12-001') && payoutCsv.includes(',15.80,1580,'));
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
+// 9) Webhook- & Partner-Audit-Monitoring SQL-Sicherheitsvertrag
+const monSql = fs.readFileSync(new URL('../supabase/migrations/20261211_billing_health_monitoring.sql', import.meta.url), 'utf8');
+assert.ok(monSql.includes('billing.get_billing_health_summary(p_hours integer default 24)'), 'Health-Summary-Funktion fehlt');
+assert.ok(monSql.includes('revoke all on function billing.get_billing_health_summary(integer) from public, anon, authenticated'), 'REVOKE fehlt auf Health-Summary');
+assert.ok(monSql.includes('billing.webhook_events') && monSql.includes('billing.whitelabel_partner_audit_log'), 'Webhook-/Audit-Quellen fehlen im Monitoring');
+
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, Monitoring, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');

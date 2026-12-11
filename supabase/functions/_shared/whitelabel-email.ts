@@ -58,3 +58,82 @@ export function buildMailProviderRequest(params:{
  }
  return null;
 }
+
+export function partnerInviteEmail(params:{
+ lang:'de'|'en';displayName:string;partnerCode:string;demoLink:string;site?:string;
+}){
+ const de=params.lang!=='en';
+ const site=String(params.site||'https://geld-kompass.com').replace(/\/+$/,'');
+ const name=String(params.displayName||'').trim()||(de?'Partner':'Partner');
+ const accountUrl=`${site}/konto/?lang=${de?'de':'en'}`;
+ const termsUrl=de?`${site}/partner-bedingungen/`:`${site}/partner-bedingungen/?lang=en`;
+ if(de){
+  return {
+   subject:'Einladung zum B2B White-Label-Partnerpiloten · Geld-Kompass Pro',
+   text:[
+    `Hallo ${name},`,
+    '',
+    'du wurdest zum einladungsbasierten B2B-White-Label-Partnerpiloten von Geld-Kompass Pro eingeladen.',
+    '',
+    'So aktivierst du deinen Partnerbereich:',
+    `1. Melde dich in deinem Konto an: ${accountUrl}`,
+    `2. Prüfe und bestätige die Partner-Teilnahmebedingungen: ${termsUrl}`,
+    '3. Danach ist dein persönlicher Empfehlungslink sofort aktiv.',
+    '',
+    `Dein Partner-Code: ${params.partnerCode}`,
+    `Dein Demo-Link (DE): ${params.demoLink}`,
+    '',
+    'Kurzüberblick der Regeln:',
+    '- Gilt ausschließlich für neue B2B-White-Label-Lizenzen (Professional & Business).',
+    '- Provisionsstaffel: 10 % bis 20 % je nach bestätigten B2B-Neukunden (nie rückwirkend) sowie 20-%-Partner-Level-Freischaltung (Option B, 0 % Sub-Affiliate-Provision).',
+    '- Auszahlung für die ersten 3 tatsächlich bezahlten Monate auf den Nettoerlös ohne USt. nach 30 Tagen Prüffrist; manuelle monatliche Abrechnung je Währung.',
+    '',
+    'Bei Fragen melde dich jederzeit unter kontakt@geld-kompass.com.',
+    '',
+    'Viele Grüße',
+    'Geld-Kompass Pro · FreedomByDan LLC',
+   ].join('\n'),
+  };
+ }
+ return {
+  subject:'Invitation to the B2B White-Label Partner Pilot · Money Compass Pro',
+  text:[
+   `Hello ${name},`,
+   '',
+   'You have been invited to the invitation-only B2B White-Label Partner Pilot of Money Compass Pro.',
+   '',
+   'How to activate your partner portal:',
+   `1. Sign in to your account: ${accountUrl}`,
+   `2. Review and confirm the Partner Pilot Terms: ${termsUrl}`,
+   '3. Your personal referral link will then be active right away.',
+   '',
+   `Your partner code: ${params.partnerCode}`,
+   `Your demo link (EN): ${params.demoLink}`,
+   '',
+   'Key pilot rules at a glance:',
+   '- Applies exclusively to new B2B White-Label licences (Professional & Business).',
+   '- Commission tiers: 10% to 20% by confirmed B2B new customers (never retroactive) plus Option B 20% partner-level unlock (0% sub-affiliate commission).',
+   '- Paid on the first 3 actually paid billing months on net revenue excl. VAT after a 30-day review hold; manual monthly settlement per currency.',
+   '',
+   'If you have any questions, reply to kontakt@geld-kompass.com.',
+   '',
+   'Best regards,',
+   'Money Compass Pro · FreedomByDan LLC',
+  ].join('\n'),
+ };
+}
+
+export async function sendTransactionalEmail(params:{
+ brevoKey?:string;resendKey?:string;from:string;to:string;subject:string;text:string;eventKey:string;
+}):Promise<{sent:boolean;provider:'brevo'|'resend'|null;error?:string}>{
+ const mail=buildMailProviderRequest(params);
+ if(!mail)return {sent:false,provider:null,error:'mail_provider_not_configured'};
+ try{
+  const res=await fetch(mail.url,{method:'POST',headers:mail.headers,body:mail.body});
+  if(res.ok)return {sent:true,provider:mail.provider};
+  const body=await res.text().catch(()=>'');
+  return {sent:false,provider:mail.provider,error:`http_${res.status}:${body.slice(0,120)}`};
+ }catch(e){
+  return {sent:false,provider:mail.provider,error:String((e as Error)?.message||'network_error').slice(0,120)};
+ }
+}

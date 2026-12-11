@@ -1,5 +1,5 @@
 import {assertEquals,assertStringIncludes} from 'jsr:@std/assert@1';
-import {buildMailProviderRequest,parseEmailSender,whiteLabelEmail} from './whitelabel-email.ts';
+import {buildMailProviderRequest,parseEmailSender,partnerInviteEmail,whiteLabelEmail} from './whitelabel-email.ts';
 
 Deno.test('White-Label-E-Mails sind kundengerecht auf Deutsch und Englisch',()=>{
  const de=whiteLabelEmail('license_active','de','professional');
@@ -37,4 +37,20 @@ Deno.test('Gast-Mail erklärt, wie das Konto zur Lizenz kommt',()=>{
  const en=whiteLabelEmail('license_active','en','business',true);
  assertStringIncludes(en.text,'/konto/?lang=en&action=signup&next=whitelabel');
  assertEquals(whiteLabelEmail('license_active','de','professional').text.includes('action=signup'),false);
+});
+
+Deno.test('Partner-Einladungs-E-Mail enthält Konto-, Demo- und Bedingungs-Link auf DE und EN',()=>{
+ const de=partnerInviteEmail({lang:'de',displayName:'Beratung Nord GmbH',partnerCode:'beratung-nord',demoLink:'https://geld-kompass.com/einbinden/?ref=beratung-nord'});
+ assertStringIncludes(de.subject,'Partnerpiloten');
+ assertStringIncludes(de.text,'Beratung Nord GmbH');
+ assertStringIncludes(de.text,'https://geld-kompass.com/konto/?lang=de');
+ assertStringIncludes(de.text,'https://geld-kompass.com/partner-bedingungen/');
+ assertStringIncludes(de.text,'https://geld-kompass.com/einbinden/?ref=beratung-nord');
+ assertStringIncludes(de.text,'Option B');
+ const en=partnerInviteEmail({lang:'en',displayName:'Thames Advisory Ltd',partnerCode:'thames-adv',demoLink:'https://geld-kompass.com/en/embed/?ref=thames-adv'});
+ assertStringIncludes(en.subject,'Partner Pilot');
+ assertStringIncludes(en.text,'https://geld-kompass.com/konto/?lang=en');
+ assertStringIncludes(en.text,'https://geld-kompass.com/partner-bedingungen/?lang=en');
+ assertStringIncludes(en.text,'https://geld-kompass.com/en/embed/?ref=thames-adv');
+ assertStringIncludes(en.text,'0% sub-affiliate');
 });
