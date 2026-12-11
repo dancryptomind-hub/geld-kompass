@@ -39,7 +39,7 @@ function render(){
  document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise,regular=MARKETS.EUR[plan==='professional'?0:1];
   const total=annualPrepayAmount(regular,plan==='professional'&&currentOffer?currentOffer.amount:regular);
   btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
- document.querySelectorAll('[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
+ document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
  box.hidden=!live;
  if(live)box.textContent=offerTexts(o).banner;
 }
@@ -100,7 +100,11 @@ async function buy(plan,provider){
  status(EN?'Checkout is currently unavailable.':'Die Kasse ist derzeit nicht verfügbar.',true);
 }
 if(billing.whitelabelCheckoutEnabled){
- document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{a.textContent=EN?'Buy licence':'Lizenz kaufen';a.href='#ebPricing';a.addEventListener('click',e=>{e.preventDefault();buy(a.dataset.wlInquiry,'stripe');});});
+ document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{
+  const button=document.createElement('button');button.type='button';button.className=a.className;button.dataset.wlInquiry=a.dataset.wlInquiry;
+  button.textContent=EN?'Buy licence':'Lizenz kaufen';a.replaceWith(button);
+  button.addEventListener('click',async()=>{button.disabled=true;try{await buy(button.dataset.wlInquiry,'stripe');}catch{status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);}finally{button.disabled=false;}});
+ });
 }
 if(billing.whitelabelWiseEnabled){
  document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
@@ -141,24 +145,35 @@ async function claimHash(){try{const a=new Uint8Array(32);crypto.getRandomValues
 // Nach der Zahlung ohne Konto: deutlicher letzter Schritt — Konto anlegen oder anmelden, dann gehört die Lizenz dazu.
 // Vor „Zahlung erhalten“ den echten Kassenstatus fragen: Die Adresse allein ist kein Zahlungsnachweis.
 async function checkoutState(sid){
- if(!/^cs_live_[A-Za-z0-9]{20,}$/.test(sid))return '';
+ if(!/^cs_(live|test)_[A-Za-z0-9]{20,}$/.test(sid))return '';
  try{const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'billing-status?session_id='+encodeURIComponent(sid),{headers:{apikey:billing.apikey||''},cache:'no-store'});
-  const j=await r.json().catch(()=>({}));return typeof j.status==='string'?j.status:'';}catch(e){return '';}
+  const j=await r.json().catch(()=>({}));return r.ok&&j.kind==='whitelabel'&&typeof j.status==='string'?j.status:'';}catch(e){return '';}
 }
 async function guestSuccess(){
  const sid=new URLSearchParams(location.search).get('session_id')||'';
- const state=await checkoutState(sid);
+ let state=await checkoutState(sid);
+ const lg=EN?'en':'de',signup='/konto/?lang='+lg+'&action=signup&next=whitelabel';
+ if(state==='pending'){
+  status(EN?'Stripe is confirming your payment. Please do not pay again.':'Stripe bestätigt deine Zahlung. Bitte nicht erneut bezahlen.');
+  for(let attempt=0;attempt<5&&state==='pending';attempt++){
+   await new Promise(resolve=>setTimeout(resolve,1800));state=await checkoutState(sid)||'pending';
+  }
+  if(state==='pending')return;
+ }
  if(state==='open'||state==='expired'){
   status(EN?'Your payment has not been completed. If you have just paid, reload this page in a few minutes. Otherwise you can choose a licence again below.':'Deine Zahlung ist noch nicht abgeschlossen. Wenn du gerade bezahlt hast, lade diese Seite in ein paar Minuten neu. Sonst kannst du unten erneut eine Lizenz wählen.');
   return;
  }
- if(/^cs_(live|test)_[A-Za-z0-9]{20,}$/.test(sid)){try{localStorage.setItem('gk-wl-claim',sid);}catch(e){}}
+ if(state==='paid'){
+  try{localStorage.setItem('gk-wl-claim',sid);sessionStorage.setItem('gk-wl-return','1');}catch(e){}
+  location.replace(signup);
+  return;
+ }
  status('');
- const paid=['complete','processing','active','trialing','paid'].includes(state);
- const lg=EN?'en':'de',box=document.createElement('section');box.id='wlGuestNext';box.className='eb-guest-next';box.setAttribute('role','status');
- const h=document.createElement('h2');h.textContent=paid?(EN?'Payment received – one last step':'Zahlung erhalten – letzter Schritt'):(EN?'Thank you – one last step':'Danke – letzter Schritt');
- const p=document.createElement('p');p.textContent=EN?'Create your free account or sign in. Your licence is then added to your account automatically and you can register your domains.':'Lege dein kostenloses Konto an oder melde dich an. Deine Lizenz wird deinem Konto dann automatisch zugeordnet und du kannst deine Domains eintragen.';
- const a=document.createElement('a');a.className='eb-cta';a.href='/konto/?lang='+lg+'&action=signup&next=whitelabel';a.textContent=EN?'Create account':'Konto anlegen';
+ const box=document.createElement('section');box.id='wlGuestNext';box.className='eb-guest-next';box.setAttribute('role','status');
+ const h=document.createElement('h2');h.textContent=EN?'Check your licence status':'Status deiner Lizenz prüfen';
+ const p=document.createElement('p');p.textContent=EN?'We could not confirm payment here. If you received a receipt, create an account or sign in with that email address to check your licence. Please do not pay again.':'Hier konnte deine Zahlung nicht bestätigt werden. Wenn du einen Beleg erhalten hast, lege ein Konto an oder melde dich mit dieser E-Mail-Adresse an, um deine Lizenz zu prüfen. Bitte nicht erneut bezahlen.';
+ const a=document.createElement('a');a.className='eb-cta';a.href=signup;a.textContent=EN?'Create account':'Konto anlegen';
  const b=document.createElement('a');b.className='eb-guest-login';b.href='/konto/?lang='+lg+'&next=whitelabel';b.textContent=EN?'Sign in':'Anmelden';
  const small=document.createElement('small');small.textContent=EN?'Easiest in this browser. Otherwise, use the email address your payment receipt was sent to.':'Am einfachsten in diesem Browser. Sonst mit der E-Mail-Adresse, an die dein Zahlungsbeleg ging.';
  box.append(h,p,a,b,small);
@@ -168,9 +183,16 @@ async function guestSuccess(){
 }
 token().then(async access=>{
  if(access){
+  const returning=new URLSearchParams(location.search).get('wl_checkout')==='success';
   let sid='',sec='';try{sid=localStorage.getItem('gk-wl-claim')||'';sec=localStorage.getItem('gk-wl-secret')||'';}catch(e){}
-  if(sid&&sec){const c=await licenseCall(access,{action:'claim',session_id:sid,secret:sec}).catch(()=>null);if(c&&c.license){try{localStorage.removeItem('gk-wl-claim');localStorage.removeItem('gk-wl-secret');}catch(e){}}}
-  licensePanel(await licenseCall(access).catch(()=>({license:null,domains:[]})),access);
+  if(returning||sid)status(EN?'Checking your licence. Please do not pay again.':'Deine Lizenz wird geprüft. Bitte nicht erneut bezahlen.');
+  for(let attempt=0;attempt<(returning||sid?6:1);attempt++){
+   if(sid&&sec){const c=await licenseCall(access,{action:'claim',session_id:sid,secret:sec}).catch(()=>null);if(c?.claimed>0){try{localStorage.removeItem('gk-wl-claim');localStorage.removeItem('gk-wl-secret');}catch(e){}sid='';}}
+   const data=await licenseCall(access).catch(()=>null);
+   if(data?.license?.status==='active'||(!(returning||sid)&&data)){status('');licensePanel(data,access);return;}
+   if(attempt<5&&(returning||sid))await new Promise(resolve=>setTimeout(resolve,1800));
+  }
+  if(returning||sid)status(EN?'Your licence is not visible yet. Keep your receipt and reload this page to check again. Please do not pay again.':'Deine Lizenz ist noch nicht sichtbar. Behalte deinen Beleg und lade diese Seite zum Prüfen neu. Bitte nicht erneut bezahlen.');
  }
  else if(new URLSearchParams(location.search).get('wl_checkout')==='success')guestSuccess();
 });
