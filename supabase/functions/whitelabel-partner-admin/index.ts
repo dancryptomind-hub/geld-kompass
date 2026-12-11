@@ -153,6 +153,30 @@ Deno.serve(handle(async (req) => {
       return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
     }
 
+    // Schalter "lebenslange Provision": nur Admins, immer mit Prüfprotokoll; Standard bleibt begrenzt.
+    if (action === "set_lifetime_commission") {
+      const partnerId = String(body.partner_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      if (typeof body.enabled !== "boolean") throw new HttpError(400, "invalid_enabled");
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+      if (body.enabled && reason.length < 3) throw new HttpError(400, "reason_required");
+      const before = await store.findPartnerById(partnerId);
+      if (!before) throw new HttpError(404, "partner_not_found");
+      if (body.enabled && before.status !== "active") throw new HttpError(409, "partner_not_active");
+      const updated = await db`
+        update billing.whitelabel_partners
+        set lifetime_commission = ${body.enabled}, lifetime_commission_set_at = now(), lifetime_commission_set_by = ${user.id}::uuid, updated_at = now()
+        where id = ${partnerId}::uuid returning *
+      `;
+      await store.logAudit({
+        eventType: body.enabled ? "lifetime_commission_enabled" : "lifetime_commission_disabled",
+        partnerId,
+        actorUserId: user.id,
+        details: { previous: before.lifetimeCommission === true, reason },
+      });
+      return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
+    }
+
     throw new HttpError(400, "invalid_action");
   }
 
@@ -213,6 +237,7 @@ Deno.serve(handle(async (req) => {
       displayName: p.displayName,
       contactEmail: p.contactEmail,
       status: p.status,
+      lifetimeCommission: p.lifetimeCommission === true,
       confirmedCustomersCount: p.confirmedCustomersCount,
       referredByPartnerId: p.referredByPartnerId || null,
       referredByPartnerCode: p.referredByPartnerId ? (codeById.get(p.referredByPartnerId) || null) : null,
@@ -233,6 +258,7 @@ Deno.serve(handle(async (req) => {
     policy: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
+      maxPaidPayments: PARTNER_POLICY.maxPaidPayments,
       termsVersion: PARTNER_POLICY.termsVersion,
       tiers,
       partnerReferralUnlock: unlockPolicy,

@@ -101,6 +101,7 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
     companyLabel: label,
     plan: wl.plan as "professional" | "business",
     currency: wl.currency,
+    interval: wl.interval,
     livemode,
     stripeEventId: eventId,
   });
@@ -131,6 +132,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
     companyTaxId: taxId,
     companyLabel: label,
     plan: wl.plan as "professional" | "business",
+    interval: wl.interval,
     invoice: {
       id: inv.id,
       status: inv.status || "",
@@ -155,6 +157,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
       companyLabel: label,
       plan: wl.plan as "professional" | "business",
       currency: wl.currency,
+      interval: wl.interval,
       livemode,
       stripeEventId: eventId,
     });

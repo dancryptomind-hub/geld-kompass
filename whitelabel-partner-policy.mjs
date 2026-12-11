@@ -31,6 +31,10 @@ export const PARTNER_POLICY = Object.freeze({
   scope: 'whitelabel',
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
+  // Wie viele bezahlte Rechnungen je Neukunde zählen (Standard): Monatsabo 3 Zahlungen, Jahresabo die erste Jahreszahlung.
+  maxPaidPayments: Object.freeze({ month: 3, year: 1 }),
+  // Jahreszahlung: Provision auf wie viele Monatsanteile der Rechnung (12 = ganze Rechnung, 3 = nur ein Viertel).
+  yearlyCommissionBasisMonths: 12,
   allowedPlans: Object.freeze(['professional', 'business']),
   allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD', 'CAD']),
   tiers: PARTNER_TIERS,
@@ -276,6 +280,26 @@ export function calculateRefundAdjustmentMinor({
 export function isEligibleBillingMonth(monthIndex, maxMonths = PARTNER_POLICY.maxPaidBillingMonths) {
   const m = Math.trunc(Number(monthIndex) || 0);
   return m >= 1 && m <= maxMonths;
+}
+
+/**
+ * Zählt diese bezahlte Rechnung für die Provision?
+ * Standard begrenzt (Monat: 3 Zahlungen, Jahr: 1 Zahlung). Bei "lebenslang" zählt jede bezahlte Rechnung,
+ * solange das Abo zahlt; Erstattung und Chargeback buchen danach zurück.
+ */
+export function isEligiblePayment({ interval = 'month', paymentNumber = 1, lifetime = false } = {}) {
+  if (interval !== 'month' && interval !== 'year') return false;
+  const n = Math.trunc(Number(paymentNumber) || 0);
+  if (n < 1) return false;
+  return lifetime === true || n <= PARTNER_POLICY.maxPaidPayments[interval];
+}
+
+/** Basis der Provision einer Rechnung: Monat = ganze Netto-Summe, Jahr = Netto-Summe mal Monatsanteil/12. */
+export function commissionBasisMinor(netMinor, interval = 'month') {
+  const net = Math.max(0, Math.trunc(Number(netMinor) || 0));
+  if (interval !== 'year') return net;
+  const months = Math.min(12, Math.max(1, Math.trunc(PARTNER_POLICY.yearlyCommissionBasisMonths)));
+  return Math.round((net * months) / 12);
 }
 
 export function reviewEligibleAt(firstPaidAtMs, reviewHoldDays = PARTNER_POLICY.reviewHoldDays) {
