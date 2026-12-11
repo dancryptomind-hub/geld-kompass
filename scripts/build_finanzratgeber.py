@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Erzeugt die drei deutschsprachigen Finanzgrundlagen-Ratgeber:
+"""Erzeugt die fünf deutschsprachigen Finanzgrundlagen-Ratgeber:
   - ratgeber/notgroschen-berechnen/index.html
   - ratgeber/schulden-abbauen-schneeball-lawine/index.html
   - ratgeber/inflation-und-kaufkraft/index.html
+  - ratgeber/etf-sparplan-verstehen/index.html
+  - ratgeber/vier-prozent-regel-entnahmeplan/index.html
 
 Alle Rechenbeispiele werden beim Erzeugen automatisiert gegengerechnet (assert).
 Amtliche Inflationsdaten stammen aus data/hicp_annual.json (Eurostat HVPI DE).
@@ -132,6 +134,53 @@ def verify_calculations():
     assert round(100 / (hicp['2025'] / hicp['2015']), 2) == 75.82
     assert round((hicp['2025'] / hicp['2020'] - 1) * 100, 1) == 24.7
     assert round(100 / (hicp['2025'] / hicp['2020']), 2) == 80.21
+
+    # 5) ETF-Sparplan: exakt dieselbe Monatszins-Formel wie rechner/sparplan-rechner/index.html
+    def sparplan(m, years, r, s0=0.0):
+        rm = (1.0 + r) ** (1.0 / 12.0) - 1.0
+        v = float(s0)
+        for _ in range(years * 12):
+            v = v * (1.0 + rm) + m
+        paid = s0 + m * years * 12
+        return round(paid, 2), round(v, 2), round(v - paid, 2), round((v - paid) / v * 100, 1)
+
+    assert sparplan(200, 5, 0.05) == (12000.0, 13562.75, 1562.75, 11.5)
+    assert sparplan(200, 10, 0.05) == (24000.0, 30872.63, 6872.63, 22.3)
+    assert sparplan(200, 15, 0.05) == (36000.0, 52964.92, 16964.92, 32.0)
+    assert sparplan(200, 20, 0.05) == (48000.0, 81160.90, 33160.90, 40.9)
+    assert sparplan(200, 30, 0.05) == (72000.0, 163075.18, 91075.18, 55.8)
+    assert sparplan(200, 20, 0.03)[1] == 65370.89
+    assert sparplan(200, 20, 0.07)[1] == 101507.28
+    low_fee = sparplan(200, 20, 0.058)
+    high_fee = sparplan(200, 20, 0.045)
+    assert low_fee[1] == 88684.31 and high_fee[1] == 76831.96
+    assert round(low_fee[1] - high_fee[1], 2) == 11852.35
+
+    # 6) 4-%-Regel & Entnahmeplan: exakt wie rechner/vier-prozent-regel-rechner/index.html
+    need_m = 2500 - 1000
+    need_y = need_m * 12
+    assert need_m == 1500 and need_y == 18000
+    assert round(need_y / 0.04, 2) == 450000.00
+    assert round(need_y / 0.035, 2) == 514285.71
+    assert round(need_y / 0.03, 2) == 600000.00
+    assert round((100 * 12) / 0.04, 2) == 30000.00
+    assert round((100 * 12) / 0.03, 2) == 40000.00
+    assert round(25 * 1.055, 3) == 26.375
+    assert round(25 * 1.055 * 0.70, 2) == 18.46
+
+    def seq_sim(start, withdraw, returns):
+        v = float(start)
+        hist = []
+        for r in returns:
+            v = v * (1.0 + r) - withdraw
+            hist.append(round(v, 2))
+        return hist
+
+    seq_good = seq_sim(450000, 18000, [0.15, 0.10, -0.20])
+    seq_bad = seq_sim(450000, 18000, [-0.20, 0.10, 0.15])
+    assert seq_good == [499500.0, 531450.0, 407160.0]
+    assert seq_bad == [342000.0, 358200.0, 393930.0]
+    assert round(seq_good[-1] - seq_bad[-1], 2) == 13230.00
 
 
 ARTICLE_CSS = """
@@ -678,19 +727,304 @@ ARTICLES = [
             ('/ratgeber/', 'Alle Finanz-Ratgeber', 'Finanzgrundlagen, Fixkosten und Vergleiche'),
         ],
     ),
+    dict(
+        slug='etf-sparplan-verstehen',
+        stand_iso='2026-12-11',
+        stand_de='11. Dezember 2026',
+        title='ETF-Sparplan verstehen: Wie Sparplan, Kosten und Zinseszins wirken',
+        h1='ETF-Sparplan verstehen: So funktionieren Kosten, Zinseszins und Risiken',
+        desc='ETF-Sparplan einfach erklärt: Unterschied zwischen Index, ETF und Sparplan, Rechenbeispiel mit 200 € pro Monat, Kostenvergleich (0,20 % vs. 1,50 %), Steuern und Risiken.',
+        short='ETF-Sparplan verstehen',
+        teaser='Wie Sparplan, laufende Kosten (TER) und Zinseszins wirken – inkl. 200-€-Beispiel und Risiken',
+        reading_time='7 Min.',
+        tldr=(
+            '<p><strong>Kurzantwort:</strong> Ein <strong>ETF-Sparplan</strong> kauft regelmäßig – meist monatlich – '
+            'automatisch Anteile an einem börsengehandelten Indexfonds (<em>Exchange Traded Fund</em>). Statt auf '
+            'einzelne Aktien zu wetten, bildet ein breit gestreuter ETF einen ganzen Marktindex nach. Entscheidend '
+            'für den langfristigen Vermögensaufbau sind <strong>Zeit, breite Streuung, niedrige laufende Kosten</strong> '
+            'und die Bereitschaft, Kursschwankungen über viele Jahre auszuhalten.</p>'
+            '<p><strong>Rechenbeispiel (hypothetische Modellrechnung, keine Renditezusage):</strong> Wer '
+            '<strong>200&nbsp;€ pro Monat</strong> über <strong>20&nbsp;Jahre</strong> spart, zahlt insgesamt '
+            '<strong>48.000&nbsp;€</strong> selbst ein. Bei hypothetisch <strong>5&nbsp;% Jahresrendite</strong> '
+            'nach Kosten (vor Steuern) ergibt sich rechnerisch ein Endwert von <strong>81.160,90&nbsp;€</strong> '
+            '(33.160,90&nbsp;€ Zinseszins-Anteil). Allein 1,30&nbsp;Prozentpunkte höhere laufende Kosten '
+            '(1,50&nbsp;% statt 0,20&nbsp;%) kosten im 20-Jahres-Beispiel <strong>11.852,35&nbsp;€</strong> Endvermögen.</p>'
+        ),
+        toc=[
+            ('begriffe', 'Index, ETF und Sparplan – sauber getrennt'),
+            ('beispiel', 'Rechenbeispiel: 200 € im Monat über 5 bis 30 Jahre'),
+            ('kosten', 'Warum niedrige Kosten (TER) über Jahrzehnte tausende Euro ausmachen'),
+            ('steuern', 'Steuern in Deutschland: Teilfreistellung, Freibetrag und Vorabpauschale'),
+            ('risiken', 'Risiken und klare Grenzen eines ETF-Sparplans'),
+            ('schritt', 'Dein konkreter nächster Schritt'),
+            ('faq', 'Häufige Fragen zum ETF-Sparplan'),
+        ],
+        body="""
+<h2 id="begriffe">Index, ETF und Sparplan – sauber getrennt</h2>
+<p>In Gesprächen über Geldanlage werden oft drei verschiedene Bausteine in einen Topf geworfen. Wer sie unterscheidet, versteht sofort, was beim eigenen Depot passiert:</p>
+
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Begriff</th><th>Bedeutung</th><th>Praxis-Hinweis</th></tr></thead>
+<tbody>
+<tr><td><strong>Index</strong></td><td>Ein Regelwerk bzw. Messwert, der die Wertentwicklung einer bestimmten Gruppe von Wertpapieren abbildet (z.&nbsp;B. weltweite große und mittlere Unternehmen).</td><td>Einen Index selbst kann man nicht direkt kaufen – man braucht ein Finanzprodukt, das ihn nachbildet.</td></tr>
+<tr><td><strong>ETF (Exchange Traded Fund)</strong></td><td>Ein börsengehandelter Fonds, der in der Regel passiv einen Index nachbildet. In Deutschland gelten regulierte Fondsanteile als <strong>Sondervermögen</strong>.</td><td>Sondervermögen ist im Insolvenzfall der Fondsgesellschaft oder Depotbank rechtlich getrennt – schützt aber <em>nicht</em> vor Kursverlusten an der Börse.</td></tr>
+<tr><td><strong>Sparplan</strong></td><td>Ein automatischer Kaufauftrag bei deiner Depotbank (z.&nbsp;B. jeden Monat 100&nbsp;€ oder 200&nbsp;€), oft auch für Bruchstücke eines ETF-Anteils.</td><td>Erleichtert regelmäßiges Investieren unabhängig von kurzfristigen Nachrichten und lässt sich jederzeit pausieren oder anpassen.</td></tr>
+</tbody>
+</table></div>
+
+<p><strong>Wichtiger Unterschied zur Ausschüttung:</strong> <em>Thesaurierende</em> ETFs legen Dividenden und Zinsen automatisch im Fonds wieder an; <em>ausschüttende</em> ETFs zahlen sie regelmäßig auf das Verrechnungskonto aus. Für den reinen Zinseszinseffekt zählt, ob Erträge investiert bleiben.</p>
+
+<h2 id="beispiel">Rechenbeispiel: 200&nbsp;€ im Monat über 5 bis 30&nbsp;Jahre</h2>
+<p>Die folgende Modellrechnung nutzt exakt dieselbe monatliche Verzinsungsformel wie der <a href="/rechner/sparplan-rechner/">Sparplan-Rechner</a> (<code>Monatsfaktor = (1 + Jahresrendite)<sup>1/12</sup> − 1</code>) bei <strong>200&nbsp;€ Monatsrate</strong>, <strong>0&nbsp;€ Startbetrag</strong> und einer <strong>rein hypothetischen Jahresrendite von 5&nbsp;%</strong> nach Kosten, vor Steuern und ohne Inflation.</p>
+
+<div class="rg-box">
+<span class="rg-tag">Modellrechnung (hypothetisch · keine Prognose)</span>
+<h3>200&nbsp;€ pro Monat bei konstant 5&nbsp;% p.&nbsp;a. (vor Steuern)</h3>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Laufzeit</th><th class="num">Selbst eingezahlt</th><th class="num">Rechnerischer Endwert</th><th class="num">Zinseszins-Anteil</th><th class="num">Anteil am Endwert</th></tr></thead>
+<tbody>
+<tr><td>5 Jahre</td><td class="num">12.000,00&nbsp;€</td><td class="num">13.562,75&nbsp;€</td><td class="num">1.562,75&nbsp;€</td><td class="num">11,5&nbsp;%</td></tr>
+<tr><td>10 Jahre</td><td class="num">24.000,00&nbsp;€</td><td class="num">30.872,63&nbsp;€</td><td class="num">6.872,63&nbsp;€</td><td class="num">22,3&nbsp;%</td></tr>
+<tr><td>15 Jahre</td><td class="num">36.000,00&nbsp;€</td><td class="num">52.964,92&nbsp;€</td><td class="num">16.964,92&nbsp;€</td><td class="num">32,0&nbsp;%</td></tr>
+<tr><td>20 Jahre</td><td class="num">48.000,00&nbsp;€</td><td class="num">81.160,90&nbsp;€</td><td class="num">33.160,90&nbsp;€</td><td class="num">40,9&nbsp;%</td></tr>
+<tr><td>30 Jahre</td><td class="num">72.000,00&nbsp;€</td><td class="num">163.075,18&nbsp;€</td><td class="num">91.075,18&nbsp;€</td><td class="num">55,8&nbsp;%</td></tr>
+</tbody>
+</table></div>
+<p class="note" style="margin:8px 0 0">Zum Vergleich bei 20&nbsp;Jahren und 48.000&nbsp;€ eigener Einzahlung: Bei <strong>3&nbsp;% p.&nbsp;a.</strong> beträgt der rechnerische Endwert <strong>65.370,89&nbsp;€</strong>, bei <strong>5&nbsp;% p.&nbsp;a.</strong> genau <strong>81.160,90&nbsp;€</strong> und bei <strong>7&nbsp;% p.&nbsp;a.</strong> genau <strong>101.507,28&nbsp;€</strong>. Echte Börsenrenditen schwanken Jahr für Jahr stark, inklusive möglicher mehrjähriger Verlustphasen.</p>
+</div>
+
+<p><strong>Was die Tabelle zeigt:</strong> In den ersten fünf Jahren stammt fast das gesamte Vermögen aus deinen eigenen Einzahlungen (über 88&nbsp;%). Erst ab 15 bis 30&nbsp;Jahren übernimmt der Zinseszinseffekt einen großen Teil des Wachstums – vorausgesetzt, das Kapital bleibt langfristig investiert.</p>
+
+<h2 id="kosten">Warum niedrige Kosten (TER) über Jahrzehnte tausende Euro ausmachen</h2>
+<p>Die künftige Börsenrendite kennt niemand. Die laufenden Produktkosten stehen dagegen vorher fest – etwa als laufende Gesamtkostenquote (<em>TER</em>, Total Expense Ratio) sowie mögliche Kauf- und Depotgebühren. Jeder Prozentpunkt an Kosten geht direkt von deiner Nettorendite ab und schmälert damit auch den künftigen Zinseszins.</p>
+
+<div class="rg-box">
+<span class="rg-tag">Rechenbeispiel: Kostenwirkung über 20 Jahre</span>
+<h3>200&nbsp;€ im Monat bei hypothetisch 6,0&nbsp;% Bruttorendite pro Jahr</h3>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Kosten-Szenario</th><th class="num">Nettorendite p.&nbsp;a.</th><th class="num">Eingezahlt</th><th class="num">Endwert nach 20 J.</th></tr></thead>
+<tbody>
+<tr><td>Günstiger Index-ETF (0,20&nbsp;% p.&nbsp;a. laufende Kosten)</td><td class="num">5,80&nbsp;%</td><td class="num">48.000,00&nbsp;€</td><td class="num"><strong>88.684,31&nbsp;€</strong></td></tr>
+<tr><td>Teurer Fonds / Tarif (1,50&nbsp;% p.&nbsp;a. laufende Kosten)</td><td class="num">4,50&nbsp;%</td><td class="num">48.000,00&nbsp;€</td><td class="num">76.831,96&nbsp;€</td></tr>
+<tr class="sum"><th>Differenz allein durch laufende Kosten</th><td class="num">−1,30&nbsp;%-Punkte</td><td class="num">identisch</td><td class="num">−11.852,35&nbsp;€</td></tr>
+</tbody>
+</table></div>
+<div class="rg-kpis">
+<div><span>Selbst eingezahlt (20 J.)</span><b>48.000&nbsp;€</b><small>240 Monate × 200&nbsp;€</small></div>
+<div><span>Kosten-Differenz nach 20 J.</span><b class="neg">11.852,35&nbsp;€</b><small>bei identischer Bruttorendite</small></div>
+<div><span>Entspricht Sparraten</span><b>~59 Monate</b><small>fast fünf Jahre eigener Sparleistung</small></div>
+</div>
+</div>
+
+<p>Zusätzlich zur TER zählen auch Ordergebühren (Ausführungskosten je Sparrate), mögliche Depotführungsgebühren und die Handelskosten im Fonds (abzulesen an der tatsächlichen Abweichung zum Index, der <em>Tracking Difference</em>). Die BaFin und Verbraucherzentralen empfehlen deshalb, vor dem Kauf das gesetzliche Basisinformationsblatt (PRIIP-KID) sorgfältig zu prüfen.</p>
+
+<h2 id="steuern">Steuern in Deutschland: Teilfreistellung, Freibetrag und Vorabpauschale</h2>
+<p>Rechner zeigen meist Brutto-Modellwerte ohne Steuern. Für Privatanleger mit Wohnsitz in Deutschland greifen bei Aktien-ETFs im Wesentlichen drei gesetzliche Regeln:</p>
+<ul>
+<li><strong>Sparer-Pauschbetrag (§&nbsp;20&nbsp;Abs.&nbsp;9&nbsp;EStG):</strong> Kapitalerträge bleiben bis <strong>1.000&nbsp;€ pro Jahr</strong> (Alleinstehende) bzw. <strong>2.000&nbsp;€</strong> (zusammen veranlagte Ehe-/Lebenspartner) steuerfrei, sofern ein Freistellungsauftrag bei der Bank eingerichtet ist.</li>
+<li><strong>Teilfreistellung für Aktienfonds (§&nbsp;20&nbsp;InvStG):</strong> Bei Fonds mit mindestens 51&nbsp;% Aktienquote bleiben <strong>30&nbsp;%</strong> der Erträge (Ausschüttungen, Veräußerungsgewinne und Vorabpauschale) steuerfrei. Auf die übrigen 70&nbsp;% fallen 25&nbsp;% Abgeltungsteuer zuzüglich 5,5&nbsp;% Solidaritätszuschlag (und ggf. Kirchensteuer) an – ohne Kirchensteuer also effektiv rund <strong>18,46&nbsp;%</strong> auf den Gewinn.</li>
+<li><strong>Vorabpauschale (§&nbsp;18&nbsp;InvStG):</strong> Auch bei thesaurierenden ETFs kann am Jahresanfang für das Vorjahr eine kleine Steuer-Vorauszahlung anfallen, sofern der Fonds im Wert gestiegen ist und der amtliche Basiszins positiv war. Sie wird beim späteren Verkauf angerechnet, sodass Gewinne nicht doppelt besteuert werden.</li>
+</ul>
+
+<h2 id="risiken">Risiken und klare Grenzen eines ETF-Sparplans</h2>
+<ul>
+<li><strong>Kursschwankungen und Verlustjahre:</strong> Breite Aktienmärkte können zeitweise um 30&nbsp;% bis über 50&nbsp;% fallen und mehrere Jahre brauchen, um alte Höchststände wieder zu erreichen. Ein ETF-Sparplan eignet sich deshalb in der Regel nur für Geld mit langem Anlagehorizont (oft 10 bis 15&nbsp;Jahre oder mehr).</li>
+<li><strong>Kein Ersatz für den Notgroschen:</strong> Geld, das du kurzfristig brauchst, gehört auf ein sicheres Tagesgeldkonto – sonst droht der Verkauf genau im Börsentief (siehe <a href="/ratgeber/notgroschen-berechnen/">Ratgeber Notgroschen berechnen</a>).</li>
+<li><strong>Klumpen- und Themenrisiken:</strong> Nicht jeder ETF ist automatisch breit gestreut. Branchen-, Länder- oder Themen-ETFs schwanken deutlich stärker als weltweit breit aufgestellte Indizes; selbst Weltindizes enthalten oft ein hohes Gewicht einzelner großer Märkte (z.&nbsp;B. USA) oder Sektoren.</li>
+<li><strong>Wechselkurs- und Inflationsrisiko:</strong> Internationale Aktien enthalten Währungsrisiken, und nominale Buchgewinne müssen langfristig erst die <a href="/ratgeber/inflation-und-kaufkraft/">Inflation</a> ausgleichen, um reale Kaufkraft zu steigern.</li>
+<li><strong>Keine Garantie aus historischen Daten:</strong> Vergangene Marktrenditen lassen sich nicht sicher in die Zukunft fortschreiben.</li>
+</ul>
+
+<h2 id="schritt">Dein konkreter nächster Schritt</h2>
+<ol>
+<li>Sichere zuerst deine kurzfristige Liquidität (Notgroschen) und tilge hochverzinste Konsumschulden, bevor du regelmäßig an der Börse investierst.</li>
+<li>Lege deinen Zeithorizont und eine durchhaltbare monatliche Rate fest – also Geld, das du auch in einem Börsenabschwung nicht abziehen musst.</li>
+<li>Lies vor jeder Kaufentscheidung das Basisinformationsblatt (KID), prüfe Index-Abdeckung, laufende Kosten und Depotgebühren und richte den Freistellungsauftrag ein.</li>
+</ol>
+
+<div class="rg-tool">
+<h3>Deine eigene Sparrate und Laufzeit durchrechnen (optional)</h3>
+<p>Im kostenlosen Sparplan-Rechner kannst du beliebige Monatsraten, Startbeträge, Laufzeiten und Rendite-Varianten (z.&nbsp;B. 3&nbsp;%, 5&nbsp;% und 7&nbsp;%) direkt vergleichen – ohne Anmeldung, alle Zahlen bleiben in deinem Browser.</p>
+<div class="rg-tool-actions">
+<a class="btn pri" href="/rechner/sparplan-rechner/">Zum Sparplan-Rechner</a>
+<a class="btn" href="/ratgeber/vier-prozent-regel-entnahmeplan/">Weiter: 4-%-Regel &amp; Entnahmeplan</a>
+</div>
+</div>
+""",
+        faq=[
+            ('Ab welchem Betrag lohnt sich ein ETF-Sparplan?', 'Viele Direktbanken ermöglichen Sparpläne schon ab 1 € bis 25 € pro Monat. Wichtiger als ein hoher Startbetrag ist, dass die Rate dauerhaft zu deinem Budget passt und keine hohen prozentualen Ausführungsgebühren die kleine Rate auffressen.'),
+            ('Sind meine ETF-Anteile bei einer Bankpleite geschützt?', 'Wertpapiere im Depot gehören dir als Eigentum bzw. gelten bei regulierten Investmentfonds als Sondervermögen. Bei einer Insolvenz der Depotbank fallen sie nicht in deren Insolvenzmasse und können auf ein anderes Depot übertragen werden. Vor Kursverlusten am Aktienmarkt schützt das aber nicht.'),
+            ('Ist ein thesaurierender oder ausschüttender ETF besser?', 'Beide Varianten bilden denselben Index ab. Ein thesaurierender ETF legt Erträge automatisch wieder an und vereinfacht so den langfristigen Vermögensaufbau. Ein ausschüttender ETF zahlt regelmäßig Geld aufs Verrechnungskonto aus, was manche für den Überblick oder zum Ausnutzen des Sparer-Pauschbetrags bevorzugen.'),
+            ('Welche Rendite darf ich realistisch annehmen?', 'Es gibt keine garantierte Rendite. Für Modellrechnungen empfiehlt sich immer eine Bandbreite – etwa ein vorsichtiges Szenario (3–4 % p. a.) neben einem mittleren (5–6 %) und einem optimistischeren Wert –, stets unter Berücksichtigung von Inflation, Kosten und Steuern.'),
+        ],
+        sources=[
+            ('BaFin (Bundesanstalt für Finanzdienstleistungsaufsicht)', 'Wertpapiere – Grundlagen, Chancen und Risiken für Verbraucher', 'https://www.bafin.de/DE/verbraucherinnen-verbraucher/themen-finanzprodukte/geldanlage/wertpapiere/wertpapiere_node.html'),
+            ('BaFin (Bundesanstalt für Finanzdienstleistungsaufsicht)', 'Geldanlage – Basisinformationen und Anlegerschutz', 'https://www.bafin.de/DE/verbraucherinnen-verbraucher/themen-finanzprodukte/geldanlage/geldanlage_node.html'),
+            ('Verbraucherzentrale', 'Sparen und Anlegen – unabhängige Informationen zu ETFs und Geldanlage', 'https://www.verbraucherzentrale.de/wissen/geld-versicherungen/sparen-und-anlegen'),
+            ('Bundesministerium der Justiz (gesetze-im-internet.de)', '§ 18 InvStG – Vorabpauschale bei Investmentfonds', 'https://www.gesetze-im-internet.de/invstg_2018/__18.html'),
+            ('Bundesministerium der Justiz (gesetze-im-internet.de)', '§ 20 InvStG – Teilfreistellung für Aktienfonds (30 %)', 'https://www.gesetze-im-internet.de/invstg_2018/__20.html'),
+            ('Bundesministerium der Justiz (gesetze-im-internet.de)', '§ 20 EStG – Einkünfte aus Kapitalvermögen und Sparer-Pauschbetrag', 'https://www.gesetze-im-internet.de/estg/__20.html'),
+        ],
+        related=[
+            ('/rechner/sparplan-rechner/', 'Sparplan-Rechner', 'Monatsrate, Laufzeit und Zinseszins direkt durchrechnen'),
+            ('/ratgeber/vier-prozent-regel-entnahmeplan/', '4-%-Regel &amp; Entnahmeplan', 'Wie viel Vermögen für laufende Entnahmen nötig ist'),
+            ('/ratgeber/notgroschen-berechnen/', 'Notgroschen berechnen', 'Warum die Rücklage vor dem ersten Sparplan kommt'),
+            ('/ratgeber/inflation-und-kaufkraft/', 'Inflation und Kaufkraft verstehen', 'Warum Nominal- und Realrendite getrennt werden müssen'),
+        ],
+    ),
+    dict(
+        slug='vier-prozent-regel-entnahmeplan',
+        stand_iso='2026-12-11',
+        stand_de='11. Dezember 2026',
+        title='4-Prozent-Regel & Entnahmeplan: Wie viel Vermögen reicht für die Entnahmephase?',
+        h1='4-Prozent-Regel & Entnahmeplan: Was Faktor 25 wirklich leistet – und wo er endet',
+        desc='4-Prozent-Regel nachgerechnet: Beispiel mit 1.500 € Monatslücke (= 450.000 € bei 4 % vs. 600.000 € bei 3 %), Renditereihenfolge-Risiko, Steuern in Deutschland und Grenzen.',
+        short='4-%-Regel & Entnahmeplan',
+        teaser='Faktor 25 vs. 3-%-Regel, 1.500-€-Rechenbeispiel, Renditereihenfolge-Risiko und Grenzen',
+        reading_time='7 Min.',
+        tldr=(
+            '<p><strong>Kurzantwort:</strong> Die <strong>4-%-Regel</strong> ist eine historische Faustregel für die '
+            'Entnahmephase: Du entnimmst im ersten Jahr <strong>4&nbsp;%</strong> deines Ausgangsdepots und passt den '
+            'Euro-Betrag jedes weitere Jahr an die Inflation an. Umgekehrt entspricht das dem <strong>25-Fachen '
+            'deiner jährlichen Finanzierungslücke</strong> (Ausgaben minus andere sichere Einnahmen wie Rente). '
+            'Die Regel stammt aus US-Daten für 30&nbsp;Jahre – sie ist eine grobe Orientierung, <strong>keine Garantie</strong>.</p>'
+            '<p><strong>Rechenbeispiel auf einen Blick:</strong> Bei <strong>2.500&nbsp;€ Monatsausgaben</strong> und '
+            '<strong>1.000&nbsp;€ anderer Einnahmen</strong> (z.&nbsp;B. gesetzliche Rente) bleibt eine Lücke von '
+            '<strong>1.500&nbsp;€ pro Monat</strong> (= <strong>18.000&nbsp;€ pro Jahr</strong>). Das ergibt '
+            'rechnerisch <strong>450.000&nbsp;€</strong> bei 4&nbsp;%, <strong>514.286&nbsp;€</strong> bei 3,5&nbsp;% '
+            'und <strong>600.000&nbsp;€</strong> bei vorsichtigen 3&nbsp;% (vor Steuern und Kosten).</p>'
+        ),
+        toc=[
+            ('herkunft', 'Woher die 4-%-Regel kommt – und was sie genau aussagt'),
+            ('beispiel', 'Rechenbeispiel: 1.500 € Monatslücke bei 4 %, 3,5 % und 3 %'),
+            ('reihenfolge', 'Das Renditereihenfolge-Risiko (Sequence-of-Returns Risk) nachgerechnet'),
+            ('deutschland', 'Grenzen in Deutschland: Steuern, Laufzeit, Inflation und Krankenversicherung'),
+            ('flexibel', 'Praxis-Puffer: Wie sich Entnahmepläne robuster gestalten lassen'),
+            ('schritt', 'Dein konkreter nächster Schritt'),
+            ('faq', 'Häufige Fragen zur 4-%-Regel und zum Entnahmeplan'),
+        ],
+        body="""
+<h2 id="herkunft">Woher die 4-%-Regel kommt – und was sie genau aussagt</h2>
+<p>Die Regel geht auf historische Rückrechnungen aus den USA zurück (insbesondere William Bengen 1994 und die sogenannte Trinity-Studie 1998). Untersucht wurde, welche anfängliche Entnahmerate ein breit gemischtes Depot aus US-Aktien und US-Anleihen über einen Zeitraum von <strong>30&nbsp;Jahren</strong> in historischen Marktphasen durchgehalten hätte, ohne vorzeitig auf null zu fallen.</p>
+<ul>
+<li><strong>Entscheidendes Missverständnis vermeiden:</strong> Die Regel bedeutet <em>nicht</em>, jedes Jahr 4&nbsp;% vom aktuellen Depotwert zu entnehmen. Gemeint sind <strong>4&nbsp;% vom Startdepot im ersten Jahr</strong>, danach wird dieser Euro-Betrag jährlich um die Inflation erhöht – unabhängig davon, ob die Börse gerade gestiegen oder gefallen ist.</li>
+<li><strong>Formel für die Zielgröße:</strong> <code>Zielvermögen = Jährliche Finanzierungslücke ÷ Entnahmerate</code>. Bei 4&nbsp;% teilst du durch <code>0,04</code> – das entspricht genau dem <strong>Faktor&nbsp;25</strong>.</li>
+</ul>
+
+<h2 id="beispiel">Rechenbeispiel: 1.500&nbsp;€ Monatslücke bei 4&nbsp;%, 3,5&nbsp;% und 3&nbsp;%</h2>
+<p>Wichtig für eine realistische Planung: Dein Depot muss fast nie deine gesamten Lebenshaltungskosten allein tragen, sondern nur die <strong>Lücke nach sicheren laufenden Einnahmen</strong> (z.&nbsp;B. gesetzliche Rente, betriebliche Rente oder Mieteinnahmen). Alle Werte im Beispiel sind eine Modellrechnung vor Steuern und Kosten.</p>
+
+<div class="rg-box">
+<span class="rg-tag">Rechenbeispiel (Modellrechnung · vor Steuern &amp; Kosten)</span>
+<h3>2.500&nbsp;€ Monatsausgaben minus 1.000&nbsp;€ Rente = 1.500&nbsp;€ Lücke / Monat (18.000&nbsp;€ / Jahr)</h3>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Entnahmerate</th><th class="num">Faktor</th><th class="num">Benötigtes Startvermögen</th><th>Typische Einordnung</th></tr></thead>
+<tbody>
+<tr><td><strong>4,0&nbsp;%</strong> (klassische Faustregel)</td><td class="num">25,0 ×</td><td class="num"><strong>450.000&nbsp;€</strong></td><td>Historischer US-Richtwert für ca. 30&nbsp;Jahre (vor Steuern/Kosten)</td></tr>
+<tr><td><strong>3,5&nbsp;%</strong> (mittlerer Puffer)</td><td class="num">28,6 ×</td><td class="num"><strong>514.286&nbsp;€</strong></td><td>Mehr Sicherheit bei Steuern, Kosten oder 35–40&nbsp;Jahren Laufzeit</td></tr>
+<tr><td><strong>3,0&nbsp;%</strong> (vorsichtig)</td><td class="num">33,3 ×</td><td class="num"><strong>600.000&nbsp;€</strong></td><td>Deutlicher Sicherheitspuffer für sehr lange Entnahmephasen</td></tr>
+</tbody>
+</table></div>
+<div class="rg-kpis">
+<div><span>Jährliche Entnahmelücke</span><b>18.000&nbsp;€</b><small>12 × 1.500&nbsp;€</small></div>
+<div><span>Ausgabenhebel (bei 4&nbsp;%)</span><b class="pos">30.000&nbsp;€</b><small>je 100&nbsp;€ weniger Monatskosten</small></div>
+<div><span>Ausgabenhebel (bei 3&nbsp;%)</span><b class="pos">40.000&nbsp;€</b><small>je 100&nbsp;€ weniger Monatskosten</small></div>
+</div>
+<p class="note" style="margin:8px 0 0">Exakte Zwischenwerte: 18.000&nbsp;€ ÷ 0,035 = 514.285,71&nbsp;€ (gerundet 514.286&nbsp;€). Du kannst genau diese Zahlen im <a href="/rechner/vier-prozent-regel-rechner/">4-Prozent-Regel-Rechner</a> mit deinem aktuellen Depot und deiner Sparrate kombinieren.</p>
+</div>
+
+<p><strong>Der oft unterschätzte Hebel:</strong> Dauerhaft <strong>100&nbsp;€ weniger Fixkosten im Monat</strong> (1.200&nbsp;€ pro Jahr) senken das nötige Zielvermögen bei 4&nbsp;% um genau <strong>30.000&nbsp;€</strong> – und bei 3&nbsp;% sogar um <strong>40.000&nbsp;€</strong>. Genauso stark wirkt jede dauerhafte zusätzliche Rente oder Nebeneinnahme.</p>
+
+<h2 id="reihenfolge">Das Renditereihenfolge-Risiko (Sequence-of-Returns Risk) nachgerechnet</h2>
+<p>In der Ansparphase stören fallende Kurse wenig, weil monatliche Sparraten günstiger einkaufen. In der <strong>Entnahmephase</strong> dreht sich das um: Musst du direkt zu Beginn in einem Börsenabschwung Anteile verkaufen, fehlen diese Anteile später in der Erholung. Selbst bei identischen Jahresrenditen entsteht ein völlig anderes Ergebnis.</p>
+
+<div class="rg-box">
+<span class="rg-tag">Rechenbeispiel: Renditereihenfolge-Risiko</span>
+<h3>450.000&nbsp;€ Startdepot, 18.000&nbsp;€ Entnahme am Jahresende (vereinfacht ohne Inflation/Steuern)</h3>
+<p>Beide Depots erleben exakt dieselben drei Jahresrenditen (<strong>+15&nbsp;%</strong>, <strong>+10&nbsp;%</strong> und <strong>−20&nbsp;%</strong>) – nur in umgekehrter Reihenfolge:</p>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Jahr</th><th class="num">Szenario A: Gute Jahre zuerst</th><th class="num">Szenario B: Abschwung zuerst</th></tr></thead>
+<tbody>
+<tr><td>Start</td><td class="num">450.000&nbsp;€</td><td class="num">450.000&nbsp;€</td></tr>
+<tr><td>Nach Jahr 1</td><td class="num">499.500&nbsp;€ (+15&nbsp;%, −18.000&nbsp;€)</td><td class="num">342.000&nbsp;€ (−20&nbsp;%, −18.000&nbsp;€)</td></tr>
+<tr><td>Nach Jahr 2</td><td class="num">531.450&nbsp;€ (+10&nbsp;%, −18.000&nbsp;€)</td><td class="num">358.200&nbsp;€ (+10&nbsp;%, −18.000&nbsp;€)</td></tr>
+<tr><td>Nach Jahr 3</td><td class="num"><strong>407.160&nbsp;€</strong> (−20&nbsp;%, −18.000&nbsp;€)</td><td class="num"><strong>393.930&nbsp;€</strong> (+15&nbsp;%, −18.000&nbsp;€)</td></tr>
+<tr class="sum"><th>Differenz nach nur 3 Jahren</th><td class="num" colspan="2"><strong>13.230&nbsp;€</strong> Nachteil bei frühem Börseneinbruch</td></tr>
+</tbody>
+</table></div>
+</div>
+
+<p>Über ein Jahrzehnt mit schwachem Start kann dieser Effekt über Erfolg oder vorzeitiges Aufbrauchen eines Entnahmeplans entscheiden. Deshalb sind die ersten fünf bis zehn Jahre der Entnahmephase die empfindlichste Zeit.</p>
+
+<h2 id="deutschland">Grenzen in Deutschland: Steuern, Laufzeit, Inflation und Krankenversicherung</h2>
+<ul>
+<li><strong>Steuern auf Gewinne beim Verkauf:</strong> In Deutschland unterliegen realisierte Kapitalerträge grundsätzlich der Abgeltungsteuer von 25&nbsp;% zuzüglich 5,5&nbsp;% Solidaritätszuschlag (= <strong>26,375&nbsp;%</strong> ohne Kirchensteuer, §&nbsp;32d&nbsp;EStG). Bei Aktienfonds greift die 30-%-Teilfreistellung (§&nbsp;20&nbsp;InvStG), sodass auf den <em>Gewinnanteil</em> effektiv rund <strong>18,46&nbsp;%</strong> anfallen (ohne KiSt.; eigene Einzahlungen bleiben steuerfrei). Wer 1.500&nbsp;€ <em>netto</em> braucht, muss deshalb brutto etwas mehr entnehmen.</li>
+<li><strong>Längere Entnahmedauer als 30&nbsp;Jahre:</strong> Laut Sterbetafeln des Statistischen Bundesamts (Destatis) erreichen viele Menschen heute ein hohes Alter – und wer bereits mit 50 oder 55&nbsp;Jahren in Teilzeit oder Ruhestand geht, plant schnell für 40&nbsp;Jahre und mehr. Je länger die Laufzeit, desto vorsichtiger muss die Start-Entnahmerate sein.</li>
+<li><strong>Inflation bleibt unsichtbar gefährlich:</strong> Hohe Preissteigerungen zu Beginn der Entnahmephase erhöhen die nötigen Euro-Entnahmen dauerhaft (siehe <a href="/ratgeber/inflation-und-kaufkraft/">Ratgeber Inflation und Kaufkraft</a>).</li>
+<li><strong>Kranken- und Pflegeversicherung nicht vergessen:</strong> Wer vor der regulären Rente privat lebt, muss Beiträge zur freiwilligen gesetzlichen oder privaten Krankenversicherung in voller Höhe in die monatlichen Ausgaben einrechnen.</li>
+<li><strong>Historische US-Daten sind kein weltweiter Automatismus:</strong> Die ursprünglichen Studien betrachteten US-Märkte im 20.&nbsp;Jahrhundert, die historisch überdurchschnittlich gut liefen.</li>
+</ul>
+
+<h2 id="flexibel">Praxis-Puffer: Wie sich Entnahmepläne robuster gestalten lassen</h2>
+<p>Starre Entnahmepläne scheitern meist nicht an der Theorie, sondern an mangelnder Anpassung. Drei einfache Schutzmechanismen reduzieren das Risiko spürbar:</p>
+<ol>
+<li><strong>Liquiditätspuffer („Cash-Puffer“):</strong> Ein bis drei Jahre an geplanten Netto-Entnahmen sicher auf Tagesgeld oder kurzfristigem Festgeld parken, um bei einem Börseneinbruch nicht sofort Aktienanteile verkaufen zu müssen.</li>
+<li><strong>Flexible Entnahmeregeln:</strong> In schwachen Börsenjahren den Inflationsausgleich vorübergehend aussetzen oder freiwillige Ausgaben (Reisen, größere Anschaffungen) leicht reduzieren.</li>
+<li><strong>Einnahmebausteine kombinieren:</strong> Gesetzliche Rente (über die jährliche Renteninformation der Deutschen Rentenversicherung prüfen), mögliche Teilzeiteinkünfte und Depotentnahmen gemeinsam planen statt alles allein auf eine Zahl zu stützen.</li>
+</ol>
+
+<h2 id="schritt">Dein konkreter nächster Schritt</h2>
+<ol>
+<li>Prüfe deine jährliche Renteninformation (Deutsche Rentenversicherung) und addiere alle realistischen monatlichen Ausgaben inklusive Krankenversicherung und Rücklagen.</li>
+<li>Ermittle deine echte monatliche Lücke und rechne sie konservativ mit <strong>3&nbsp;% bis 3,5&nbsp;%</strong> statt nur mit 4&nbsp;% durch.</li>
+<li>Plane parallel einen sicheren Liquiditätspuffer und berücksichtige beim Zielbetrag einen Aufschlag für Steuern und laufende Produktkosten.</li>
+</ol>
+
+<div class="rg-tool">
+<h3>Deine eigene Freiheitszahl durchrechnen (optional)</h3>
+<p>Im kostenlosen 4-Prozent-Regel-Rechner kannst du deine Monatsausgaben, erwartete Rente und Entnahmeraten (3&nbsp;%, 3,5&nbsp;% oder 4&nbsp;%) direkt testen und sehen, wie lange der Aufbau mit deiner Sparrate rechnerisch dauert.</p>
+<div class="rg-tool-actions">
+<a class="btn pri" href="/rechner/vier-prozent-regel-rechner/">Zum 4-Prozent-Regel-Rechner</a>
+<a class="btn" href="/ratgeber/etf-sparplan-verstehen/">Vorher: ETF-Sparplan verstehen</a>
+</div>
+</div>
+""",
+        faq=[
+            ('Bedeutet die 4-%-Regel, dass mein Depot für immer reicht?', 'Nein. Die ursprünglichen US-Studien untersuchten eine Laufzeit von 30 Jahren, wobei am Ende ein Restvermögen nahe null zulässig war. Wer länger als 30 Jahre entnehmen oder Kapital vererben möchte, rechnet meist mit 3 % bis 3,5 %.'),
+            ('Muss ich auf die gesamte Entnahme Abgeltungsteuer zahlen?', 'Nein. Steuerpflichtig ist beim Verkauf von Fondsanteilen grundsätzlich nur der enthaltene Gewinnanteil (nicht dein ursprünglich eingezahltes Kapital), abzüglich Sparer-Pauschbetrag und bei Aktienfonds nach 30 % Teilfreistellung (§ 20 InvStG). Bereits versteuerte Vorabpauschalen werden angerechnet.'),
+            ('Wie rechne ich die gesetzliche Rente richtig ein?', 'Ziehe deine erwartete Netto-Rente (nach Steuern und Kranken-/Pflegeversicherung) von deinen geplanten Monatsausgaben ab. Nur die verbleibende Lücke muss dein Depot abdecken. Beachte aber, ab welchem Alter die Rente tatsächlich startet.'),
+            ('Ist 3 % oder 4 % besser für meine Planung?', 'Für eine erste grobe Orientierung ist 4 % (Faktor 25) nützlich. Für eine konkrete Ruhestands- oder Frühruhestandsplanung in Deutschland bieten 3 % bis 3,5 % deutlich mehr Puffer gegen Steuern, Kosten, Inflation und lange Laufzeiten.'),
+        ],
+        sources=[
+            ('Verbraucherzentrale', 'Altersvorsorge – unabhängige Informationen zu Ruhestandsplanung und Entnahme', 'https://www.verbraucherzentrale.de/wissen/geld-versicherungen/altersvorsorge'),
+            ('Deutsche Rentenversicherung', 'Informationen zur gesetzlichen Rente und Renteninformation', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Home/home_node.html'),
+            ('Statistisches Bundesamt (Destatis)', 'Sterbefälle und Lebenserwartung in Deutschland', 'https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Sterbefaelle-Lebenserwartung/_inhalt.html'),
+            ('Statistisches Bundesamt (Destatis)', 'Verbraucherpreisindex und Inflationsrate in Deutschland', 'https://www.destatis.de/DE/Themen/Wirtschaft/Preise/Verbraucherpreisindex/_inhalt.html'),
+            ('Bundesministerium der Justiz (gesetze-im-internet.de)', '§ 32d EStG – Gesonderter Steuertarif für Einkünfte aus Kapitalvermögen', 'https://www.gesetze-im-internet.de/estg/__32d.html'),
+            ('Bundesministerium der Justiz (gesetze-im-internet.de)', '§ 20 InvStG – Teilfreistellung bei Aktienfonds', 'https://www.gesetze-im-internet.de/invstg_2018/__20.html'),
+        ],
+        related=[
+            ('/rechner/vier-prozent-regel-rechner/', '4-Prozent-Regel-Rechner', 'Freiheitszahl für 3 %, 3,5 % und 4 % direkt berechnen'),
+            ('/ratgeber/etf-sparplan-verstehen/', 'ETF-Sparplan verstehen', 'Wie Kapital über Kosten und Zinseszins aufgebaut wird'),
+            ('/ratgeber/inflation-und-kaufkraft/', 'Inflation und Kaufkraft verstehen', 'Warum künftige Entnahmen mit den Preisen steigen'),
+            ('/ratgeber/notgroschen-berechnen/', 'Notgroschen berechnen', 'Wie viel sicherer Puffer vor der Börse nötig ist'),
+        ],
+    ),
 ]
 
 
 def render_article(a):
     url = BASE + 'ratgeber/' + a['slug'] + '/'
+    stand_iso = a.get('stand_iso', STAND_ISO)
+    stand_de = a.get('stand_de', STAND_DE)
     art_ld = {
         '@context': 'https://schema.org',
         '@type': 'Article',
         'headline': a['h1'],
         'description': a['desc'],
         'inLanguage': 'de',
-        'datePublished': STAND_ISO,
-        'dateModified': STAND_ISO,
+        'datePublished': stand_iso,
+        'dateModified': stand_iso,
         'mainEntityOfPage': url,
         'author': {'@type': 'Organization', 'name': 'FreedomByDan LLC', 'url': BASE + 'impressum/'},
         'publisher': {'@type': 'Organization', 'name': 'Geld-Kompass Pro', 'url': BASE},
@@ -740,7 +1074,7 @@ def render_article(a):
 <nav class="rg-bc" aria-label="Brotkrumen"><a href="/">Startseite</a><span aria-hidden="true">›</span><a href="/ratgeber/">Ratgeber</a><span aria-hidden="true">›</span><span>{esc(a['short'])}</span></nav>
 <div class="eyebrow">Ratgeber · Finanzgrundlagen</div>
 <h1>{esc(a['h1'])}</h1>
-<div class="rg-meta"><span><strong>Redaktion Geld-Kompass</strong> (<a href="/impressum/">FreedomByDan LLC</a>)</span><span>Stand: <time datetime="{STAND_ISO}">{STAND_DE}</time></span><span>Lesezeit: ca. {esc(a['reading_time'])}</span><span>Allgemeine Finanzbildung, keine Beratung</span></div>
+<div class="rg-meta"><span><strong>Redaktion Geld-Kompass</strong> (<a href="/impressum/">FreedomByDan LLC</a>)</span><span>Stand: <time datetime="{stand_iso}">{stand_de}</time></span><span>Lesezeit: ca. {esc(a['reading_time'])}</span><span>Allgemeine Finanzbildung, keine Beratung</span></div>
 <section class="rg-tldr" aria-label="Kurzantwort">
 <div class="rg-tldr-k">Auf einen Blick</div>
 {a['tldr']}
@@ -755,13 +1089,13 @@ def render_article(a):
 {faq_html}
 </article>
 <section class="rg-sources" aria-label="Geprüfte Primärquellen">
-<h2>Geprüfte Primärquellen (Stand: {STAND_DE})</h2>
+<h2>Geprüfte Primärquellen (Stand: {stand_de})</h2>
 <ul>{sources_html}</ul>
 </section>
 <h2>Passende Rechner und weitere Ratgeber</h2>
 <div class="more">{more_html}</div>
 <div class="rg-editorial">
-<p><strong>Redaktion und Verantwortung:</strong> Redaktion Geld-Kompass, verantwortlich gemäß <a href="/impressum/">Impressum</a>: FreedomByDan LLC. Zuletzt inhaltlich geprüft und aktualisiert am {STAND_DE}. Alle Inhalte dienen der allgemeinen Finanzbildung und ersetzen keine individuelle Finanz-, Anlage-, Steuer-, Rechts- oder Schuldnerberatung. Rechenbeispiele beruhen auf den genannten Modellannahmen ohne Gewähr.</p>
+<p><strong>Redaktion und Verantwortung:</strong> Redaktion Geld-Kompass, verantwortlich gemäß <a href="/impressum/">Impressum</a>: FreedomByDan LLC. Zuletzt inhaltlich geprüft und aktualisiert am {stand_de}. Alle Inhalte dienen der allgemeinen Finanzbildung und ersetzen keine individuelle Finanz-, Anlage-, Steuer-, Rechts- oder Schuldnerberatung. Rechenbeispiele beruhen auf den genannten Modellannahmen ohne Gewähr.</p>
 <p><strong>Trennung von Redaktion und Werbung:</strong> Dieser Beitrag enthält keine bezahlten Empfehlungen oder Werbeeinblendungen. Wie sich das Angebot finanziert und wie Partner-Links auf anderen Seiten gekennzeichnet sind, steht unter <a href="/werbung/">Werbung und Partner-Links</a>.</p>
 </div>
 </main>

@@ -69,8 +69,8 @@ STEPS = [
      ['schulden-abbauen-schneeball-lawine']),
     ('Feste Kosten prüfen', 'Verträge, die einfach weiterlaufen, kosten oft am meisten. Du musst nicht alles auf einmal erledigen: Nimm dir pro Woche einen Vertrag vor, am besten in dieser Reihenfolge.',
      ['strom-gas-wechseln', 'internet-anschluss-guenstiger', 'handy-internet-sparen', 'kfz-versicherung-wechseln', 'versicherungen-pruefen', 'girokonto-gebuehren-sparen']),
-    ('Vermögen sicher aufbewahren', 'Wer Krypto hält, besitzt nur, was er selbst verwahrt. Dieser Beitrag zeigt, worauf es bei einer Hardware-Wallet ankommt.',
-     ['hardware-wallet-vergleich']),
+    ('Vermögen aufbauen, entnehmen &amp; aufbewahren', 'Wenn Rücklage und feste Kosten stehen: So wirken ETF-Sparpläne über Kosten und Zinseszins, so ordnest du die 4-%-Regel realistisch ein – und worauf es bei einer Hardware-Wallet ankommt.',
+     ['etf-sparplan-verstehen', 'vier-prozent-regel-entnahmeplan', 'hardware-wallet-vergleich']),
 ]
 
 
