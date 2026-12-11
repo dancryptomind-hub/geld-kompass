@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T07:39:36+00:00",
+ "updated": "2026-12-11T01:33:50+00:00",
  "status": "live",
  "currency": "EUR",
  "inflation": {
@@ -9,7 +9,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-10T07:39:35+00:00",
+   "checked": "2026-12-11T01:33:50+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=DE&lastTimePeriod=12"
   },
@@ -19,7 +19,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-10T07:39:36+00:00",
+   "checked": "2026-12-11T01:33:50+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=EA&lastTimePeriod=12"
   },
@@ -29,17 +29,17 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-10T07:39:36+00:00",
+   "checked": "2026-12-11T01:33:50+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=AT&lastTimePeriod=12"
   },
   "US": {
    "rate": 3.7,
-   "period": "2026-09",
+   "period": "2026-11",
    "source": "U.S. Bureau of Labor Statistics · CPI-U (über FRED, CPIAUCNS)",
    "series": "US",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-10T07:39:40+00:00",
+   "checked": "2026-12-11T01:33:54+00:00",
    "url": "https://fred.stlouisfed.org/series/CPIAUCNS"
   },
   "UK": {
@@ -48,7 +48,7 @@
    "source": "Office for National Statistics · CPI (D7BT, 2015 = 100)",
    "series": "UK",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-10T07:39:40+00:00",
+   "checked": "2026-12-11T01:33:54+00:00",
    "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7bt/mm23"
   }
  },
@@ -59,8 +59,8 @@
    "t": "ETF",
    "i": "IE00BK5BQT80",
    "a": "all world allworld ftse welt weltweit acwi",
-   "r": 12.5,
-   "p": 166.04,
+   "r": 12.4,
+   "p": 167.18,
    "ry": 7.3
   },
   {
@@ -69,8 +69,8 @@
    "t": "ETF",
    "i": "IE00B3RBWM25",
    "a": "all world allworld ftse welt weltweit dividende",
-   "p": 160.5,
-   "r": 11.5,
+   "p": 161.42,
+   "r": 11.4,
    "ry": 9.1
   },
   {
@@ -79,8 +79,8 @@
    "t": "ETF",
    "i": "IE00B4L5Y983",
    "a": "msci world welt",
-   "r": 12.0,
-   "p": 127.59,
+   "r": 11.9,
+   "p": 128.325,
    "ry": 9.9
   },
   {
@@ -89,8 +89,8 @@
    "t": "ETF",
    "i": "IE00BJ0KDQ92",
    "a": "msci world welt",
-   "p": 139.645,
-   "r": 12.0,
+   "p": 140.45,
+   "r": 11.9,
    "ry": 9.9
   },
   {
@@ -99,8 +99,8 @@
    "t": "ETF",
    "i": "IE00BFY0GT14",
    "a": "msci world welt",
-   "p": 46.664,
-   "r": 13.1,
+   "p": 46.939,
+   "r": 13.0,
    "ry": 7.8
   },
   {
@@ -109,8 +109,8 @@
    "t": "ETF",
    "i": "IE00B6R52259",
    "a": "acwi all country world welt msci",
-   "p": 106.4,
-   "r": 11.4,
+   "p": 107.1,
+   "r": 11.3,
    "ry": 9.9
   },
   {
@@ -119,8 +119,8 @@
    "t": "ETF",
    "i": "IE00B3YLTY66",
    "a": "acwi imi all country world welt msci",
-   "p": 11.436,
-   "r": 11.0,
+   "p": 11.518,
+   "r": 10.9,
    "ry": 9.9
   },
   {
@@ -129,8 +129,8 @@
    "t": "ETF",
    "i": "IE00BKM4GZ66",
    "a": "em emerging markets schwellenländer msci",
-   "p": 43.898,
-   "r": 7.6,
+   "p": 44.452,
+   "r": 7.4,
    "ry": 9.9
   },
   {
@@ -139,8 +139,8 @@
    "t": "ETF",
    "i": "IE00B4L5YC18",
    "a": "em emerging markets schwellenländer msci",
-   "p": 51.492,
-   "r": 7.3,
+   "p": 52.146,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -149,8 +149,8 @@
    "t": "ETF",
    "i": "IE00BTJRMP35",
    "a": "em emerging markets schwellenländer msci",
-   "p": 74.464,
-   "r": 6.9,
+   "p": 75.406,
+   "r": 6.7,
    "ry": 9.4
   },
   {
@@ -159,8 +159,8 @@
    "t": "ETF",
    "i": "IE00B3VVMM84",
    "a": "em emerging markets schwellenländer ftse",
-   "p": 67.64,
-   "r": 6.0,
+   "p": 68.01,
+   "r": 5.8,
    "ry": 9.1
   },
   {
@@ -169,8 +169,8 @@
    "t": "ETF",
    "i": "IE00B5BMR087",
    "a": "s&p 500 sp500 usa amerika",
-   "r": 13.9,
-   "p": 716.88,
+   "r": 13.7,
+   "p": 721.26,
    "ry": 9.9
   },
   {
@@ -179,7 +179,7 @@
    "t": "ETF",
    "i": "IE00BFMXXD54",
    "a": "s&p 500 sp500 usa amerika",
-   "p": 128.575
+   "p": 129.315
   },
   {
    "s": "SXRV.DE",
@@ -187,8 +187,8 @@
    "t": "ETF",
    "i": "IE00B53SL201",
    "a": "nasdaq 100 tech usa",
-   "p": 1400.6,
-   "r": 18.7,
+   "p": 1417.2,
+   "r": 18.5,
    "ry": 9.9
   },
   {
@@ -197,8 +197,8 @@
    "t": "ETF",
    "i": "IE0032077012",
    "a": "nasdaq 100 tech usa",
-   "p": 596.2,
-   "r": 18.7,
+   "p": 602.9,
+   "r": 18.6,
    "ry": 9.9
   },
   {
@@ -207,8 +207,8 @@
    "t": "ETF",
    "i": "DE000A0F5UF5",
    "a": "nasdaq 100 tech usa",
-   "p": 236.95,
-   "r": 18.5,
+   "p": 239.85,
+   "r": 18.4,
    "ry": 9.9
   },
   {
@@ -217,8 +217,8 @@
    "t": "ETF",
    "i": "IE00B3WJKG14",
    "a": "tech it technologie s&p",
-   "p": 40.015,
-   "r": 22.6,
+   "p": 40.595,
+   "r": 22.5,
    "ry": 9.9
   },
   {
@@ -227,8 +227,8 @@
    "t": "ETF",
    "i": "IE00BGV5VN51",
    "a": "ki ai künstliche intelligenz big data tech",
-   "p": 199.62,
-   "r": 20.1,
+   "p": 201.4,
+   "r": 19.9,
    "ry": 7.8
   },
   {
@@ -237,8 +237,8 @@
    "t": "ETF",
    "i": "IE00BYZK4552",
    "a": "robotik automation tech",
-   "p": 16.758,
-   "r": 12.9,
+   "p": 16.976,
+   "r": 12.7,
    "ry": 9.9
   },
   {
@@ -247,8 +247,8 @@
    "t": "ETF",
    "i": "IE00B1XNHC34",
    "a": "clean energy erneuerbare energie grün solar",
-   "p": 7.651,
-   "r": 7.2,
+   "p": 7.739,
+   "r": 7.0,
    "ry": 9.9
   },
   {
@@ -257,8 +257,8 @@
    "t": "ETF",
    "i": "DE0005933931",
    "a": "dax deutschland",
-   "p": 212.3,
-   "r": 7.9,
+   "p": 214.1,
+   "r": 7.7,
    "ry": 9.9
   },
   {
@@ -267,8 +267,8 @@
    "t": "ETF",
    "i": "LU0274211480",
    "a": "dax deutschland",
-   "p": 240.45,
-   "r": 8.0,
+   "p": 242.4,
+   "r": 7.9,
    "ry": 9.9
   },
   {
@@ -277,8 +277,8 @@
    "t": "ETF",
    "i": "DE0002635307",
    "a": "europa europe stoxx 600",
-   "p": 64.9,
-   "r": 9.2,
+   "p": 65.15,
+   "r": 9.1,
    "ry": 9.9
   },
   {
@@ -287,8 +287,8 @@
    "t": "ETF",
    "i": "IE00B4K48X80",
    "a": "europa europe msci",
-   "p": 106.8,
-   "r": 9.2,
+   "p": 107.12,
+   "r": 9.0,
    "ry": 9.9
   },
   {
@@ -297,7 +297,7 @@
    "t": "ETF",
    "i": "LU0908500753",
    "a": "europa europe stoxx 600",
-   "p": 323.7
+   "p": 324.5
   },
   {
    "s": "IUSN.DE",
@@ -305,8 +305,8 @@
    "t": "ETF",
    "i": "IE00BF4RFH31",
    "a": "small cap nebenwerte welt msci world",
-   "p": 9.151,
-   "r": 8.7,
+   "p": 9.238,
+   "r": 8.5,
    "ry": 8.6
   },
   {
@@ -315,8 +315,8 @@
    "t": "ETF",
    "i": "IE00BSPLC413",
    "a": "small cap value usa",
-   "p": 82.85,
-   "r": 10.5,
+   "p": 83.53,
+   "r": 10.4,
    "ry": 9.9
   },
   {
@@ -325,8 +325,8 @@
    "t": "ETF",
    "i": "IE00BSPLC298",
    "a": "small cap value europa",
-   "p": 71.05,
-   "r": 8.3,
+   "p": 71.76,
+   "r": 8.2,
    "ry": 9.9
   },
   {
@@ -335,8 +335,8 @@
    "t": "ETF",
    "i": "IE00BP3QZ601",
    "a": "quality qualität faktor msci world",
-   "p": 79.72,
-   "r": 12.0,
+   "p": 79.95,
+   "r": 11.9,
    "ry": 9.9
   },
   {
@@ -345,8 +345,8 @@
    "t": "ETF",
    "i": "IE00BP3QZ825",
    "a": "momentum faktor msci world",
-   "p": 92.14,
-   "r": 13.3,
+   "p": 93.02,
+   "r": 13.2,
    "ry": 9.9
   },
   {
@@ -363,8 +363,8 @@
    "t": "ETF",
    "i": "NL0011683594",
    "a": "dividende dividend leaders ausschüttung",
-   "p": 56.71,
-   "r": 11.9,
+   "p": 56.77,
+   "r": 11.7,
    "ry": 9.9
   },
   {
@@ -373,7 +373,7 @@
    "t": "ETF",
    "i": "IE00B4WXJJ64",
    "a": "anleihen staatsanleihen bonds renten euro",
-   "p": 107.455,
+   "p": 107.395,
    "r": -0.1,
    "ry": 9.9
   },
@@ -383,8 +383,8 @@
    "t": "Rohstoff",
    "i": "DE000A0S9GB0",
    "a": "gold edelmetall",
-   "p": 111.73,
-   "r": 12.1,
+   "p": 111.98,
+   "r": 12.0,
    "ry": 9.9
   },
   {
@@ -393,9 +393,9 @@
    "t": "Aktie",
    "i": "US0378331005",
    "a": "iphone",
-   "r": 29.2,
+   "r": 28.8,
    "de": "APC",
-   "p": 323.9123,
+   "p": 326.9065,
    "ry": 9.9
   },
   {
@@ -404,9 +404,9 @@
    "t": "Aktie",
    "i": "US5949181045",
    "a": "",
-   "r": 23.2,
+   "r": 22.8,
    "de": "MSF",
-   "p": 421.0299,
+   "p": 424.9219,
    "ry": 9.9
   },
   {
@@ -416,8 +416,8 @@
    "i": "US67066G1040",
    "a": "chips ki",
    "de": "NVD",
-   "p": 122.128,
-   "r": 48.3,
+   "p": 123.257,
+   "r": 47.4,
    "ry": 9.9
   },
   {
@@ -426,9 +426,9 @@
    "t": "Aktie",
    "i": "US0231351067",
    "a": "",
-   "r": 20.3,
+   "r": 19.9,
    "de": "AMZ",
-   "p": 236.8172,
+   "p": 239.0064,
    "ry": 9.9
   },
   {
@@ -437,9 +437,9 @@
    "t": "Aktie",
    "i": "US02079K3059",
    "a": "google youtube",
-   "r": 21.6,
+   "r": 21.2,
    "de": "ABEA",
-   "p": 259.7955,
+   "p": 262.1971,
    "ry": 9.9
   },
   {
@@ -449,7 +449,7 @@
    "i": "US30303M1027",
    "a": "facebook instagram whatsapp",
    "de": "FB2A",
-   "p": 598.7508,
+   "p": 604.2857,
    "r": 17.7,
    "ry": 9.9
   },
@@ -461,7 +461,7 @@
    "a": "elon musk",
    "r": 35.8,
    "de": "TL0",
-   "p": 320.9239,
+   "p": 323.8905,
    "ry": 9.9
   },
   {
@@ -471,8 +471,8 @@
    "i": "US0846707026",
    "a": "warren buffett",
    "de": "BRBY",
-   "p": 525.485,
-   "r": 13.4,
+   "p": 530.3427,
+   "r": 13.2,
    "ry": 9.9
   },
   {
@@ -482,8 +482,8 @@
    "i": "US8740391003",
    "a": "tsmc chips",
    "de": "TSFA",
-   "p": 313.9449,
-   "r": 30.4,
+   "p": 316.847,
+   "r": 29.8,
    "ry": 9.9
   },
   {
@@ -493,8 +493,8 @@
    "i": "US11135F1012",
    "a": "chips",
    "de": "1YD",
-   "p": 290.9022,
-   "r": 35.6,
+   "p": 293.5913,
+   "r": 35.9,
    "ry": 9.9
   },
   {
@@ -504,8 +504,8 @@
    "i": "US0079031078",
    "a": "chips advanced micro devices",
    "de": "AMD",
-   "p": 402.6031,
-   "r": 45.9,
+   "p": 406.3248,
+   "r": 44.8,
    "ry": 9.9
   },
   {
@@ -515,8 +515,8 @@
    "i": "US69608A1088",
    "a": "ki",
    "de": "PTX",
-   "p": 173.243,
-   "r": 60.7,
+   "p": 174.8445,
+   "r": 59.6,
    "ry": 6.2
   },
   {
@@ -525,9 +525,9 @@
    "t": "Aktie",
    "i": "US64110L1061",
    "a": "streaming",
-   "r": 15.7,
+   "r": 15.8,
    "de": "NFC",
-   "p": 55.1148,
+   "p": 55.6243,
    "ry": 9.9
   },
   {
@@ -537,8 +537,8 @@
    "i": "US92826C8394",
    "a": "",
    "de": "3V64",
-   "p": 404.3225,
-   "r": 19.2,
+   "p": 408.0601,
+   "r": 18.9,
    "ry": 9.9
   },
   {
@@ -548,8 +548,8 @@
    "i": "US57636Q1040",
    "a": "",
    "de": "M4I",
-   "p": 622.2257,
-   "r": 21.2,
+   "p": 627.9776,
+   "r": 21.0,
    "ry": 9.9
   },
   {
@@ -559,8 +559,8 @@
    "i": "US46625H1005",
    "a": "bank",
    "de": "CMC",
-   "p": 287.5185,
-   "r": 17.1,
+   "p": 290.1763,
+   "r": 16.7,
    "ry": 9.9
   },
   {
@@ -569,9 +569,9 @@
    "t": "Aktie",
    "i": "US1912161007",
    "a": "coca cola cola dividende",
-   "r": 12.2,
+   "r": 12.1,
    "de": "CCC3",
-   "p": 88.3456,
+   "p": 89.1622,
    "ry": 9.9
   },
   {
@@ -580,9 +580,9 @@
    "t": "Aktie",
    "i": "US7134481081",
    "a": "pepsi dividende",
-   "r": 6.1,
+   "r": 5.9,
    "de": "PEP",
-   "p": 125.475,
+   "p": 126.6349,
    "ry": 9.9
   },
   {
@@ -591,9 +591,9 @@
    "t": "Aktie",
    "i": "US5801351017",
    "a": "mcdonalds dividende",
-   "r": 11.4,
+   "r": 11.5,
    "de": "MDO",
-   "p": 259.5748,
+   "p": 261.9744,
    "ry": 9.9
   },
   {
@@ -603,8 +603,8 @@
    "i": "US7427181091",
    "a": "dividende",
    "de": "PRG",
-   "p": 162.3193,
-   "r": 10.2,
+   "p": 163.8198,
+   "r": 10.0,
    "ry": 9.9
   },
   {
@@ -614,8 +614,8 @@
    "i": "US4781601046",
    "a": "dividende",
    "de": "JNJ",
-   "p": 245.1203,
-   "r": 12.0,
+   "p": 247.3862,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -625,8 +625,8 @@
    "i": "US7561091049",
    "a": "reit immobilien monatsdividende",
    "de": "RY6",
-   "p": 54.5263,
-   "r": 5.2,
+   "p": 55.0304,
+   "r": 5.0,
    "ry": 9.9
   },
   {
@@ -636,8 +636,8 @@
    "i": "US22160K1051",
    "a": "",
    "de": "CTO",
-   "p": 994.2094,
-   "r": 23.4,
+   "p": 1003.4,
+   "r": 23.2,
    "ry": 9.9
   },
   {
@@ -647,8 +647,8 @@
    "i": "US9311421039",
    "a": "",
    "de": "WMT",
-   "p": 116.0593,
-   "r": 21.1,
+   "p": 117.1322,
+   "r": 20.9,
    "ry": 9.9
   },
   {
@@ -658,8 +658,8 @@
    "i": "US5324571083",
    "a": "pharma",
    "de": "LLY",
-   "p": 1294.3709,
-   "r": 36.1,
+   "p": 1306.3362,
+   "r": 35.7,
    "ry": 9.9
   },
   {
@@ -668,9 +668,9 @@
    "t": "Aktie",
    "i": "US2546871060",
    "a": "disney",
-   "r": 2.7,
+   "r": 2.6,
    "de": "WDP",
-   "p": 122.4498,
+   "p": 123.5818,
    "ry": 9.9
   },
   {
@@ -679,9 +679,9 @@
    "t": "Aktie",
    "i": "US6541061031",
    "a": "",
-   "r": -2.5,
+   "r": -2.8,
    "de": "NKE",
-   "p": 32.4124,
+   "p": 32.712,
    "ry": 9.9
   },
   {
@@ -690,8 +690,8 @@
    "t": "Aktie",
    "i": "DE0007164600",
    "a": "dax",
-   "p": 190.94,
-   "r": 10.4,
+   "p": 193.22,
+   "r": 10.0,
    "ry": 9.9
   },
   {
@@ -700,7 +700,7 @@
    "t": "Aktie",
    "i": "DE0007236101",
    "a": "dax",
-   "p": 264.95,
+   "p": 267.05,
    "r": 13.3,
    "ry": 9.9
   },
@@ -710,8 +710,8 @@
    "t": "Aktie",
    "i": "DE0008404005",
    "a": "dax versicherung dividende",
-   "r": 17.3,
-   "p": 470.0,
+   "r": 17.0,
+   "p": 472.2,
    "ry": 9.9
   },
   {
@@ -720,7 +720,7 @@
    "t": "Aktie",
    "i": "DE0008430026",
    "a": "münchener rück dax versicherung",
-   "p": 584.0,
+   "p": 585.0,
    "r": 17.9,
    "ry": 9.9
   },
@@ -730,8 +730,8 @@
    "t": "Aktie",
    "i": "DE0005557508",
    "a": "telekom dax",
-   "r": 9.3,
-   "p": 27.1,
+   "r": 9.2,
+   "p": 26.96,
    "ry": 9.9
   },
   {
@@ -740,8 +740,8 @@
    "t": "Aktie",
    "i": "DE0007100000",
    "a": "mercedes daimler auto dax",
-   "p": 36.945,
-   "r": 1.9,
+   "p": 36.81,
+   "r": 1.7,
    "ry": 9.9
   },
   {
@@ -750,8 +750,8 @@
    "t": "Aktie",
    "i": "DE0005190003",
    "a": "auto dax",
-   "p": 56.84,
-   "r": 1.5,
+   "p": 56.92,
+   "r": 1.3,
    "ry": 9.9
   },
   {
@@ -760,8 +760,8 @@
    "t": "Aktie",
    "i": "DE0007664039",
    "a": "vw auto dax",
-   "p": 63.58,
-   "r": -1.9,
+   "p": 64.58,
+   "r": -2.1,
    "ry": 9.9
   },
   {
@@ -770,8 +770,8 @@
    "t": "Aktie",
    "i": "DE000A1EWWW0",
    "a": "dax",
-   "r": 2.6,
-   "p": 170.6,
+   "r": 2.3,
+   "p": 170.05,
    "ry": 9.9
   },
   {
@@ -780,8 +780,8 @@
    "t": "Aktie",
    "i": "DE0007030009",
    "a": "rüstung dax",
-   "p": 771.0,
-   "r": 29.8,
+   "p": 789.6,
+   "r": 30.2,
    "ry": 9.9
   },
   {
@@ -790,8 +790,8 @@
    "t": "Aktie",
    "i": "DE000BASF111",
    "a": "chemie dax",
-   "p": 51.78,
-   "r": -0.0,
+   "p": 52.15,
+   "r": -0.3,
    "ry": 9.9
   },
   {
@@ -800,8 +800,8 @@
    "t": "Aktie",
    "i": "DE000BAY0017",
    "a": "pharma dax",
-   "p": 54.3,
-   "r": -3.4,
+   "p": 54.9,
+   "r": -3.6,
    "ry": 9.9
   },
   {
@@ -810,8 +810,8 @@
    "t": "Aktie",
    "i": "DE0005140008",
    "a": "bank dax",
-   "p": 30.35,
-   "r": 8.6,
+   "p": 30.82,
+   "r": 8.4,
    "ry": 9.9
   },
   {
@@ -820,8 +820,8 @@
    "t": "Aktie",
    "i": "DE0006231004",
    "a": "chips dax",
-   "p": 45.765,
-   "r": 11.8,
+   "p": 46.225,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -830,7 +830,7 @@
    "t": "Aktie",
    "i": "NL0000235190",
    "a": "flugzeug dax",
-   "p": 196.8,
+   "p": 201.75,
    "r": 14.0,
    "ry": 9.9
   },
@@ -840,8 +840,8 @@
    "t": "Aktie",
    "i": "DE0005552004",
    "a": "post dax",
-   "p": 60.38,
-   "r": 11.3,
+   "p": 60.84,
+   "r": 11.1,
    "ry": 9.9
   },
   {
@@ -850,7 +850,7 @@
    "t": "Aktie",
    "i": "DE000ENAG999",
    "a": "eon energie dax",
-   "p": 19.35,
+   "p": 19.55,
    "r": 15.3,
    "ry": 9.9
   },
@@ -860,8 +860,8 @@
    "t": "Aktie",
    "i": "DE0007037129",
    "a": "energie dax",
-   "p": 60.0,
-   "r": 20.7,
+   "p": 59.62,
+   "r": 20.8,
    "ry": 9.9
   },
   {
@@ -871,8 +871,8 @@
    "i": "NL0010273215",
    "a": "chips",
    "de": "ASME",
-   "p": 1223.0,
-   "r": 28.2,
+   "p": 1200.0,
+   "r": 28.0,
    "ry": 9.9
   },
   {
@@ -881,9 +881,9 @@
    "t": "Aktie",
    "i": "FR0000121014",
    "a": "luxus louis vuitton",
-   "r": 9.9,
+   "r": 9.6,
    "de": "MOH",
-   "p": 395.05,
+   "p": 395.85,
    "ry": 9.9
   },
   {
@@ -892,9 +892,9 @@
    "t": "Aktie",
    "i": "FR0000120321",
    "a": "loreal kosmetik",
-   "r": 12.6,
+   "r": 12.4,
    "de": "LOR",
-   "p": 464.85,
+   "p": 464.45,
    "ry": 9.9
   },
   {
@@ -904,7 +904,7 @@
    "i": "DK0062498333",
    "a": "pharma",
    "de": "NOV",
-   "p": 37.6682,
+   "p": 38.1131,
    "r": 11.4,
    "ry": 9.9
   },
@@ -916,7 +916,7 @@
    "a": "nestle dividende",
    "r": 4.9,
    "de": "NESR",
-   "p": 93.6698,
+   "p": 93.2963,
    "ry": 9.9
   },
   {
@@ -925,7 +925,7 @@
    "t": "Krypto",
    "cg": "bitcoin",
    "a": "btc",
-   "p": 44611
+   "p": 43829
   },
   {
    "s": "ETH-EUR",
@@ -933,7 +933,7 @@
    "t": "Krypto",
    "cg": "ethereum",
    "a": "eth ether",
-   "p": 1364.63
+   "p": 1351.86
   },
   {
    "s": "SOL-EUR",
@@ -941,7 +941,7 @@
    "t": "Krypto",
    "cg": "solana",
    "a": "sol",
-   "p": 55.8
+   "p": 54.25
   },
   {
    "s": "XRP-EUR",
@@ -949,7 +949,7 @@
    "t": "Krypto",
    "cg": "ripple",
    "a": "ripple",
-   "p": 0.74838
+   "p": 0.72625
   },
   {
    "s": "BNB-EUR",
@@ -957,7 +957,7 @@
    "t": "Krypto",
    "cg": "binancecoin",
    "a": "binance",
-   "p": 413.95
+   "p": 411.81
   },
   {
    "s": "ADA-EUR",
@@ -965,7 +965,7 @@
    "t": "Krypto",
    "cg": "cardano",
    "a": "ada",
-   "p": 0.120416
+   "p": 0.11586
   },
   {
    "s": "DOGE-EUR",
@@ -973,7 +973,7 @@
    "t": "Krypto",
    "cg": "dogecoin",
    "a": "doge",
-   "p": 0.04500993
+   "p": 0.0439806
   },
   {
    "s": "LINK-EUR",
@@ -981,7 +981,7 @@
    "t": "Krypto",
    "cg": "chainlink",
    "a": "link",
-   "p": 6.88
+   "p": 6.73
   },
   {
    "s": "DOT-EUR",
@@ -989,7 +989,7 @@
    "t": "Krypto",
    "cg": "polkadot",
    "a": "dot",
-   "p": 0.507352
+   "p": 0.49932
   },
   {
    "s": "AVAX-EUR",
@@ -997,7 +997,7 @@
    "t": "Krypto",
    "cg": "avalanche-2",
    "a": "avax",
-   "p": 5.3
+   "p": 5.23
   },
   {
    "s": "LTC-EUR",
@@ -1005,7 +1005,7 @@
    "t": "Krypto",
    "cg": "litecoin",
    "a": "ltc",
-   "p": 33.29
+   "p": 33.64
   },
   {
    "s": "USDT-EUR",
@@ -1014,16 +1014,16 @@
    "i": "",
    "a": "tether usdt stablecoin dollar",
    "cg": "tether",
-   "p": 0.919501
+   "p": 0.927842
   },
   {
    "s": "PM",
    "n": "Philip Morris International",
    "t": "Aktie",
    "a": "marlboro tabak zigaretten iqos",
-   "r": 12.3,
+   "r": 11.9,
    "de": "4I1",
-   "p": 172.3787,
+   "p": 173.9722,
    "ry": 9.9
   },
   {
@@ -1031,9 +1031,9 @@
    "n": "Altria",
    "t": "Aktie",
    "a": "marlboro usa tabak dividende",
-   "r": 8.2,
+   "r": 8.0,
    "de": "PHM7",
-   "p": 72.2359,
+   "p": 72.9037,
    "ry": 9.9
   },
   {
@@ -1041,9 +1041,9 @@
    "n": "British American Tobacco",
    "t": "Aktie",
    "a": "lucky strike pall mall vuse tabak",
-   "r": 6.9,
+   "r": 6.6,
    "de": "BMT",
-   "p": 55.0872,
+   "p": 55.5965,
    "ry": 9.9
   },
   {
@@ -1051,9 +1051,9 @@
    "n": "Imperial Brands",
    "t": "Aktie",
    "a": "gauloises west davidoff tabak",
-   "r": -0.4,
+   "r": -0.3,
    "de": "ITB",
-   "p": 43.1208,
+   "p": 42.1647,
    "ry": 9.9
   },
   {
@@ -1063,7 +1063,7 @@
    "a": "camel winston tabak",
    "r": 11.1,
    "de": "JATA",
-   "p": 34.7818,
+   "p": 34.7817,
    "ry": 9.9
   },
   {
@@ -1071,9 +1071,9 @@
    "n": "Heineken",
    "t": "Aktie",
    "a": "bier amstel desperados",
-   "r": 4.0,
+   "r": 3.9,
    "de": "HNK1",
-   "p": 86.88,
+   "p": 86.26,
    "ry": 9.9
   },
   {
@@ -1083,7 +1083,7 @@
    "a": "bier becks corona budweiser",
    "r": -1.0,
    "de": "1NBA",
-   "p": 72.54,
+   "p": 72.06,
    "ry": 9.9
   },
   {
@@ -1091,8 +1091,8 @@
    "n": "Carlsberg",
    "t": "Aktie",
    "a": "bier tuborg holsten",
-   "r": 7.9,
-   "p": 135.9424,
+   "r": 7.8,
+   "p": 135.7317,
    "ry": 9.9
   },
   {
@@ -1100,9 +1100,9 @@
    "n": "Diageo",
    "t": "Aktie",
    "a": "johnnie walker smirnoff guinness baileys whisky",
-   "r": -0.9,
+   "r": -1.0,
    "de": "GUI",
-   "p": 24.2075,
+   "p": 23.988,
    "ry": 9.9
   },
   {
@@ -1110,9 +1110,9 @@
    "n": "Pernod Ricard",
    "t": "Aktie",
    "a": "jameson absolut chivas",
-   "r": -1.1,
+   "r": -1.2,
    "de": "PER",
-   "p": 72.1,
+   "p": 72.16,
    "ry": 9.9
   },
   {
@@ -1120,9 +1120,9 @@
    "n": "Starbucks",
    "t": "Aktie",
    "a": "kaffee coffee",
-   "r": 9.4,
+   "r": 9.0,
    "de": "SRB",
-   "p": 99.3796,
+   "p": 100.2982,
    "ry": 9.9
   },
   {
@@ -1130,9 +1130,9 @@
    "n": "Monster Beverage",
    "t": "Aktie",
    "a": "energy drink",
-   "r": 15.4,
+   "r": 15.1,
    "de": "MOB",
-   "p": 40.5499,
+   "p": 40.9248,
    "ry": 9.9
   },
   {
@@ -1142,7 +1142,7 @@
    "a": "burger king",
    "r": 8.3,
    "de": "0R6",
-   "p": 72.9347,
+   "p": 73.609,
    "ry": 9.9
   },
   {
@@ -1150,9 +1150,9 @@
    "n": "Yum! Brands (KFC, Pizza Hut)",
    "t": "Aktie",
    "a": "kfc pizza hut",
-   "r": 12.0,
+   "r": 11.9,
    "de": "TGR",
-   "p": 155.5242,
+   "p": 156.9619,
    "ry": 9.9
   },
   {
@@ -1160,8 +1160,8 @@
    "n": "Domino's Pizza",
    "t": "Aktie",
    "a": "pizza",
-   "r": 9.2,
-   "p": 340.1414,
+   "r": 9.0,
+   "p": 343.2858,
    "ry": 9.9
   },
   {
@@ -1169,8 +1169,8 @@
    "n": "Delivery Hero",
    "t": "Aktie",
    "a": "foodpanda foodora lieferdienst",
-   "r": 3.4,
-   "p": 37.46,
+   "r": 3.3,
+   "p": 37.83,
    "ry": 9.4
   },
   {
@@ -1178,9 +1178,9 @@
    "n": "Uber",
    "t": "Aktie",
    "a": "uber eats taxi",
-   "r": 3.8,
+   "r": 3.6,
    "de": "UT8",
-   "p": 56.6136,
+   "p": 57.137,
    "ry": 7.5
   },
   {
@@ -1188,9 +1188,9 @@
    "n": "DoorDash",
    "t": "Aktie",
    "a": "wolt lieferdienst",
-   "r": -1.9,
+   "r": -2.5,
    "de": "DD2",
-   "p": 158.6184,
+   "p": 160.0846,
    "ry": 5.9
   },
   {
@@ -1198,9 +1198,9 @@
    "n": "Grab Holdings",
    "t": "Aktie",
    "a": "grab südostasien",
-   "r": -22.5,
+   "r": -22.9,
    "de": "A6I",
-   "p": 2.5654,
+   "p": 2.5891,
    "ry": 6.0
   },
   {
@@ -1208,9 +1208,9 @@
    "n": "Spotify",
    "t": "Aktie",
    "a": "musik streaming",
-   "r": 17.9,
+   "r": 17.6,
    "de": "639",
-   "p": 596.167,
+   "p": 601.678,
    "ry": 8.6
   },
   {
@@ -1218,9 +1218,9 @@
    "n": "Comcast (Sky)",
    "t": "Aktie",
    "a": "sky",
-   "r": 0.0,
+   "r": -0.3,
    "de": "CTP2",
-   "p": 24.9828,
+   "p": 25.2138,
    "ry": 9.9
   },
   {
@@ -1228,9 +1228,9 @@
    "n": "Sony",
    "t": "Aktie",
    "a": "playstation",
-   "r": 16.5,
+   "r": 16.2,
    "de": "SON1",
-   "p": 23.907,
+   "p": 24.128,
    "ry": 9.9
   },
   {
@@ -1238,9 +1238,9 @@
    "n": "Nintendo",
    "t": "Aktie",
    "a": "switch",
-   "r": 17.8,
+   "r": 17.4,
    "de": "NTO",
-   "p": 51.6416,
+   "p": 50.1305,
    "ry": 9.9
   },
   {
@@ -1257,9 +1257,9 @@
    "n": "Roblox",
    "t": "Aktie",
    "a": "gaming robux",
-   "r": -1.1,
+   "r": -1.2,
    "de": "RO7",
-   "p": 64.4018,
+   "p": 64.9971,
    "ry": 5.7
   },
   {
@@ -1267,9 +1267,9 @@
    "n": "Match Group (Tinder)",
    "t": "Aktie",
    "a": "tinder dating",
-   "r": 10.5,
+   "r": 10.4,
    "de": "4MGN",
-   "p": 39.042,
+   "p": 39.4029,
    "ry": 9.9
   },
   {
@@ -1277,8 +1277,8 @@
    "n": "Zalando",
    "t": "Aktie",
    "a": "mode",
-   "r": -2.4,
-   "p": 28.66,
+   "r": -2.6,
+   "p": 28.65,
    "ry": 9.9
   },
   {
@@ -1286,8 +1286,8 @@
    "n": "H&M",
    "t": "Aktie",
    "a": "mode kleidung",
-   "r": 0.8,
-   "p": 15.6123,
+   "r": 0.6,
+   "p": 15.5082,
    "ry": 9.9
   },
   {
@@ -1295,9 +1295,9 @@
    "n": "Inditex (Zara)",
    "t": "Aktie",
    "a": "zara mode",
-   "r": 10.5,
+   "r": 10.3,
    "de": "IXD1",
-   "p": 59.58,
+   "p": 59.78,
    "ry": 9.9
   },
   {
@@ -1305,9 +1305,9 @@
    "n": "PDD Holdings (Temu)",
    "t": "Aktie",
    "a": "temu",
-   "r": 20.1,
+   "r": 19.8,
    "de": "9PDA",
-   "p": 81.9458,
+   "p": 82.7034,
    "ry": 8.3
   },
   {
@@ -1315,9 +1315,9 @@
    "n": "Flutter Entertainment",
    "t": "Aktie",
    "a": "sportwetten poker paddy power fanduel",
-   "r": -3.1,
+   "r": -3.5,
    "de": "PPB",
-   "p": 64.9167,
+   "p": 65.5168,
    "ry": 9.9
   },
   {
@@ -1325,9 +1325,9 @@
    "n": "Planet Fitness",
    "t": "Aktie",
    "a": "fitness gym",
-   "r": 10.3,
+   "r": 10.0,
    "de": "3PL",
-   "p": 51.207,
+   "p": 51.6803,
    "ry": 9.9
   },
   {
@@ -1335,9 +1335,9 @@
    "n": "Shell",
    "t": "Aktie",
    "a": "tanken öl",
-   "r": 11.3,
+   "r": 11.1,
    "de": "R6C0",
-   "p": 91.6833,
+   "p": 92.5309,
    "ry": 9.9
   },
   {
@@ -1345,9 +1345,9 @@
    "n": "BP (Aral)",
    "t": "Aktie",
    "a": "aral tanken öl",
-   "r": 8.2,
+   "r": 8.0,
    "de": "BPE5",
-   "p": 41.258,
+   "p": 41.6394,
    "ry": 9.9
   },
   {
@@ -1355,9 +1355,9 @@
    "n": "TotalEnergies",
    "t": "Aktie",
    "a": "total tanken öl",
-   "r": 12.0,
+   "r": 11.8,
    "de": "TOTB",
-   "p": 80.46,
+   "p": 80.89,
    "ry": 9.9
   },
   {
@@ -1365,9 +1365,9 @@
    "n": "ExxonMobil (Esso)",
    "t": "Aktie",
    "a": "esso öl",
-   "r": 11.7,
+   "r": 11.5,
    "de": "7DZ",
-   "p": 150.1635,
+   "p": 151.5517,
    "ry": 9.9
   },
   {
@@ -1377,7 +1377,7 @@
    "a": "mobilfunk",
    "r": 0.9,
    "de": "VODI",
-   "p": 13.1856,
+   "p": 13.3075,
    "ry": 9.9
   },
   {
@@ -1385,8 +1385,8 @@
    "n": "Beiersdorf (Nivea)",
    "t": "Aktie",
    "a": "nivea kosmetik",
-   "r": 0.6,
-   "p": 81.38,
+   "r": 0.5,
+   "p": 80.36,
    "ry": 9.9
   },
   {
@@ -1394,9 +1394,9 @@
    "n": "Booking Holdings",
    "t": "Aktie",
    "a": "booking.com hotel reisen",
-   "r": 9.8,
+   "r": 9.5,
    "de": "PCE",
-   "p": 142.9087,
+   "p": 144.2298,
    "ry": 9.9
   },
   {
@@ -1404,9 +1404,9 @@
    "n": "Airbnb",
    "t": "Aktie",
    "a": "reisen unterkunft",
-   "r": 0.5,
+   "r": 0.0,
    "de": "6Z1",
-   "p": 174.3188,
+   "p": 175.9302,
    "ry": 5.9
   },
   {
@@ -1414,8 +1414,8 @@
    "n": "Lufthansa",
    "t": "Aktie",
    "a": "flug eurowings",
-   "r": 2.4,
-   "p": 8.762,
+   "r": 2.5,
+   "p": 8.826,
    "ry": 9.9
   },
   {
@@ -1424,7 +1424,7 @@
    "t": "ETF",
    "a": "world ex usa ohne usa international developed",
    "i": "IE0006WW1TQ4",
-   "p": 40.54
+   "p": 40.72
   },
   {
    "s": "SPYM.DE",
@@ -1432,8 +1432,8 @@
    "t": "ETF",
    "a": "emerging markets schwellenländer em",
    "i": "IE00B469F816",
-   "p": 83.916,
-   "r": 7.3,
+   "p": 84.776,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -1442,8 +1442,8 @@
    "t": "ETF",
    "a": "emerging markets schwellenländer em",
    "i": "LU1681045370",
-   "p": 7.104,
-   "r": 7.4,
+   "p": 7.2,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -1452,8 +1452,8 @@
    "t": "ETF",
    "a": "asien asia emerging schwellenländer",
    "i": "LU0292107991",
-   "p": 81.89,
-   "r": 8.4,
+   "p": 83.03,
+   "r": 8.2,
    "ry": 9.9
   },
   {
@@ -1462,7 +1462,7 @@
    "t": "ETF",
    "a": "china chinesische aktien",
    "i": "LU0514695690",
-   "p": 14.438,
+   "p": 14.504,
    "r": 1.7,
    "ry": 9.9
   },
@@ -1472,8 +1472,8 @@
    "t": "ETF",
    "a": "indien india",
    "i": "IE00BZCQB185",
-   "p": 8.764,
-   "r": 8.5,
+   "p": 8.77,
+   "r": 8.4,
    "ry": 8.5
   },
   {
@@ -1482,8 +1482,8 @@
    "t": "ETF",
    "a": "japan japanische aktien",
    "i": "IE00B4L5YX21",
-   "p": 70.94,
-   "r": 8.1,
+   "p": 71.48,
+   "r": 8.0,
    "ry": 9.9
   },
   {
@@ -1492,8 +1492,8 @@
    "t": "ETF",
    "a": "gold miners goldminen bergbau mining",
    "i": "IE00BQQP9F84",
-   "p": 85.1,
-   "r": 14.1,
+   "p": 85.32,
+   "r": 13.8,
    "ry": 9.9
   },
   {
@@ -1502,8 +1502,8 @@
    "t": "ETF",
    "a": "gold producers goldminen bergbau mining",
    "i": "IE00B6R52036",
-   "p": 35.265,
-   "r": 14.5,
+   "p": 35.41,
+   "r": 14.2,
    "ry": 9.9
   },
   {
@@ -1512,8 +1512,8 @@
    "t": "ETF",
    "a": "ftse 100 uk großbritannien britische aktien",
    "i": "IE0005042456",
-   "p": 12.8141,
-   "r": 4.4,
+   "p": 12.8495,
+   "r": 4.3,
    "ry": 9.9
   },
   {
@@ -1521,8 +1521,8 @@
    "n": "iShares S&P/TSX 60",
    "t": "ETF",
    "a": "kanada canada tsx kanadische aktien",
-   "p": 34.2227,
-   "r": 12.1,
+   "p": 33.5539,
+   "r": 11.8,
    "ry": 9.9
   },
   {
@@ -1530,8 +1530,8 @@
    "n": "Vanguard Total International Stock (ex USA)",
    "t": "ETF",
    "a": "ex us international ohne usa world",
-   "p": 74.1945,
-   "r": 8.5,
+   "p": 74.8803,
+   "r": 8.1,
    "ry": 9.9
   },
   {
@@ -1539,8 +1539,8 @@
    "n": "Vanguard FTSE All-World ex-US",
    "t": "ETF",
    "a": "ex us all world ohne usa international",
-   "p": 72.6221,
-   "r": 8.6,
+   "p": 73.2934,
+   "r": 8.3,
    "ry": 9.9
   },
   {
@@ -1548,8 +1548,8 @@
    "n": "Vanguard FTSE Emerging Markets",
    "t": "ETF",
    "a": "emerging markets schwellenländer em",
-   "p": 49.8001,
-   "r": 6.6,
+   "p": 50.2605,
+   "r": 6.3,
    "ry": 9.9
   },
   {
@@ -1557,8 +1557,8 @@
    "n": "iShares Core MSCI Emerging Markets",
    "t": "ETF",
    "a": "emerging markets schwellenländer em",
-   "p": 66.3051,
-   "r": 7.6,
+   "p": 66.9181,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -1566,8 +1566,8 @@
    "n": "iShares MSCI Emerging Markets",
    "t": "ETF",
    "a": "emerging markets schwellenländer em",
-   "p": 54.2505,
-   "r": 6.9,
+   "p": 54.752,
+   "r": 6.6,
    "ry": 9.9
   },
   {
@@ -1575,8 +1575,8 @@
    "n": "iShares China Large-Cap",
    "t": "ETF",
    "a": "china large cap",
-   "p": 28.7803,
-   "r": 0.6,
+   "p": 29.0464,
+   "r": 0.5,
    "ry": 9.9
   },
   {
@@ -1584,8 +1584,8 @@
    "n": "iShares MSCI China",
    "t": "ETF",
    "a": "china",
-   "p": 43.3912,
-   "r": 1.8,
+   "p": 43.7923,
+   "r": 1.7,
    "ry": 9.9
   },
   {
@@ -1593,8 +1593,8 @@
    "n": "KraneShares CSI China Internet",
    "t": "ETF",
    "a": "china internet tech alibaba tencent",
-   "p": 20.0635,
-   "r": -3.3,
+   "p": 20.249,
+   "r": -3.4,
    "ry": 9.9
   },
   {
@@ -1602,8 +1602,8 @@
    "n": "iShares MSCI Japan",
    "t": "ETF",
    "a": "japan",
-   "p": 82.8653,
-   "r": 8.0,
+   "p": 83.6314,
+   "r": 7.7,
    "ry": 9.9
   },
   {
@@ -1611,8 +1611,8 @@
    "n": "iShares MSCI South Korea",
    "t": "ETF",
    "a": "südkorea south korea korea samsung",
-   "p": 138.7158,
-   "r": 12.1,
+   "p": 139.9981,
+   "r": 11.5,
    "ry": 9.9
   },
   {
@@ -1620,8 +1620,8 @@
    "n": "iShares MSCI Taiwan",
    "t": "ETF",
    "a": "taiwan tsmc",
-   "p": 80.7965,
-   "r": 16.5,
+   "p": 81.5434,
+   "r": 15.9,
    "ry": 9.9
   },
   {
@@ -1629,8 +1629,8 @@
    "n": "iShares MSCI India",
    "t": "ETF",
    "a": "indien india",
-   "p": 48.8163,
-   "r": 7.7,
+   "p": 49.2675,
+   "r": 7.5,
    "ry": 9.9
   },
   {
@@ -1638,8 +1638,8 @@
    "n": "Vanguard FTSE Pacific",
    "t": "ETF",
    "a": "pazifik pacific asien asia japan australien",
-   "p": 97.0716,
-   "r": 8.6,
+   "p": 97.969,
+   "r": 8.2,
    "ry": 9.9
   },
   {
@@ -1647,8 +1647,8 @@
    "n": "VanEck Gold Miners",
    "t": "ETF",
    "a": "gold miners goldminen bergbau mining",
-   "p": 77.4863,
-   "r": 14.6,
+   "p": 78.2026,
+   "r": 13.8,
    "ry": 9.9
   },
   {
@@ -1656,8 +1656,8 @@
    "n": "VanEck Junior Gold Miners",
    "t": "ETF",
    "a": "junior gold miners goldminen bergbau",
-   "p": 94.0832,
-   "r": 11.7,
+   "p": 94.953,
+   "r": 10.9,
    "ry": 9.9
   },
   {
@@ -1665,8 +1665,8 @@
    "n": "Global X Silver Miners",
    "t": "ETF",
    "a": "silver miners silberminen bergbau",
-   "p": 69.8176,
-   "r": 8.4,
+   "p": 70.463,
+   "r": 7.6,
    "ry": 9.9
   },
   {
@@ -1674,8 +1674,8 @@
    "n": "Global X Copper Miners",
    "t": "ETF",
    "a": "copper kupfer miners bergbau",
-   "p": 59.2618,
-   "r": 12.3,
+   "p": 59.8096,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -1683,8 +1683,8 @@
    "n": "Global X Uranium",
    "t": "ETF",
    "a": "uran uranium nuclear kernkraft",
-   "p": 27.6494,
-   "r": 8.5,
+   "p": 27.905,
+   "r": 7.9,
    "ry": 9.9
   },
   {
@@ -1692,8 +1692,8 @@
    "n": "iShares MSCI Global Metals & Mining Producers",
    "t": "ETF",
    "a": "metals mining bergbau rohstoffe",
-   "p": 47.5014,
-   "r": 10.1,
+   "p": 47.9405,
+   "r": 9.6,
    "ry": 9.9
   },
   {
@@ -1702,8 +1702,8 @@
    "t": "Aktie",
    "a": "barrick gold bergbau mining kanada goldmine",
    "de": "ABR0",
-   "p": 33.7856,
-   "r": 10.5,
+   "p": 32.4133,
+   "r": 10.0,
    "ry": 9.9
   },
   {
@@ -1712,8 +1712,8 @@
    "t": "Aktie",
    "a": "newmont gold bergbau mining goldmine",
    "de": "NMM",
-   "p": 105.3563,
-   "r": 15.1,
+   "p": 106.3302,
+   "r": 14.4,
    "ry": 9.9
   },
   {
@@ -1722,8 +1722,8 @@
    "t": "Aktie",
    "a": "agnico eagle gold bergbau mining kanada",
    "de": "AE9",
-   "p": 170.3374,
-   "r": 16.8,
+   "p": 171.912,
+   "r": 15.9,
    "ry": 9.9
   },
   {
@@ -1732,8 +1732,8 @@
    "t": "Aktie",
    "a": "wheaton precious metals streaming silber gold kanada",
    "de": "SII",
-   "p": 132.0586,
-   "r": 22.3,
+   "p": 133.2794,
+   "r": 21.3,
    "ry": 9.9
   },
   {
@@ -1742,8 +1742,8 @@
    "t": "Aktie",
    "a": "franco nevada royalty gold kanada",
    "de": "3FO",
-   "p": 249.8006,
-   "r": 16.7,
+   "p": 252.1098,
+   "r": 16.0,
    "ry": 9.9
   },
   {
@@ -1752,8 +1752,8 @@
    "t": "Aktie",
    "a": "kinross gold bergbau kanada",
    "de": "KIN2",
-   "p": 18.6107,
-   "r": 19.4,
+   "p": 18.7827,
+   "r": 18.6,
    "ry": 9.9
   },
   {
@@ -1762,8 +1762,8 @@
    "t": "Aktie",
    "a": "pan american silver silber bergbau kanada",
    "de": "PA2",
-   "p": 33.7916,
-   "r": 8.1,
+   "p": 34.104,
+   "r": 7.4,
    "ry": 9.9
   },
   {
@@ -1772,8 +1772,8 @@
    "t": "Aktie",
    "a": "first majestic silver silber bergbau",
    "de": "FMV",
-   "p": 11.9627,
-   "r": 3.3,
+   "p": 12.0733,
+   "r": 2.5,
    "ry": 9.9
   },
   {
@@ -1782,8 +1782,8 @@
    "t": "Aktie",
    "a": "hecla silber bergbau mining",
    "de": "HCL",
-   "p": 12.211,
-   "r": 8.0,
+   "p": 12.3238,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -1792,8 +1792,8 @@
    "t": "Aktie",
    "a": "royal gold royalty",
    "de": "RG3",
-   "p": 249.4052,
-   "r": 15.6,
+   "p": 251.7107,
+   "r": 15.1,
    "ry": 9.9
   },
   {
@@ -1802,8 +1802,8 @@
    "t": "Aktie",
    "a": "cameco uran uranium kanada",
    "de": "CJ6",
-   "p": 60.6042,
-   "r": 18.8,
+   "p": 61.1645,
+   "r": 18.2,
    "ry": 9.9
   },
   {
@@ -1812,8 +1812,8 @@
    "t": "Aktie",
    "a": "teck kupfer copper bergbau kanada",
    "de": "TPT",
-   "p": 52.3196,
-   "r": 10.2,
+   "p": 52.8032,
+   "r": 9.5,
    "ry": 9.9
   },
   {
@@ -1822,8 +1822,8 @@
    "t": "Aktie",
    "a": "first quantum kupfer copper bergbau kanada",
    "de": "IZ1",
-   "p": 18.5448,
-   "r": 6.0,
+   "p": 17.5663,
+   "r": 5.4,
    "ry": 9.9
   },
   {
@@ -1832,8 +1832,8 @@
    "t": "Aktie",
    "a": "ivanhoe kupfer copper bergbau kanada",
    "de": "IYAA",
-   "p": 4.3518,
-   "r": 5.5,
+   "p": 4.2144,
+   "r": 5.2,
    "ry": 9.9
   },
   {
@@ -1842,8 +1842,8 @@
    "t": "Aktie",
    "a": "lundin kupfer bergbau kanada",
    "de": "GXD",
-   "p": 17.2013,
-   "r": 15.8,
+   "p": 16.342,
+   "r": 15.2,
    "ry": 9.9
   },
   {
@@ -1852,8 +1852,8 @@
    "t": "Aktie",
    "a": "freeport kupfer copper gold bergbau",
    "de": "FPMB",
-   "p": 49.5519,
-   "r": 13.8,
+   "p": 50.0099,
+   "r": 13.2,
    "ry": 9.9
   },
   {
@@ -1862,8 +1862,8 @@
    "t": "Aktie",
    "a": "southern copper kupfer bergbau",
    "de": "PCU",
-   "p": 139.7272,
-   "r": 20.2,
+   "p": 141.0189,
+   "r": 19.6,
    "ry": 9.9
   },
   {
@@ -1872,8 +1872,8 @@
    "t": "Aktie",
    "a": "gold fields südafrika gold bergbau",
    "de": "EDG",
-   "p": 36.9087,
-   "r": 31.4,
+   "p": 37.2499,
+   "r": 30.5,
    "ry": 9.9
   },
   {
@@ -1882,8 +1882,8 @@
    "t": "Aktie",
    "a": "anglogold ashanti gold bergbau",
    "de": "HT3",
-   "p": 77.1461,
-   "r": 23.5,
+   "p": 77.8592,
+   "r": 22.5,
    "ry": 9.9
   },
   {
@@ -1891,8 +1891,8 @@
    "n": "Vale",
    "t": "Aktie",
    "a": "vale eisenerz brasilien bergbau mining",
-   "p": 9.4341,
-   "r": 7.7,
+   "p": 9.5213,
+   "r": 7.4,
    "ry": 9.9
   },
   {
@@ -1901,8 +1901,8 @@
    "t": "Aktie",
    "a": "bhp bergbau mining australien eisenerz kupfer",
    "de": "BHP1",
-   "p": 35.429,
-   "r": 17.2,
+   "p": 33.9975,
+   "r": 16.8,
    "ry": 9.9
   },
   {
@@ -1911,8 +1911,8 @@
    "t": "Aktie",
    "a": "nutrien dünger kali kanada",
    "de": "N7T",
-   "p": 61.6893,
-   "r": 7.0,
+   "p": 62.2595,
+   "r": 6.9,
    "ry": 8.8
   },
   {
@@ -1920,8 +1920,8 @@
    "n": "Royal Bank of Canada",
    "t": "Aktie",
    "a": "royal bank canada rbc bank kanada",
-   "p": 172.1547,
-   "r": 15.3,
+   "p": 168.4397,
+   "r": 15.1,
    "ry": 9.9
   },
   {
@@ -1930,8 +1930,8 @@
    "t": "Aktie",
    "a": "td bank toronto dominion kanada",
    "de": "TDB",
-   "p": 103.4265,
-   "r": 13.7,
+   "p": 102.7302,
+   "r": 13.6,
    "ry": 9.9
   },
   {
@@ -1939,8 +1939,8 @@
    "n": "Bank of Montreal",
    "t": "Aktie",
    "a": "bmo bank montreal kanada",
-   "p": 145.4464,
-   "r": 13.3,
+   "p": 142.1418,
+   "r": 13.0,
    "ry": 9.9
   },
   {
@@ -1948,7 +1948,7 @@
    "n": "Enbridge",
    "t": "Aktie",
    "a": "enbridge pipeline dividende kanada",
-   "p": 44.6039,
+   "p": 44.4249,
    "r": 8.9,
    "ry": 9.9
   },
@@ -1958,8 +1958,8 @@
    "t": "Aktie",
    "a": "canadian natural resources öl oil kanada",
    "de": "CRC",
-   "p": 43.839,
-   "r": 19.1,
+   "p": 43.2908,
+   "r": 18.9,
    "ry": 9.9
   },
   {
@@ -1968,8 +1968,8 @@
    "t": "Aktie",
    "a": "suncor öl oil kanada",
    "de": "SM3",
-   "p": 63.6308,
-   "r": 13.8,
+   "p": 62.7968,
+   "r": 13.6,
    "ry": 9.9
   },
   {
@@ -1978,8 +1978,8 @@
    "t": "Aktie",
    "a": "canadian national railway eisenbahn kanada",
    "de": "CY2",
-   "p": 115.1062,
-   "r": 9.2,
+   "p": 113.0535,
+   "r": 9.0,
    "ry": 9.9
   },
   {
@@ -1988,8 +1988,8 @@
    "t": "Aktie",
    "a": "constellation software kanada",
    "de": "W9C",
-   "p": 1973.3959,
-   "r": 18.8,
+   "p": 1921.7038,
+   "r": 18.5,
    "ry": 9.9
   },
   {
@@ -1998,8 +1998,8 @@
    "t": "Aktie",
    "a": "couche tard circle k tankstelle kanada",
    "de": "CJA1",
-   "p": 54.0016,
-   "r": 11.3,
+   "p": 53.6463,
+   "r": 11.2,
    "ry": 9.9
   },
   {
@@ -2008,8 +2008,8 @@
    "t": "Aktie",
    "a": "shopify e-commerce kanada",
    "de": "307",
-   "p": 141.6766,
-   "r": 41.1,
+   "p": 142.9862,
+   "r": 40.3,
    "ry": 9.9
   },
   {
@@ -2018,8 +2018,8 @@
    "t": "Aktie",
    "a": "astrazeneca pharma uk großbritannien",
    "de": "ZEG",
-   "p": 174.1362,
-   "r": 13.3,
+   "p": 173.2358,
+   "r": 13.2,
    "ry": 9.9
   },
   {
@@ -2028,8 +2028,8 @@
    "t": "Aktie",
    "a": "hsbc bank uk großbritannien",
    "de": "HBC1",
-   "p": 14.9174,
-   "r": 6.5,
+   "p": 15.0182,
+   "r": 6.4,
    "ry": 9.9
   },
   {
@@ -2038,8 +2038,8 @@
    "t": "Aktie",
    "a": "unilever dove ben jerrys knorr uk",
    "de": "UNVB",
-   "p": 61.4711,
-   "r": 4.0,
+   "p": 60.8446,
+   "r": 3.9,
    "ry": 9.9
   },
   {
@@ -2048,8 +2048,8 @@
    "t": "Aktie",
    "a": "gsk glaxosmithkline pharma uk",
    "de": "GS71",
-   "p": 24.3273,
-   "r": 2.7,
+   "p": 23.9281,
+   "r": 2.6,
    "ry": 9.9
   },
   {
@@ -2058,8 +2058,8 @@
    "t": "Aktie",
    "a": "rio tinto bergbau mining eisenerz uk",
    "de": "RIO1",
-   "p": 73.3173,
-   "r": 6.0,
+   "p": 74.2165,
+   "r": 5.9,
    "ry": 9.9
   },
   {
@@ -2067,8 +2067,8 @@
    "n": "Glencore",
    "t": "Aktie",
    "a": "glencore bergbau rohstoffhandel kohle kupfer uk",
-   "p": 5.8015,
-   "r": 4.1,
+   "p": 5.8203,
+   "r": 4.0,
    "ry": 9.9
   },
   {
@@ -2077,8 +2077,8 @@
    "t": "Aktie",
    "a": "anglo american bergbau mining uk",
    "de": "RPHA",
-   "p": 42.4261,
-   "r": 10.5,
+   "p": 42.7158,
+   "r": 10.3,
    "ry": 9.9
   },
   {
@@ -2087,8 +2087,8 @@
    "t": "Aktie",
    "a": "antofagasta kupfer bergbau chile uk",
    "de": "FG1",
-   "p": 35.407,
-   "r": 13.7,
+   "p": 35.5266,
+   "r": 13.4,
    "ry": 9.9
   },
   {
@@ -2097,8 +2097,8 @@
    "t": "Aktie",
    "a": "fresnillo silber bergbau mexiko uk",
    "de": "FNL",
-   "p": 29.0826,
-   "r": 5.5,
+   "p": 29.4038,
+   "r": 5.1,
    "ry": 9.9
   },
   {
@@ -2107,8 +2107,8 @@
    "t": "Aktie",
    "a": "endeavour mining gold westafrika uk",
    "de": "6E2",
-   "p": 44.3665,
-   "r": 6.3,
+   "p": 45.1122,
+   "r": 6.0,
    "ry": 8.8
   },
   {
@@ -2116,8 +2116,8 @@
    "n": "Barclays",
    "t": "Aktie",
    "a": "barclays bank uk",
-   "p": 4.9248,
-   "r": 6.7,
+   "p": 5.0037,
+   "r": 6.5,
    "ry": 9.9
   },
   {
@@ -2126,8 +2126,8 @@
    "t": "Aktie",
    "a": "lloyds bank uk",
    "de": "LLD",
-   "p": 1.1283,
-   "r": 4.0,
+   "p": 1.1404,
+   "r": 3.8,
    "ry": 9.9
   },
   {
@@ -2136,8 +2136,8 @@
    "t": "Aktie",
    "a": "natwest bank uk",
    "de": "RYSD",
-   "p": 7.0455,
-   "r": 9.7,
+   "p": 7.1293,
+   "r": 9.6,
    "ry": 9.9
   },
   {
@@ -2146,7 +2146,7 @@
    "t": "Aktie",
    "a": "rolls royce triebwerke uk",
    "de": "RRU",
-   "p": 16.5799,
+   "p": 16.9545,
    "r": 20.2,
    "ry": 9.9
   },
@@ -2156,8 +2156,8 @@
    "t": "Aktie",
    "a": "bae systems rüstung defence uk",
    "de": "BSP",
-   "p": 25.1897,
-   "r": 14.0,
+   "p": 25.4857,
+   "r": 14.1,
    "ry": 9.9
   },
   {
@@ -2166,8 +2166,8 @@
    "t": "Aktie",
    "a": "tesco supermarkt uk",
    "de": "TCO0",
-   "p": 6.5711,
-   "r": 8.4,
+   "p": 6.5134,
+   "r": 8.3,
    "ry": 9.9
   },
   {
@@ -2176,8 +2176,8 @@
    "t": "Aktie",
    "a": "london stock exchange börse uk",
    "de": "LS4C",
-   "p": 127.9849,
-   "r": 13.0,
+   "p": 127.1889,
+   "r": 12.8,
    "ry": 9.9
   },
   {
@@ -2186,8 +2186,8 @@
    "t": "Aktie",
    "a": "relx elsevier daten uk",
    "de": "RDEB",
-   "p": 39.5274,
-   "r": 9.0,
+   "p": 39.924,
+   "r": 8.8,
    "ry": 9.9
   },
   {
@@ -2196,8 +2196,8 @@
    "t": "Aktie",
    "a": "national grid strom netz dividende uk",
    "de": "NNGF",
-   "p": 15.1821,
-   "r": 2.2,
+   "p": 15.0374,
+   "r": 2.3,
    "ry": 9.9
   },
   {
@@ -2205,8 +2205,8 @@
    "n": "Legal & General",
    "t": "Aktie",
    "a": "legal general versicherung dividende uk",
-   "p": 3.6509,
-   "r": 2.7,
+   "p": 3.6401,
+   "r": 2.5,
    "ry": 9.9
   },
   {
@@ -2214,8 +2214,8 @@
    "n": "Prudential",
    "t": "Aktie",
    "a": "prudential versicherung asien uk",
-   "p": 11.5636,
-   "r": -2.5,
+   "p": 11.843,
+   "r": -2.8,
    "ry": 9.9
   },
   {
@@ -2224,8 +2224,8 @@
    "t": "Aktie",
    "a": "compass group catering uk",
    "de": "XGR2",
-   "p": 33.7732,
-   "r": 9.3,
+   "p": 34.0298,
+   "r": 9.2,
    "ry": 9.9
   },
   {
@@ -2234,8 +2234,8 @@
    "t": "Aktie",
    "a": "unitedhealth krankenversicherung",
    "de": "UNH",
-   "p": 330.7258,
-   "r": 10.2,
+   "p": 333.783,
+   "r": 9.8,
    "ry": 9.9
   },
   {
@@ -2244,8 +2244,8 @@
    "t": "Aktie",
    "a": "home depot baumarkt",
    "de": "HDI",
-   "p": 322.3951,
-   "r": 12.6,
+   "p": 325.3753,
+   "r": 12.5,
    "ry": 9.9
   },
   {
@@ -2254,8 +2254,8 @@
    "t": "Aktie",
    "a": "bank of america",
    "de": "NCB",
-   "p": 42.7016,
-   "r": 10.0,
+   "p": 43.0963,
+   "r": 9.7,
    "ry": 9.9
   },
   {
@@ -2264,8 +2264,8 @@
    "t": "Aktie",
    "a": "chevron öl",
    "de": "CHV",
-   "p": 195.2742,
-   "r": 11.3,
+   "p": 197.0793,
+   "r": 11.2,
    "ry": 9.9
   },
   {
@@ -2274,7 +2274,7 @@
    "t": "Aktie",
    "a": "abbvie pharma",
    "de": "4AB",
-   "p": 268.071,
+   "p": 270.5491,
    "r": 21.9,
    "ry": 9.9
   },
@@ -2284,8 +2284,8 @@
    "t": "Aktie",
    "a": "merck msd pharma",
    "de": "6MK",
-   "p": 130.4862,
-   "r": 12.6,
+   "p": 131.6925,
+   "r": 12.4,
    "ry": 9.9
   },
   {
@@ -2294,8 +2294,8 @@
    "t": "Aktie",
    "a": "pfizer pharma",
    "de": "PFE",
-   "p": 26.0862,
-   "r": 4.1,
+   "p": 26.3274,
+   "r": 4.0,
    "ry": 9.9
   },
   {
@@ -2304,8 +2304,8 @@
    "t": "Aktie",
    "a": "oracle software cloud",
    "de": "ORC",
-   "p": 91.3523,
-   "r": 11.2,
+   "p": 92.1968,
+   "r": 10.9,
    "ry": 9.9
   },
   {
@@ -2314,8 +2314,8 @@
    "t": "Aktie",
    "a": "salesforce software",
    "de": "FOO",
-   "p": 160.701,
-   "r": 8.5,
+   "p": 162.1866,
+   "r": 8.2,
    "ry": 9.9
   },
   {
@@ -2324,8 +2324,8 @@
    "t": "Aktie",
    "a": "adobe photoshop software",
    "de": "ADB",
-   "p": 191.348,
-   "r": 6.3,
+   "p": 193.1168,
+   "r": 6.1,
    "ry": 9.9
   },
   {
@@ -2334,8 +2334,8 @@
    "t": "Aktie",
    "a": "intel chips",
    "de": "INL",
-   "p": 52.9172,
-   "r": 6.8,
+   "p": 53.4064,
+   "r": 5.9,
    "ry": 9.9
   },
   {
@@ -2344,8 +2344,8 @@
    "t": "Aktie",
    "a": "qualcomm chips",
    "de": "QCI",
-   "p": 148.0119,
-   "r": 14.8,
+   "p": 149.3802,
+   "r": 14.2,
    "ry": 9.9
   },
   {
@@ -2354,8 +2354,8 @@
    "t": "Aktie",
    "a": "cisco netzwerk",
    "de": "CIS",
-   "p": 110.8641,
-   "r": 18.1,
+   "p": 111.889,
+   "r": 17.7,
    "ry": 9.9
   },
   {
@@ -2364,8 +2364,8 @@
    "t": "Aktie",
    "a": "ibm",
    "de": "IBM",
-   "p": 260.761,
-   "r": 10.0,
+   "p": 263.1715,
+   "r": 9.8,
    "ry": 9.9
   },
   {
@@ -2374,8 +2374,8 @@
    "t": "Aktie",
    "a": "boeing flugzeuge",
    "de": "BCO",
-   "p": 149.3268,
-   "r": 0.7,
+   "p": 150.7072,
+   "r": 0.4,
    "ry": 9.9
   },
   {
@@ -2384,8 +2384,8 @@
    "t": "Aktie",
    "a": "caterpillar bagger",
    "de": "CAT1",
-   "p": 528.593,
-   "r": 22.3,
+   "p": 533.4793,
+   "r": 21.3,
    "ry": 9.9
   },
   {
@@ -2393,8 +2393,8 @@
    "n": "GE Aerospace",
    "t": "Aktie",
    "a": "general electric aerospace",
-   "p": 318.2573,
-   "r": 10.5,
+   "p": 321.1993,
+   "r": 10.1,
    "ry": 9.9
   },
   {
@@ -2403,8 +2403,8 @@
    "t": "Aktie",
    "a": "goldman sachs bank",
    "de": "GOS",
-   "p": 750.5051,
-   "r": 16.1,
+   "p": 757.4429,
+   "r": 15.7,
    "ry": 9.9
   },
   {
@@ -2412,8 +2412,8 @@
    "n": "NextEra Energy",
    "t": "Aktie",
    "a": "nextera erneuerbare energie",
-   "p": 78.0747,
-   "r": 13.6,
+   "p": 78.7965,
+   "r": 13.3,
    "ry": 9.9
   },
   {
@@ -2422,8 +2422,8 @@
    "t": "Aktie",
    "a": "paypal zahlung",
    "de": "2PP",
-   "p": 52.2368,
-   "r": 3.8,
+   "p": 52.7197,
+   "r": 3.4,
    "ry": 9.9
   },
   {
@@ -2432,8 +2432,8 @@
    "t": "Aktie",
    "a": "coinbase krypto börse",
    "de": "1QZ",
-   "p": 98.7451,
-   "r": -13.2,
+   "p": 99.6579,
+   "r": -14.2,
    "ry": 5.6
   },
   {
@@ -2442,8 +2442,8 @@
    "t": "Aktie",
    "a": "microstrategy bitcoin",
    "de": "MIGA",
-   "p": 64.4569,
-   "r": 13.4,
+   "p": 65.0528,
+   "r": 12.4,
    "ry": 9.9
   },
   {
@@ -2452,8 +2452,8 @@
    "t": "Aktie",
    "a": "mercadolibre lateinamerika",
    "de": "MLB1",
-   "p": 1344.3182,
-   "r": 23.2,
+   "p": 1356.7453,
+   "r": 22.8,
    "ry": 9.9
   },
   {
@@ -2462,8 +2462,8 @@
    "t": "Aktie",
    "a": "alibaba aliexpress taobao china",
    "de": "AHLA",
-   "p": 80.5022,
-   "r": -0.9,
+   "p": 81.2464,
+   "r": -1.1,
    "ry": 9.9
   },
   {
@@ -2472,8 +2472,8 @@
    "t": "Aktie",
    "a": "alibaba hongkong china",
    "de": "AHLA",
-   "p": 10.0201,
-   "r": -11.8,
+   "p": 10.1055,
+   "r": -12.1,
    "ry": 7.0
   },
   {
@@ -2482,8 +2482,8 @@
    "t": "Aktie",
    "a": "jd jingdong china e-commerce",
    "de": "013C",
-   "p": 24.4035,
-   "r": 0.7,
+   "p": 24.6291,
+   "r": 0.6,
    "ry": 9.9
   },
   {
@@ -2492,8 +2492,8 @@
    "t": "Aktie",
    "a": "tencent wechat china",
    "de": "NNND",
-   "p": 41.2309,
-   "r": 7.1,
+   "p": 41.3934,
+   "r": 7.0,
    "ry": 9.9
   },
   {
@@ -2502,8 +2502,8 @@
    "t": "Aktie",
    "a": "xiaomi mi smartphone china",
    "de": "3CP",
-   "p": 2.8575,
-   "r": 4.5,
+   "p": 2.8765,
+   "r": 4.2,
    "ry": 8.3
   },
   {
@@ -2512,7 +2512,7 @@
    "t": "Aktie",
    "a": "meituan lieferdienst china",
    "de": "9MD",
-   "p": 7.9891,
+   "p": 8.0263,
    "r": 3.7,
    "ry": 8.2
   },
@@ -2522,8 +2522,8 @@
    "t": "Aktie",
    "a": "byd elektroauto china",
    "de": "BY6",
-   "p": 6.4805,
-   "r": 15.1,
+   "p": 6.5455,
+   "r": 14.8,
    "ry": 9.9
   },
   {
@@ -2532,8 +2532,8 @@
    "t": "Aktie",
    "a": "baidu suchmaschine china ki",
    "de": "B1C",
-   "p": 58.9399,
-   "r": -9.6,
+   "p": 59.4848,
+   "r": -10.0,
    "ry": 9.9
   },
   {
@@ -2542,8 +2542,8 @@
    "t": "Aktie",
    "a": "nio elektroauto china",
    "de": "N3IA",
-   "p": 2.124,
-   "r": -10.8,
+   "p": 2.1437,
+   "r": -10.1,
    "ry": 8.2
   },
   {
@@ -2551,8 +2551,8 @@
    "n": "Li Auto",
    "t": "Aktie",
    "a": "li auto elektroauto china",
-   "p": 9.6547,
-   "r": -6.7,
+   "p": 9.744,
+   "r": -6.5,
    "ry": 6.3
   },
   {
@@ -2561,8 +2561,8 @@
    "t": "Aktie",
    "a": "xpeng elektroauto china",
    "de": "8XPA",
-   "p": 7.3284,
-   "r": -13.7,
+   "p": 7.3962,
+   "r": -12.8,
    "ry": 6.2
   },
   {
@@ -2571,8 +2571,8 @@
    "t": "Aktie",
    "a": "bilibili video china",
    "de": "71BA",
-   "p": 11.457,
-   "r": 1.5,
+   "p": 11.5629,
+   "r": 1.4,
    "ry": 8.7
   },
   {
@@ -2581,8 +2581,8 @@
    "t": "Aktie",
    "a": "aia versicherung asien",
    "de": "7A2",
-   "p": 8.7639,
-   "r": 6.6,
+   "p": 8.8082,
+   "r": 5.1,
    "ry": 9.9
   },
   {
@@ -2591,8 +2591,8 @@
    "t": "Aktie",
    "a": "ping an versicherung china",
    "de": "PZX",
-   "p": 6.0754,
-   "r": 7.2,
+   "p": 6.1012,
+   "r": 7.1,
    "ry": 9.9
   },
   {
@@ -2601,8 +2601,8 @@
    "t": "Aktie",
    "a": "samsung südkorea chips smartphone",
    "de": "SSUN",
-   "p": 130.0637,
-   "r": 20.0,
+   "p": 123.9737,
+   "r": 19.4,
    "ry": 9.9
   },
   {
@@ -2611,8 +2611,8 @@
    "t": "Aktie",
    "a": "sk hynix speicherchips südkorea",
    "de": "HY9H",
-   "p": 882.4012,
-   "r": 39.4,
+   "p": 824.4045,
+   "r": 38.5,
    "ry": 9.9
   },
   {
@@ -2620,8 +2620,8 @@
    "n": "Hyundai Motor",
    "t": "Aktie",
    "a": "hyundai auto südkorea",
-   "p": 193.4602,
-   "r": 10.9,
+   "p": 190.4479,
+   "r": 10.7,
    "ry": 9.9
   },
   {
@@ -2630,8 +2630,8 @@
    "t": "Aktie",
    "a": "toyota auto japan",
    "de": "TOM",
-   "p": 19.2642,
-   "r": 13.4,
+   "p": 19.2377,
+   "r": 13.3,
    "ry": 9.9
   },
   {
@@ -2640,8 +2640,8 @@
    "t": "Aktie",
    "a": "softbank japan",
    "de": "SFT",
-   "p": 19.7497,
-   "r": 13.0,
+   "p": 18.8873,
+   "r": 12.5,
    "ry": 9.9
   },
   {
@@ -2650,8 +2650,8 @@
    "t": "Aktie",
    "a": "keyence japan sensoren",
    "de": "KEE",
-   "p": 87.697,
-   "r": 14.0,
+   "p": 86.0209,
+   "r": 13.7,
    "ry": 9.9
   },
   {
@@ -2660,8 +2660,8 @@
    "t": "Aktie",
    "a": "mitsubishi ufj bank japan",
    "de": "MFZ",
-   "p": 18.1848,
-   "r": 20.4,
+   "p": 17.8533,
+   "r": 20.1,
    "ry": 9.9
   },
   {
@@ -2670,8 +2670,8 @@
    "t": "Aktie",
    "a": "infosys indien it",
    "de": "IOY",
-   "p": 12.3305,
-   "r": 9.9,
+   "p": 12.4445,
+   "r": 9.6,
    "ry": 9.9
   },
   {
@@ -2680,8 +2680,8 @@
    "t": "Aktie",
    "a": "hdfc bank indien",
    "de": "HDFA",
-   "p": 26.0862,
-   "r": 6.1,
+   "p": 26.3274,
+   "r": 5.9,
    "ry": 9.9
   },
   {
@@ -2690,8 +2690,8 @@
    "t": "Aktie",
    "a": "icici bank indien",
    "de": "ICBA",
-   "p": 34.4904,
-   "r": 19.0,
+   "p": 34.8093,
+   "r": 18.8,
    "ry": 9.9
   },
   {
@@ -2700,8 +2700,8 @@
    "t": "Aktie",
    "a": "reliance indien",
    "de": "RLI",
-   "p": 12.8871,
-   "r": 19.2,
+   "p": 13.2662,
+   "r": 19.0,
    "ry": 9.9
   },
   {
@@ -2710,8 +2710,8 @@
    "t": "Aktie",
    "a": "dbs bank singapur",
    "de": "DEVL",
-   "p": 46.3426,
-   "r": 20.4,
+   "p": 45.4128,
+   "r": 20.1,
    "ry": 9.9
   },
   {
@@ -2719,8 +2719,8 @@
    "n": "Sea Limited",
    "t": "Aktie",
    "a": "sea shopee garena singapur",
-   "p": 67.1051,
-   "r": 22.4,
+   "p": 67.7254,
+   "r": 21.8,
    "ry": 9.1
   },
   {
@@ -2729,8 +2729,8 @@
    "t": "Aktie",
    "a": "bank central asia indonesien",
    "de": "BZG",
-   "p": 0.2998,
-   "r": 9.6,
+   "p": 0.3053,
+   "r": 9.7,
    "ry": 9.9
   },
   {
@@ -2739,8 +2739,8 @@
    "t": "Aktie",
    "a": "petrobras brasilien öl",
    "de": "PJXC",
-   "p": 15.0982,
-   "r": 19.4,
+   "p": 15.2378,
+   "r": 19.2,
    "ry": 9.9
   },
   {
@@ -2748,8 +2748,8 @@
    "n": "iShares Silver Trust",
    "t": "ETF",
    "a": "silber silver etc physisch rohstoff",
-   "p": 39.0879,
-   "r": 9.9,
+   "p": 39.4493,
+   "r": 9.1,
    "ry": 9.9
   },
   {
@@ -2757,8 +2757,8 @@
    "n": "Sprott Uranium Miners",
    "t": "ETF",
    "a": "uran uranium miners kernkraft",
-   "p": 34.7203,
-   "r": 21.6,
+   "p": 35.0413,
+   "r": 20.8,
    "ry": 6.9
   },
   {
@@ -2766,8 +2766,8 @@
    "n": "United States Copper Index Fund",
    "t": "ETF",
    "a": "kupfer copper rohstoff",
-   "p": 31.0515,
-   "r": 6.7,
+   "p": 31.3386,
+   "r": 6.4,
    "ry": 9.9
   },
   {
@@ -2775,8 +2775,8 @@
    "n": "Main Street Capital",
    "t": "Aktie",
    "a": "main street capital dividende dividend monatlich usa bdc",
-   "p": 52.0713,
-   "r": 13.0,
+   "p": 52.5526,
+   "r": 12.8,
    "ry": 9.9
   },
   {
@@ -2785,7 +2785,7 @@
    "t": "Aktie",
    "i": "GB0002875804",
    "a": "british american tobacco bat dividende dividend grossbritannien uk london",
-   "p": 55.3264,
+   "p": 54.5181,
    "r": -0.7,
    "ry": 9.9
   },
@@ -2794,8 +2794,8 @@
    "n": "Fortis",
    "t": "Aktie",
    "a": "fortis versorger utility dividende dividend kanada canada toronto",
-   "p": 54.683,
-   "r": 11.5,
+   "p": 54.9673,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -2803,8 +2803,8 @@
    "n": "BCE",
    "t": "Aktie",
    "a": "bce bell canada telecom dividende dividend kanada toronto",
-   "p": 19.6633,
-   "r": -0.6,
+   "p": 19.7702,
+   "r": -0.5,
    "ry": 9.9
   },
   {
@@ -2812,8 +2812,8 @@
    "n": "NTT",
    "t": "Aktie",
    "a": "ntt nippon telegraph telephone dividende dividend japan tokio tokyo",
-   "p": 0.9989,
-   "r": 9.4,
+   "p": 1.0087,
+   "r": 9.5,
    "ry": 9.9
   },
   {
@@ -2821,8 +2821,8 @@
    "n": "Mitsubishi Corporation",
    "t": "Aktie",
    "a": "mitsubishi corporation handelskonzern dividende dividend japan tokio tokyo",
-   "p": 30.1671,
-   "r": 24.8,
+   "p": 29.8014,
+   "r": 24.6,
    "ry": 9.9
   },
   {
@@ -2830,7 +2830,7 @@
    "n": "China Mobile",
    "t": "Aktie",
    "a": "china mobile telecom dividende dividend hongkong hong kong asien asia",
-   "p": 9.1044,
+   "p": 9.1873,
    "r": 5.3,
    "ry": 9.9
   },
@@ -2839,8 +2839,8 @@
    "n": "TSMC",
    "t": "Aktie",
    "a": "tsmc taiwan semiconductor halbleiter dividende dividend taiwan asien asia",
-   "p": 58.6538,
-   "r": 31.0,
+   "p": 56.6004,
+   "r": 30.5,
    "ry": 9.9
   },
   {
@@ -2848,7 +2848,7 @@
    "n": "Ahold Delhaize",
    "t": "Aktie",
    "a": "supermarkt niederlande europa dividende vhyl vwrp",
-   "p": 35.88,
+   "p": 35.4,
    "r": 10.0,
    "ry": 9.9
   },
@@ -2857,8 +2857,8 @@
    "n": "ING Groep",
    "t": "Aktie",
    "a": "bank niederlande europa dividende vhyl vwrp",
-   "p": 27.535,
-   "r": 14.0,
+   "p": 27.855,
+   "r": 13.9,
    "ry": 9.9
   },
   {
@@ -2866,8 +2866,8 @@
    "n": "NN Group",
    "t": "Aktie",
    "a": "versicherung niederlande europa dividende vhyl",
-   "p": 81.34,
-   "r": 16.6,
+   "p": 81.58,
+   "r": 16.4,
    "ry": 9.9
   },
   {
@@ -2875,8 +2875,8 @@
    "n": "BNP Paribas",
    "t": "Aktie",
    "a": "bank frankreich europa dividende vhyl vwrp",
-   "p": 93.88,
-   "r": 11.1,
+   "p": 94.79,
+   "r": 10.9,
    "ry": 9.9
   },
   {
@@ -2884,8 +2884,8 @@
    "n": "Sanofi",
    "t": "Aktie",
    "a": "pharma frankreich europa dividende vhyl vwrp",
-   "p": 98.83,
-   "r": 7.2,
+   "p": 98.89,
+   "r": 7.1,
    "ry": 9.9
   },
   {
@@ -2893,7 +2893,7 @@
    "n": "Orange",
    "t": "Aktie",
    "a": "telecom frankreich europa dividende vhyl",
-   "p": 15.465,
+   "p": 15.495,
    "r": 6.9,
    "ry": 9.9
   },
@@ -2902,8 +2902,8 @@
    "n": "Engie",
    "t": "Aktie",
    "a": "energie versorger frankreich europa dividende vhyl",
-   "p": 26.19,
-   "r": 16.0,
+   "p": 26.23,
+   "r": 15.9,
    "ry": 9.9
   },
   {
@@ -2911,7 +2911,7 @@
    "n": "Vinci",
    "t": "Aktie",
    "a": "infrastruktur frankreich europa dividende vwrp",
-   "p": 118.4,
+   "p": 118.8,
    "r": 9.8,
    "ry": 9.9
   },
@@ -2920,7 +2920,7 @@
    "n": "Schneider Electric",
    "t": "Aktie",
    "a": "industrie frankreich europa vwrp",
-   "p": 226.85,
+   "p": 229.9,
    "r": 15.7,
    "ry": 9.9
   },
@@ -2929,8 +2929,8 @@
    "n": "KBC Group",
    "t": "Aktie",
    "a": "bank belgien europa dividende vhyl",
-   "p": 108.15,
-   "r": 12.5,
+   "p": 109.7,
+   "r": 12.4,
    "ry": 9.9
   },
   {
@@ -2938,8 +2938,8 @@
    "n": "Banco Santander",
    "t": "Aktie",
    "a": "bank spanien europa dividende vhyl vwrp",
-   "p": 10.612,
-   "r": 12.0,
+   "p": 10.758,
+   "r": 11.8,
    "ry": 9.9
   },
   {
@@ -2947,7 +2947,7 @@
    "n": "Iberdrola",
    "t": "Aktie",
    "a": "strom versorger spanien europa dividende vhyl vwrp",
-   "p": 23.52,
+   "p": 23.14,
    "r": 19.7,
    "ry": 9.9
   },
@@ -2956,8 +2956,8 @@
    "n": "BBVA",
    "t": "Aktie",
    "a": "bank spanien europa dividende vhyl vwrp",
-   "p": 21.84,
-   "r": 19.7,
+   "p": 22.22,
+   "r": 19.4,
    "ry": 9.9
   },
   {
@@ -2965,8 +2965,8 @@
    "n": "Enel",
    "t": "Aktie",
    "a": "strom versorger italien europa dividende vhyl vwrp",
-   "p": 9.89,
-   "r": 16.0,
+   "p": 10.044,
+   "r": 15.9,
    "ry": 9.9
   },
   {
@@ -2974,8 +2974,8 @@
    "n": "Intesa Sanpaolo",
    "t": "Aktie",
    "a": "bank italien europa dividende vhyl",
-   "p": 5.685,
-   "r": 18.6,
+   "p": 5.803,
+   "r": 18.4,
    "ry": 9.9
   },
   {
@@ -2983,8 +2983,8 @@
    "n": "Eni",
    "t": "Aktie",
    "a": "energie öl italien europa dividende vhyl",
-   "p": 24.51,
-   "r": 12.7,
+   "p": 24.655,
+   "r": 12.6,
    "ry": 9.9
   },
   {
@@ -2992,8 +2992,8 @@
    "n": "OMV",
    "t": "Aktie",
    "a": "energie öl österreich europa dividende vhyl",
-   "p": 69.9,
-   "r": 15.7,
+   "p": 70.25,
+   "r": 15.6,
    "ry": 9.9
   },
   {
@@ -3001,7 +3001,7 @@
    "n": "Österreichische Post",
    "t": "Aktie",
    "a": "post logistik österreich europa dividende vhyl",
-   "p": 31.6,
+   "p": 31.7,
    "r": 5.2,
    "ry": 9.9
   },
@@ -3010,8 +3010,8 @@
    "n": "Novartis",
    "t": "Aktie",
    "a": "pharma schweiz europa dividende vhyl vwrp",
-   "p": 144.1174,
-   "r": 12.7,
+   "p": 143.5427,
+   "r": 12.5,
    "ry": 9.9
   },
   {
@@ -3026,8 +3026,8 @@
    "n": "Zurich Insurance",
    "t": "Aktie",
    "a": "versicherung schweiz europa dividende vhyl",
-   "p": 722.7437,
-   "r": 15.4,
+   "p": 722.4396,
+   "r": 15.3,
    "ry": 9.9
   },
   {
@@ -3035,8 +3035,8 @@
    "n": "Swiss Re",
    "t": "Aktie",
    "a": "rückversicherung schweiz europa dividende vhyl",
-   "p": 163.1619,
-   "r": 12.0,
+   "p": 162.5113,
+   "r": 11.9,
    "ry": 9.9
   },
   {
@@ -3044,7 +3044,7 @@
    "n": "ABB",
    "t": "Aktie",
    "a": "industrie automation schweiz europa vwrp",
-   "p": 75.0566,
+   "p": 74.7574,
    "r": 15.5,
    "ry": 9.9
   },
@@ -3053,8 +3053,8 @@
    "n": "UBS Group",
    "t": "Aktie",
    "a": "bank schweiz europa dividende vhyl vwrp",
-   "p": 41.1302,
-   "r": 13.0,
+   "p": 40.9662,
+   "r": 12.9,
    "ry": 9.9
   },
   {
@@ -3062,8 +3062,8 @@
    "n": "Danske Bank",
    "t": "Aktie",
    "a": "bank dänemark europa dividende vhyl",
-   "p": 49.4044,
-   "r": 10.3,
+   "p": 49.9354,
+   "r": 10.2,
    "ry": 9.9
   },
   {
@@ -3071,8 +3071,8 @@
    "n": "A.P. Møller-Mærsk",
    "t": "Aktie",
    "a": "schifffahrt dänemark europa dividende vhyl vwrp",
-   "p": 2869.8949,
-   "r": 16.5,
+   "p": 2933.8371,
+   "r": 16.2,
    "ry": 9.9
   },
   {
@@ -3080,8 +3080,8 @@
    "n": "Equinor",
    "t": "Aktie",
    "a": "energie norwegen europa dividende vhyl vwrp",
-   "p": 36.4377,
-   "r": 15.8,
+   "p": 36.4818,
+   "r": 15.7,
    "ry": 9.9
   },
   {
@@ -3089,8 +3089,8 @@
    "n": "DNB Bank",
    "t": "Aktie",
    "a": "bank norwegen europa dividende vhyl",
-   "p": 30.7385,
-   "r": 15.7,
+   "p": 30.7637,
+   "r": 15.5,
    "ry": 9.9
   },
   {
@@ -3098,8 +3098,8 @@
    "n": "Telenor",
    "t": "Aktie",
    "a": "telecom norwegen europa dividende vhyl",
-   "p": 12.4916,
-   "r": 7.3,
+   "p": 12.2383,
+   "r": 7.4,
    "ry": 9.9
   },
   {
@@ -3107,8 +3107,8 @@
    "n": "Volvo",
    "t": "Aktie",
    "a": "lkw industrie schweden europa dividende vhyl vwrp",
-   "p": 30.3149,
-   "r": 18.5,
+   "p": 30.6995,
+   "r": 18.3,
    "ry": 9.9
   },
   {
@@ -3116,8 +3116,8 @@
    "n": "Investor AB",
    "t": "Aktie",
    "a": "beteiligungen schweden europa dividende vwrp",
-   "p": 37.0412,
-   "r": 19.7,
+   "p": 36.7611,
+   "r": 19.4,
    "ry": 9.9
   },
   {
@@ -3125,8 +3125,8 @@
    "n": "Swedbank",
    "t": "Aktie",
    "a": "bank schweden europa dividende vhyl",
-   "p": 36.3036,
-   "r": 14.3,
+   "p": 36.4838,
+   "r": 14.2,
    "ry": 9.9
   },
   {
@@ -3134,8 +3134,8 @@
    "n": "SEB",
    "t": "Aktie",
    "a": "bank schweden europa dividende vhyl",
-   "p": 18.6553,
-   "r": 14.7,
+   "p": 18.8318,
+   "r": 14.6,
    "ry": 9.9
   },
   {
@@ -3143,8 +3143,8 @@
    "n": "Telia Company",
    "t": "Aktie",
    "a": "telecom schweden europa dividende vhyl",
-   "p": 4.5525,
-   "r": 10.1,
+   "p": 4.5059,
+   "r": 9.9,
    "ry": 9.9
   },
   {
@@ -3152,8 +3152,8 @@
    "n": "Nokia",
    "t": "Aktie",
    "a": "telecom finnland europa dividende vwrp",
-   "p": 7.212,
-   "r": 8.3,
+   "p": 7.334,
+   "r": 8.2,
    "ry": 9.9
   },
   {
@@ -3161,8 +3161,8 @@
    "n": "Sampo",
    "t": "Aktie",
    "a": "versicherung finnland europa dividende vhyl",
-   "p": 10.48,
-   "r": 9.5,
+   "p": 10.475,
+   "r": 9.3,
    "ry": 9.9
   },
   {
@@ -3170,8 +3170,8 @@
    "n": "Shell",
    "t": "Aktie",
    "a": "energie öl großbritannien uk dividende vhyl vwrp",
-   "p": 45.4685,
-   "r": 6.0,
+   "p": 45.7772,
+   "r": 5.9,
    "ry": 9.9
   },
   {
@@ -3179,8 +3179,8 @@
    "n": "Vodafone",
    "t": "Aktie",
    "a": "telecom großbritannien uk dividende vhyl",
-   "p": 1.3062,
-   "r": -5.5,
+   "p": 1.3174,
+   "r": -5.4,
    "ry": 9.9
   },
   {
@@ -3188,7 +3188,7 @@
    "n": "BP",
    "t": "Aktie",
    "a": "energie öl großbritannien uk dividende vhyl vwrp",
-   "p": 6.7915,
+   "p": 6.8896,
    "r": 2.0,
    "ry": 9.9
   },
@@ -3197,8 +3197,8 @@
    "n": "Bank of Nova Scotia",
    "t": "Aktie",
    "a": "scotiabank kanada dividende vhyl",
-   "p": 75.9468,
-   "r": 9.8,
+   "p": 74.6666,
+   "r": 9.5,
    "ry": 9.9
   },
   {
@@ -3206,7 +3206,7 @@
    "n": "TC Energy",
    "t": "Aktie",
    "a": "pipeline energie kanada dividende vhyl",
-   "p": 61.4452,
+   "p": 61.4758,
    "r": 11.3,
    "ry": 9.9
   },
@@ -3215,8 +3215,8 @@
    "n": "Manulife Financial",
    "t": "Aktie",
    "a": "versicherung kanada dividende vhyl",
-   "p": 38.9473,
-   "r": 14.4,
+   "p": 37.3172,
+   "r": 13.9,
    "ry": 9.9
   },
   {
@@ -3224,8 +3224,8 @@
    "n": "NNN REIT",
    "t": "Aktie",
    "a": "reit immobilien usa dividende",
-   "p": 37.1938,
-   "r": 4.3,
+   "p": 37.5376,
+   "r": 4.2,
    "ry": 9.9
   },
   {
@@ -3233,8 +3233,8 @@
    "n": "Agree Realty",
    "t": "Aktie",
    "a": "reit immobilien usa monatliche dividende",
-   "p": 66.9488,
-   "r": 8.9,
+   "p": 67.5677,
+   "r": 8.8,
    "ry": 9.9
   },
   {
@@ -3242,8 +3242,8 @@
    "n": "W. P. Carey",
    "t": "Aktie",
    "a": "reit immobilien usa dividende",
-   "p": 59.6204,
-   "r": 6.6,
+   "p": 60.1715,
+   "r": 6.7,
    "ry": 9.9
   },
   {
@@ -3251,8 +3251,8 @@
    "n": "STAG Industrial",
    "t": "Aktie",
    "a": "reit logistik immobilien usa monatliche dividende",
-   "p": 33.6261,
-   "r": 9.4,
+   "p": 33.937,
+   "r": 9.2,
    "ry": 9.9
   },
   {
@@ -3260,8 +3260,8 @@
    "n": "VICI Properties",
    "t": "Aktie",
    "a": "reit casino immobilien usa dividende",
-   "p": 22.3622,
-   "r": 8.2,
+   "p": 22.569,
+   "r": 7.9,
    "ry": 8.8
   },
   {
@@ -3269,8 +3269,8 @@
    "n": "Prologis",
    "t": "Aktie",
    "a": "reit logistik immobilien usa dividende vwrp",
-   "p": 117.0524,
-   "r": 13.2,
+   "p": 118.1344,
+   "r": 13.0,
    "ry": 9.9
   },
   {
@@ -3278,8 +3278,8 @@
    "n": "American Tower",
    "t": "Aktie",
    "a": "reit funkmasten immobilien usa dividende vwrp",
-   "p": 175.3027,
-   "r": 9.1,
+   "p": 176.9232,
+   "r": 9.0,
    "ry": 9.9
   },
   {
@@ -3287,8 +3287,8 @@
    "n": "Digital Realty",
    "t": "Aktie",
    "a": "reit rechenzentren immobilien usa dividende",
-   "p": 156.8299,
-   "r": 8.3,
+   "p": 158.2797,
+   "r": 7.7,
    "ry": 9.9
   },
   {
@@ -3296,8 +3296,8 @@
    "n": "RioCan REIT",
    "t": "Aktie",
    "a": "reit immobilien kanada dividende",
-   "p": 14.3216,
-   "r": 4.4,
+   "p": 14.2155,
+   "r": 4.2,
    "ry": 9.9
   },
   {
@@ -3305,8 +3305,8 @@
    "n": "Canadian Apartment Properties REIT",
    "t": "Aktie",
    "a": "capreit wohnungen immobilien kanada dividende",
-   "p": 20.3382,
-   "r": 3.6,
+   "p": 20.0988,
+   "r": 3.4,
    "ry": 9.9
   },
   {
@@ -3314,8 +3314,8 @@
    "n": "Granite REIT",
    "t": "Aktie",
    "a": "reit logistik immobilien kanada dividende",
-   "p": 19.2969,
-   "r": 12.2,
+   "p": 18.7392,
+   "r": 11.9,
    "ry": 9.9
   },
   {
@@ -3323,8 +3323,8 @@
    "n": "Takeda Pharmaceutical",
    "t": "Aktie",
    "a": "pharma japan dividende vhyl vwrp",
-   "p": 41.1613,
-   "r": 8.9,
+   "p": 40.7041,
+   "r": 8.7,
    "ry": 9.9
   },
   {
@@ -3332,8 +3332,8 @@
    "n": "Honda Motor",
    "t": "Aktie",
    "a": "auto japan dividende vhyl vwrp",
-   "p": 10.4203,
-   "r": 9.0,
+   "p": 10.3225,
+   "r": 8.8,
    "ry": 9.9
   },
   {
@@ -3341,8 +3341,8 @@
    "n": "Mizuho Financial",
    "t": "Aktie",
    "a": "bank japan dividende vhyl",
-   "p": 44.0969,
-   "r": 18.8,
+   "p": 43.1167,
+   "r": 18.5,
    "ry": 9.9
   },
   {
@@ -3350,8 +3350,8 @@
    "n": "Sumitomo Mitsui Financial",
    "t": "Aktie",
    "a": "bank japan dividende vhyl vwrp",
-   "p": 17.448,
-   "r": 20.5,
+   "p": 17.1324,
+   "r": 20.2,
    "ry": 9.9
   },
   {
@@ -3359,8 +3359,8 @@
    "n": "Tokio Marine",
    "t": "Aktie",
    "a": "versicherung japan dividende vhyl vwrp",
-   "p": 3.3759,
-   "r": 23.5,
+   "p": 3.3507,
+   "r": 23.3,
    "ry": 9.9
   },
   {
@@ -3368,8 +3368,8 @@
    "n": "ORIX",
    "t": "Aktie",
    "a": "finanz leasing japan dividende vhyl",
-   "p": 30.5555,
-   "r": 16.8,
+   "p": 30.0772,
+   "r": 16.5,
    "ry": 9.9
   },
   {
@@ -3377,8 +3377,8 @@
    "n": "Itochu",
    "t": "Aktie",
    "a": "handelskonzern japan dividende vhyl vwrp",
-   "p": 13.2045,
-   "r": 26.3,
+   "p": 13.0712,
+   "r": 26.1,
    "ry": 9.9
   },
   {
@@ -3386,8 +3386,8 @@
    "n": "Marubeni",
    "t": "Aktie",
    "a": "handelskonzern japan dividende vhyl",
-   "p": 26.8488,
-   "r": 26.3,
+   "p": 26.6191,
+   "r": 26.1,
    "ry": 9.9
   },
   {
@@ -3395,8 +3395,8 @@
    "n": "Mitsui & Co.",
    "t": "Aktie",
    "a": "handelskonzern japan dividende vhyl vwrp",
-   "p": 26.6432,
-   "r": 23.4,
+   "p": 26.5616,
+   "r": 23.3,
    "ry": 9.9
   },
   {
@@ -3404,8 +3404,8 @@
    "n": "KDDI",
    "t": "Aktie",
    "a": "telecom japan dividende vhyl",
-   "p": 16.1344,
-   "r": 10.1,
+   "p": 16.3196,
+   "r": 10.2,
    "ry": 9.9
   },
   {
@@ -3413,7 +3413,7 @@
    "n": "PTT",
    "t": "Aktie",
    "a": "energie thailand dividende set",
-   "p": 1.0403,
+   "p": 1.0422,
    "r": 4.8,
    "ry": 9.9
   },
@@ -3422,7 +3422,7 @@
    "n": "Advanced Info Service",
    "t": "Aktie",
    "a": "ais telecom thailand dividende",
-   "p": 8.9397,
+   "p": 8.9562,
    "r": 12.6,
    "ry": 9.9
   },
@@ -3431,7 +3431,7 @@
    "n": "CP All",
    "t": "Aktie",
    "a": "7 eleven einzelhandel thailand dividende",
-   "p": 1.3748,
+   "p": 1.3774,
    "r": 0.0,
    "ry": 9.9
   },
@@ -3440,7 +3440,7 @@
    "n": "Kasikornbank",
    "t": "Aktie",
    "a": "bank thailand dividende",
-   "p": 6.8267,
+   "p": 6.8393,
    "r": 7.2,
    "ry": 9.9
   },
@@ -3449,7 +3449,7 @@
    "n": "SCB X",
    "t": "Aktie",
    "a": "siam commercial bank thailand dividende",
-   "p": 4.1854,
+   "p": 4.1931,
    "r": 15.4,
    "ry": 4.6
   },
@@ -3458,7 +3458,7 @@
    "n": "Siam Cement",
    "t": "Aktie",
    "a": "baustoffe thailand dividende",
-   "p": 6.3391,
+   "p": 6.3508,
    "r": -4.4,
    "ry": 9.9
   },
@@ -3467,7 +3467,7 @@
    "n": "Bangkok Dusit Medical Services",
    "t": "Aktie",
    "a": "krankenhaus thailand dividende",
-   "p": 0.5648,
+   "p": 0.5659,
    "r": 1.9,
    "ry": 9.9
   },
@@ -3476,7 +3476,7 @@
    "n": "Airports of Thailand",
    "t": "Aktie",
    "a": "flughafen thailand dividende",
-   "p": 1.4358,
+   "p": 1.4384,
    "r": 3.5,
    "ry": 9.9
   },
@@ -3485,7 +3485,7 @@
    "n": "TISCO Financial Group",
    "t": "Aktie",
    "a": "bank finanz thailand hohe dividende",
-   "p": 3.4269,
+   "p": 3.4332,
    "r": 16.1,
    "ry": 9.9
   },
@@ -3494,7 +3494,7 @@
    "n": "PTT Exploration & Production",
    "t": "Aktie",
    "a": "energie öl gas thailand dividende",
-   "p": 3.901,
+   "p": 3.9082,
    "r": 9.6,
    "ry": 9.9
   },
@@ -3503,7 +3503,7 @@
    "n": "CLP Holdings",
    "t": "Aktie",
    "a": "strom versorger hongkong asien dividende vhyl",
-   "p": 9.3333,
+   "p": 9.4065,
    "r": 4.8,
    "ry": 9.9
   },
@@ -3512,8 +3512,8 @@
    "n": "Power Assets Holdings",
    "t": "Aktie",
    "a": "versorger hongkong asien dividende vhyl",
-   "p": 7.8599,
-   "r": 7.1,
+   "p": 7.9316,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -3528,8 +3528,8 @@
    "n": "Hong Kong Exchanges",
    "t": "Aktie",
    "a": "hkex börse hongkong dividende vwrp",
-   "p": 42.5927,
-   "r": 9.7,
+   "p": 43.052,
+   "r": 9.4,
    "ry": 9.9
   },
   {
@@ -3537,8 +3537,8 @@
    "n": "ICBC",
    "t": "Aktie",
    "a": "bank china hongkong dividende vhyl",
-   "p": 0.8811,
-   "r": 11.7,
+   "p": 0.8891,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -3546,8 +3546,8 @@
    "n": "Bank of China",
    "t": "Aktie",
    "a": "bank china hongkong dividende vhyl",
-   "p": 0.6727,
-   "r": 12.6,
+   "p": 0.6776,
+   "r": 12.4,
    "ry": 9.9
   },
   {
@@ -3555,8 +3555,8 @@
    "n": "CNOOC",
    "t": "Aktie",
    "a": "energie öl china hongkong dividende vhyl",
-   "p": 2.5264,
-   "r": 16.9,
+   "p": 2.5447,
+   "r": 16.8,
    "ry": 9.9
   },
   {
@@ -3564,7 +3564,7 @@
    "n": "Link REIT",
    "t": "Aktie",
    "a": "reit immobilien hongkong asien dividende",
-   "p": 4.5763,
+   "p": 4.6109,
    "r": 2.4,
    "ry": 9.9
   },
@@ -3573,8 +3573,8 @@
    "n": "United Overseas Bank",
    "t": "Aktie",
    "a": "uob bank singapur dividende vhyl",
-   "p": 25.1529,
-   "r": 10.5,
+   "p": 24.5977,
+   "r": 10.2,
    "ry": 9.9
   },
   {
@@ -3582,8 +3582,8 @@
    "n": "OCBC Bank",
    "t": "Aktie",
    "a": "bank singapur dividende vhyl",
-   "p": 18.6139,
-   "r": 16.2,
+   "p": 18.1337,
+   "r": 15.8,
    "ry": 9.9
   },
   {
@@ -3591,8 +3591,8 @@
    "n": "Singtel",
    "t": "Aktie",
    "a": "telecom singapur dividende vhyl",
-   "p": 3.0027,
-   "r": 5.5,
+   "p": 2.9675,
+   "r": 5.3,
    "ry": 9.9
   },
   {
@@ -3600,7 +3600,7 @@
    "n": "CapitaLand Integrated Commercial Trust",
    "t": "Aktie",
    "a": "reit immobilien singapur dividende",
-   "p": 1.5654,
+   "p": 1.5731,
    "r": 6.3,
    "ry": 9.9
   },
@@ -3609,8 +3609,8 @@
    "n": "Mapletree Logistics Trust",
    "t": "Aktie",
    "a": "reit logistik immobilien singapur dividende",
-   "p": 0.6973,
-   "r": 4.9,
+   "p": 0.6972,
+   "r": 4.8,
    "ry": 9.9
   },
   {
@@ -3618,8 +3618,8 @@
    "n": "Mapletree Industrial Trust",
    "t": "Aktie",
    "a": "reit rechenzentren singapur dividende",
-   "p": 1.1171,
-   "r": 5.3,
+   "p": 1.1155,
+   "r": 5.2,
    "ry": 9.9
   },
   {
@@ -3627,8 +3627,8 @@
    "n": "Commonwealth Bank of Australia",
    "t": "Aktie",
    "a": "bank australien dividende vhyl vwrp",
-   "p": 104.0428,
-   "r": 12.5,
+   "p": 101.9112,
+   "r": 12.3,
    "ry": 9.9
   },
   {
@@ -3636,8 +3636,8 @@
    "n": "Wesfarmers",
    "t": "Aktie",
    "a": "einzelhandel australien dividende vwrp",
-   "p": 45.2949,
-   "r": 15.6,
+   "p": 44.4337,
+   "r": 15.4,
    "ry": 9.9
   },
   {
@@ -3645,8 +3645,8 @@
    "n": "Telstra",
    "t": "Aktie",
    "a": "telecom australien dividende vhyl",
-   "p": 3.1576,
-   "r": 5.6,
+   "p": 3.1743,
+   "r": 5.7,
    "ry": 9.9
   },
   {
@@ -3654,8 +3654,8 @@
    "n": "Macquarie Group",
    "t": "Aktie",
    "a": "bank australien dividende vwrp",
-   "p": 144.4441,
-   "r": 15.4,
+   "p": 140.4305,
+   "r": 15.1,
    "ry": 9.9
   },
   {
@@ -3663,8 +3663,8 @@
    "n": "Goodman Group",
    "t": "Aktie",
    "a": "reit logistik immobilien australien dividende vwrp",
-   "p": 16.9735,
-   "r": 17.1,
+   "p": 16.5315,
+   "r": 16.8,
    "ry": 9.9
   },
   {
@@ -3672,8 +3672,8 @@
    "n": "Scentre Group",
    "t": "Aktie",
    "a": "reit einkaufszentren australien dividende",
-   "p": 2.2139,
-   "r": 3.2,
+   "p": 2.1795,
+   "r": 3.1,
    "ry": 9.9
   },
   {
@@ -3681,8 +3681,8 @@
    "n": "MediaTek",
    "t": "Aktie",
    "a": "halbleiter taiwan asien dividende vhyl vwrp",
-   "p": 105.4934,
-   "r": 40.1,
+   "p": 101.0121,
+   "r": 39.4,
    "ry": 9.9
   },
   {
@@ -3690,8 +3690,8 @@
    "n": "Hon Hai Precision",
    "t": "Aktie",
    "a": "foxconn elektronik taiwan asien dividende vhyl vwrp",
-   "p": 5.921,
-   "r": 11.7,
+   "p": 5.8702,
+   "r": 11.6,
    "ry": 9.9
   },
   {
@@ -3699,8 +3699,8 @@
    "n": "KB Financial",
    "t": "Aktie",
    "a": "bank südkorea asien dividende vhyl",
-   "p": 106.6119,
-   "r": 17.5,
+   "p": 103.5897,
+   "r": 17.2,
    "ry": 9.9
   },
   {
@@ -3708,8 +3708,8 @@
    "n": "Shinhan Financial",
    "t": "Aktie",
    "a": "bank südkorea dividende vhyl",
-   "p": 63.6749,
-   "r": 11.9,
+   "p": 61.3607,
+   "r": 11.4,
    "ry": 9.9
   },
   {
@@ -3717,8 +3717,8 @@
    "n": "Tata Consultancy Services",
    "t": "Aktie",
    "a": "tcs it indien asien dividende vwrp",
-   "p": 26.6579,
-   "r": 12.0,
+   "p": 26.965,
+   "r": 11.9,
    "ry": 9.9
   },
   {
@@ -3726,7 +3726,7 @@
    "n": "ITC",
    "t": "Aktie",
    "a": "konsum tabak indien asien dividende vhyl",
-   "p": 2.9865,
+   "p": 3.0089,
    "r": 5.7,
    "ry": 9.9
   },
@@ -3735,7 +3735,7 @@
    "n": "Hindustan Unilever",
    "t": "Aktie",
    "a": "konsum indien asien dividende vwrp",
-   "p": 21.9483,
+   "p": 22.365,
    "r": 11.9,
    "ry": 9.9
   },
@@ -3744,8 +3744,8 @@
    "n": "State Bank of India",
    "t": "Aktie",
    "a": "sbi bank indien dividende vhyl",
-   "p": 11.2697,
-   "r": 17.3,
+   "p": 11.3397,
+   "r": 17.2,
    "ry": 9.9
   },
   {
@@ -3753,8 +3753,8 @@
    "n": "Wells Fargo",
    "t": "Aktie",
    "a": "bank usa amerika dividende",
-   "p": 72.9807,
-   "r": 6.4,
+   "p": 73.6554,
+   "r": 6.1,
    "ry": 9.9
   },
   {
@@ -3762,8 +3762,8 @@
    "n": "Citigroup",
    "t": "Aktie",
    "a": "citi bank usa amerika dividende",
-   "p": 103.4897,
-   "r": 10.7,
+   "p": 104.4464,
+   "r": 10.3,
    "ry": 9.9
   },
   {
@@ -3771,8 +3771,8 @@
    "n": "Morgan Stanley",
    "t": "Aktie",
    "a": "investmentbank usa amerika dividende",
-   "p": 154.8806,
-   "r": 18.2,
+   "p": 156.3123,
+   "r": 17.7,
    "ry": 9.9
   },
   {
@@ -3780,8 +3780,8 @@
    "n": "U.S. Bancorp",
    "t": "Aktie",
    "a": "us bank usa amerika dividende",
-   "p": 50.9127,
-   "r": 4.3,
+   "p": 51.3834,
+   "r": 3.9,
    "ry": 9.9
   },
   {
@@ -3789,8 +3789,8 @@
    "n": "Commerzbank",
    "t": "Aktie",
    "a": "bank deutschland europa dividende",
-   "p": 30.89,
-   "r": 16.0,
+   "p": 31.39,
+   "r": 16.1,
    "ry": 9.9
   },
   {
@@ -3798,8 +3798,8 @@
    "n": "Société Générale",
    "t": "Aktie",
    "a": "bank frankreich europa dividende",
-   "p": 67.89,
-   "r": 9.2,
+   "p": 68.55,
+   "r": 9.0,
    "ry": 9.9
   },
   {
@@ -3807,8 +3807,8 @@
    "n": "Crédit Agricole",
    "t": "Aktie",
    "a": "bank frankreich europa dividende",
-   "p": 15.78,
-   "r": 10.0,
+   "p": 15.835,
+   "r": 9.8,
    "ry": 9.9
   },
   {
@@ -3816,8 +3816,8 @@
    "n": "UniCredit",
    "t": "Aktie",
    "a": "bank italien europa dividende",
-   "p": 79.0,
-   "r": 25.0,
+   "p": 80.8,
+   "r": 24.8,
    "ry": 9.9
   },
   {
@@ -3825,8 +3825,8 @@
    "n": "CaixaBank",
    "t": "Aktie",
    "a": "bank spanien europa dividende",
-   "p": 11.21,
-   "r": 18.7,
+   "p": 11.29,
+   "r": 18.5,
    "ry": 9.9
   },
   {
@@ -3834,8 +3834,8 @@
    "n": "ABN AMRO",
    "t": "Aktie",
    "a": "bank niederlande europa dividende",
-   "p": 38.9,
-   "r": 12.9,
+   "p": 39.17,
+   "r": 12.8,
    "ry": 9.9
   },
   {
@@ -3843,8 +3843,8 @@
    "n": "Julius Bär",
    "t": "Aktie",
    "a": "privatbank schweiz europa dividende",
-   "p": 66.6667,
-   "r": 6.9,
+   "p": 66.4009,
+   "r": 6.6,
    "ry": 9.9
   },
   {
@@ -3852,8 +3852,8 @@
    "n": "Standard Chartered",
    "t": "Aktie",
    "a": "bank großbritannien uk asien dividende",
-   "p": 23.1834,
-   "r": 9.9,
+   "p": 23.5147,
+   "r": 9.8,
    "ry": 9.9
   },
   {
@@ -3861,8 +3861,8 @@
    "n": "Canadian Imperial Bank of Commerce",
    "t": "Aktie",
    "a": "cibc bank kanada dividende",
-   "p": 99.409,
-   "r": 16.3,
+   "p": 96.9758,
+   "r": 16.0,
    "ry": 9.9
   },
   {
@@ -3870,8 +3870,8 @@
    "n": "National Bank of Canada",
    "t": "Aktie",
    "a": "bank kanada dividende",
-   "p": 133.7088,
-   "r": 18.5,
+   "p": 133.3715,
+   "r": 18.4,
    "ry": 9.9
   },
   {
@@ -3879,8 +3879,8 @@
    "n": "Itaú Unibanco",
    "t": "Aktie",
    "a": "bank brasilien lateinamerika dividende",
-   "p": 6.271,
-   "r": 7.8,
+   "p": 6.329,
+   "r": 7.5,
    "ry": 9.9
   },
   {
@@ -3888,8 +3888,8 @@
    "n": "Banco Bradesco",
    "t": "Aktie",
    "a": "bank brasilien lateinamerika dividende",
-   "p": 2.2712,
-   "r": -6.1,
+   "p": 2.2922,
+   "r": -6.5,
    "ry": 9.9
   },
   {
@@ -3897,8 +3897,8 @@
    "n": "Grupo Financiero Banorte",
    "t": "Aktie",
    "a": "banorte bank mexiko lateinamerika dividende",
-   "p": 9.1695,
-   "r": 14.2,
+   "p": 8.9831,
+   "r": 14.0,
    "ry": 9.9
   },
   {
@@ -3906,8 +3906,8 @@
    "n": "Nomura Holdings",
    "t": "Aktie",
    "a": "investmentbank japan asien dividende",
-   "p": 7.9987,
-   "r": 11.6,
+   "p": 7.8869,
+   "r": 11.4,
    "ry": 9.9
   },
   {
@@ -3915,8 +3915,8 @@
    "n": "Resona Holdings",
    "t": "Aktie",
    "a": "bank japan asien dividende",
-   "p": 11.5311,
-   "r": 16.7,
+   "p": 11.164,
+   "r": 16.2,
    "ry": 9.9
   },
   {
@@ -3924,8 +3924,8 @@
    "n": "China Construction Bank",
    "t": "Aktie",
    "a": "ccb bank china hongkong dividende",
-   "p": 1.157,
-   "r": 12.8,
+   "p": 1.1646,
+   "r": 12.6,
    "ry": 9.9
   },
   {
@@ -3933,8 +3933,8 @@
    "n": "Agricultural Bank of China",
    "t": "Aktie",
    "a": "abc bank china hongkong dividende",
-   "p": 0.7654,
-   "r": 14.8,
+   "p": 0.7706,
+   "r": 14.6,
    "ry": 9.9
   },
   {
@@ -3942,8 +3942,8 @@
    "n": "Postal Savings Bank of China",
    "t": "Aktie",
    "a": "psbc bank china hongkong dividende",
-   "p": 0.6246,
-   "r": 6.9,
+   "p": 0.6309,
+   "r": 6.8,
    "ry": 9.9
   },
   {
@@ -3951,8 +3951,8 @@
    "n": "Hana Financial Group",
    "t": "Aktie",
    "a": "hana bank südkorea asien dividende",
-   "p": 87.3355,
-   "r": 20.4,
+   "p": 83.3449,
+   "r": 19.8,
    "ry": 9.9
   },
   {
@@ -3960,8 +3960,8 @@
    "n": "Woori Financial Group",
    "t": "Aktie",
    "a": "woori bank südkorea asien dividende",
-   "p": 22.7211,
-   "r": 18.8,
+   "p": 22.332,
+   "r": 18.6,
    "ry": 7.8
   },
   {
@@ -3969,7 +3969,7 @@
    "n": "Bangkok Bank",
    "t": "Aktie",
    "a": "bank thailand bangkok dividende",
-   "p": 4.8762,
+   "p": 4.8852,
    "r": 4.5,
    "ry": 9.9
   },
@@ -3978,7 +3978,7 @@
    "n": "Krung Thai Bank",
    "t": "Aktie",
    "a": "krungthai bank thailand dividende",
-   "p": 1.1676,
+   "p": 1.1697,
    "r": 14.1,
    "ry": 9.9
   },
@@ -3987,7 +3987,7 @@
    "n": "Bank of Ayudhya",
    "t": "Aktie",
    "a": "krungsri bank thailand dividende",
-   "p": 1.0565,
+   "p": 1.0585,
    "r": 2.7,
    "ry": 9.9
   },
@@ -3996,7 +3996,7 @@
    "n": "Bank Mandiri",
    "t": "Aktie",
    "a": "bank indonesien asien dividende",
-   "p": 0.1944,
+   "p": 0.1977,
    "r": 9.3,
    "ry": 9.9
   },
@@ -4005,7 +4005,7 @@
    "n": "Bank Rakyat Indonesia",
    "t": "Aktie",
    "a": "bri bank indonesien asien dividende",
-   "p": 0.1504,
+   "p": 0.1525,
    "r": 8.9,
    "ry": 9.9
   },
@@ -4014,7 +4014,7 @@
    "n": "Bank Negara Indonesia",
    "t": "Aktie",
    "a": "bni bank indonesien asien dividende",
-   "p": 0.1774,
+   "p": 0.1799,
    "r": 6.4,
    "ry": 9.9
   },
@@ -4023,7 +4023,7 @@
    "n": "Malayan Banking",
    "t": "Aktie",
    "a": "maybank malaysia asien dividende",
-   "p": 2.2187,
+   "p": 2.221,
    "r": 8.6,
    "ry": 9.9
   },
@@ -4032,8 +4032,8 @@
    "n": "CIMB Group",
    "t": "Aktie",
    "a": "cimb bank malaysia asien dividende",
-   "p": 1.5956,
-   "r": 8.9,
+   "p": 1.5705,
+   "r": 8.8,
    "ry": 9.9
   },
   {
@@ -4041,8 +4041,8 @@
    "n": "Public Bank Berhad",
    "t": "Aktie",
    "a": "public bank malaysia asien dividende",
-   "p": 1.0037,
-   "r": 5.1,
+   "p": 0.9958,
+   "r": 5.0,
    "ry": 9.9
   },
   {
@@ -4064,8 +4064,8 @@
    "n": "Westpac Banking",
    "t": "Aktie",
    "a": "bank australien dividende",
-   "p": 22.2301,
-   "r": 6.9,
+   "p": 21.7406,
+   "r": 6.7,
    "ry": 9.9
   },
   {
@@ -4073,8 +4073,8 @@
    "n": "National Australia Bank",
    "t": "Aktie",
    "a": "nab bank australien dividende",
-   "p": 22.9922,
-   "r": 7.8,
+   "p": 22.4731,
+   "r": 7.6,
    "ry": 9.9
   },
   {
@@ -4082,8 +4082,8 @@
    "n": "ANZ Group",
    "t": "Aktie",
    "a": "bank australien neuseeland dividende",
-   "p": 24.2565,
-   "r": 9.0,
+   "p": 23.6156,
+   "r": 8.7,
    "ry": 9.9
   },
   {
@@ -4091,7 +4091,7 @@
    "n": "Kotak Mahindra Bank",
    "t": "Aktie",
    "a": "bank indien asien dividende",
-   "p": 5.0696,
+   "p": 5.1937,
    "r": 12.9,
    "ry": 9.9
   },
@@ -4100,7 +4100,7 @@
    "n": "Axis Bank",
    "t": "Aktie",
    "a": "bank indien asien dividende",
-   "p": 14.1317,
+   "p": 14.2014,
    "r": 12.1,
    "ry": 9.9
   },
@@ -4123,8 +4123,8 @@
    "n": "Al Rajhi Bank",
    "t": "Aktie",
    "a": "bank saudi arabien nahost dividende",
-   "p": 14.744,
-   "r": 16.8,
+   "p": 14.8226,
+   "r": 16.7,
    "ry": 9.9
   },
   {
@@ -4132,8 +4132,8 @@
    "n": "Saudi National Bank",
    "t": "Aktie",
    "a": "snb bank saudi arabien nahost dividende",
-   "p": 8.9774,
-   "r": 10.2,
+   "p": 9.0527,
+   "r": 10.1,
    "ry": 9.9
   },
   {
@@ -4142,7 +4142,7 @@
    "t": "Aktie",
    "a": "bank südafrika afrika dividende",
    "p": null,
-   "r": 7.3,
+   "r": 7.2,
    "ry": 9.9
   },
   {
@@ -4160,7 +4160,7 @@
    "t": "Aktie",
    "a": "bank südafrika afrika dividende",
    "p": null,
-   "r": 20.7,
+   "r": 20.6,
    "ry": 9.9
   },
   {
@@ -4168,7 +4168,7 @@
    "n": "Akbank",
    "t": "Aktie",
    "a": "bank türkei europa asien dividende",
-   "p": 0.9858,
+   "p": 0.9917,
    "r": 27.1,
    "ry": 9.9
   },
@@ -4177,8 +4177,8 @@
    "n": "Garanti BBVA",
    "t": "Aktie",
    "a": "bank türkei europa asien dividende",
-   "p": 2.3796,
-   "r": 36.8,
+   "p": 2.403,
+   "r": 36.9,
    "ry": 9.9
   },
   {
@@ -4186,8 +4186,8 @@
    "n": "PKO Bank Polski",
    "t": "Aktie",
    "a": "bank polen europa dividende",
-   "p": 24.5783,
-   "r": 17.6,
+   "p": 24.7787,
+   "r": 17.4,
    "ry": 9.9
   },
   {
@@ -4195,8 +4195,8 @@
    "n": "Bank Pekao",
    "t": "Aktie",
    "a": "bank polen europa dividende",
-   "p": 55.3841,
-   "r": 13.4,
+   "p": 55.6207,
+   "r": 13.3,
    "ry": 9.9
   }
  ],
@@ -4204,114 +4204,114 @@
   "base": "EUR",
   "rates": {
    "EUR": 1.0,
-   "USD": 1.08742929,
-   "GBP": 0.8344,
-   "CHF": 0.92708999,
-   "JPY": 175.08000183,
-   "CNY": 7.25040007,
-   "CAD": 1.55499005,
-   "AUD": 1.65226996,
-   "NZD": 2.00933003,
-   "SEK": 11.2575798,
-   "NOK": 10.69085979,
-   "DKK": 7.47410011,
-   "ISK": 136.75300598,
-   "PLN": 4.44856024,
-   "CZK": 24.45260048,
-   "HUF": 367.53799438,
-   "RON": 5.34520006,
+   "USD": 1.07747006,
+   "GBP": 0.83420002,
+   "CHF": 0.93066001,
+   "JPY": 174.05200195,
+   "CNY": 7.19630003,
+   "CAD": 1.55089998,
+   "AUD": 1.65834999,
+   "NZD": 2.01173997,
+   "SEK": 11.29249001,
+   "NOK": 10.71000004,
+   "DKK": 7.47480011,
+   "ISK": 134.80000305,
+   "PLN": 4.48309994,
+   "CZK": 24.50160027,
+   "HUF": 368.91799927,
+   "RON": 5.34800005,
    "BGN": 1.95582998,
-   "RSD": 117.13770294,
-   "TRY": 55.67057037,
-   "UAH": 49.13230133,
-   "RUB": 89.70899963,
+   "RSD": 117.58499908,
+   "TRY": 55.11764908,
+   "UAH": 48.76499939,
+   "RUB": 88.98899841,
    "GEL": 2.81459999,
-   "AMD": 389.70999146,
+   "AMD": 389.8500061,
    "AZN": 1.84909999,
-   "KZT": 507.29998779,
-   "AED": 3.9921,
-   "SAR": 4.08109999,
-   "QAR": 3.95810008,
-   "ILS": 3.56999993,
-   "EGP": 58.82440186,
-   "MAD": 10.99600029,
-   "ZAR": 18.92494011,
-   "NGN": 1485.02001953,
-   "KES": 141.46400452,
-   "INR": 100.78340149,
-   "LKR": 361.99899292,
-   "THB": 36.70100021,
-   "VND": 28233.0,
-   "MYR": 4.49139977,
-   "SGD": 1.40480006,
-   "IDR": 19977.0,
-   "PHP": 69.63300323,
-   "KHR": 4424.5,
-   "LAK": 24464.44921875,
-   "HKD": 8.51410007,
-   "TWD": 35.95299911,
-   "KRW": 1434.5,
-   "BRL": 6.19329977,
-   "MXN": 21.54396057,
-   "ARS": 1767.2220459,
-   "CLP": 1085.52001953,
-   "COP": 3792.81005859,
-   "PEN": 3.76440001,
-   "BTC": 2.2426714e-05,
-   "ETH": 0.00073300886
+   "KZT": 502.79000854,
+   "AED": 3.95499992,
+   "SAR": 4.04360008,
+   "QAR": 3.91969991,
+   "ILS": 3.59120011,
+   "EGP": 58.41740036,
+   "MAD": 10.97700024,
+   "ZAR": 19.01110077,
+   "NGN": 1472.59997559,
+   "KES": 140.15299988,
+   "INR": 99.82099915,
+   "LKR": 351.04998779,
+   "THB": 36.60499954,
+   "VND": 27971.0,
+   "MYR": 4.48719978,
+   "SGD": 1.39767003,
+   "IDR": 19700.0,
+   "PHP": 69.1309967,
+   "KHR": 4381.5,
+   "LAK": 24222.91015625,
+   "HKD": 8.43566036,
+   "TWD": 35.69100189,
+   "KRW": 1435.19995117,
+   "BRL": 6.22200012,
+   "MXN": 21.58307076,
+   "ARS": 1752.34545898,
+   "CLP": 1119.81005859,
+   "COP": 3804.31005859,
+   "PEN": 3.73790002,
+   "BTC": 2.2809953e-05,
+   "ETH": 0.000739333299
   },
   "change": {
-   "USD": 0.08,
+   "USD": -1.08,
    "GBP": -0.04,
-   "CHF": -0.29,
-   "JPY": 0.25,
-   "CNY": -0.01,
-   "CAD": 0.46,
-   "AUD": 0.02,
-   "NZD": 0.11,
-   "SEK": 0.13,
-   "NOK": -0.23,
-   "DKK": 0.01,
-   "ISK": 1.3,
-   "PLN": -0.06,
-   "CZK": -0.08,
-   "HUF": -0.08,
-   "RON": -0.01,
-   "RSD": -0.3,
-   "TRY": 0.26,
-   "UAH": 3.75,
-   "RUB": -0.22,
-   "KZT": 4.03,
-   "AED": 0.12,
-   "SAR": 3.29,
-   "QAR": 3.79,
-   "ILS": 0.39,
-   "EGP": 0.48,
-   "MAD": 2.84,
-   "ZAR": -0.07,
-   "NGN": 4.51,
-   "KES": 3.64,
-   "INR": 0.32,
-   "LKR": 3.37,
-   "THB": -0.09,
-   "VND": 3.38,
-   "MYR": 3.28,
-   "SGD": -0.02,
-   "IDR": 0.15,
-   "PHP": 0.1,
-   "KHR": 3.57,
-   "LAK": 3.03,
-   "HKD": 0.07,
-   "TWD": 0.4,
-   "KRW": 0.28,
-   "BRL": -0.1,
-   "MXN": -0.2,
-   "ARS": 0.33,
-   "CLP": -0.24,
+   "CHF": 0.14,
+   "JPY": -0.8,
+   "CNY": -0.99,
+   "CAD": -0.33,
+   "AUD": 0.51,
+   "NZD": 0.46,
+   "SEK": 0.45,
+   "NOK": 0.13,
+   "DKK": 0.02,
+   "ISK": -0.15,
+   "PLN": 0.94,
+   "CZK": 0.28,
+   "HUF": 0.58,
+   "RON": 0.1,
+   "RSD": 0.09,
+   "TRY": -1.03,
+   "UAH": 2.45,
+   "RUB": -0.44,
+   "KZT": 2.15,
+   "AED": -1.08,
+   "SAR": 2.35,
+   "QAR": 2.79,
+   "ILS": 0.84,
+   "EGP": -0.65,
+   "MAD": 2.99,
+   "ZAR": 0.62,
+   "NGN": 2.31,
+   "KES": 2.32,
+   "INR": -0.83,
+   "LKR": 0.24,
+   "THB": -0.62,
+   "VND": 2.42,
+   "MYR": 2.55,
+   "SGD": -0.63,
+   "IDR": 1.55,
+   "PHP": -0.77,
+   "KHR": 2.18,
+   "LAK": 1.83,
+   "HKD": -1.04,
+   "TWD": -0.7,
+   "KRW": 0.08,
+   "BRL": 0.73,
+   "MXN": 0.28,
+   "ARS": -0.95,
+   "CLP": 2.96,
    "COP": 3.52,
-   "PEN": 3.13,
-   "BTC": 3.83,
-   "ETH": 1.61
+   "PEN": 2.5,
+   "BTC": 5.61,
+   "ETH": 2.49
   },
   "src": {
    "USD": "yahoo",
@@ -4370,28 +4370,28 @@
    "BTC": "yahoo",
    "ETH": "yahoo"
   },
-  "updated": "2026-12-10T07:39:40+00:00",
+  "updated": "2026-12-11T01:33:54+00:00",
   "source": "Yahoo Finance (yfinance): Forex-Paare EURxxx=X, Krypto XXX-EUR; Ergänzung: open.er-api.com"
  },
  "metals": {
   "GOLD-G": {
-   "p": 112.4714,
-   "updated": "2026-12-10T07:39:40+00:00",
+   "p": 109.9989,
+   "updated": "2026-12-11T01:33:54+00:00",
    "source": "Yahoo Finance (GC=F), USD je Unze in EUR je Gramm"
   },
   "SILVER-G": {
-   "p": 1.3447,
-   "updated": "2026-12-10T07:39:40+00:00",
+   "p": 1.2798,
+   "updated": "2026-12-11T01:33:54+00:00",
    "source": "Yahoo Finance (SI=F), USD je Unze in EUR je Gramm"
   },
   "PLATIN-G": {
-   "p": 39.6389,
-   "updated": "2026-12-10T07:39:40+00:00",
+   "p": 37.9285,
+   "updated": "2026-12-11T01:33:54+00:00",
    "source": "Yahoo Finance (PL=F), USD je Unze in EUR je Gramm"
   },
   "PALLAD-G": {
-   "p": 27.6736,
-   "updated": "2026-12-10T07:39:40+00:00",
+   "p": 26.4822,
+   "updated": "2026-12-11T01:33:54+00:00",
    "source": "Yahoo Finance (PA=F), USD je Unze in EUR je Gramm"
   }
  }
