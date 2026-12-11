@@ -102,6 +102,7 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       if (pathname.endsWith('/functions/v1/whitelabel-partner-admin')) {
         if (postBody?.action === 'run_review_confirmation') return r.fulfill({ headers: cors, json: { ok: true, confirmed: 1 } });
         if (postBody?.action === 'record_manual_payout') return r.fulfill({ headers: cors, json: { ok: true, payout_id: 'po-2' } });
+        if (postBody?.action === 'set_lifetime_commission') return r.fulfill({ headers: cors, json: { ok: true } });
         return r.fulfill({ headers: cors, json: ADMIN_FIXTURE });
       }
       if (pathname.endsWith('/functions/v1/whitelabel-checkout')) return r.fulfill({ headers: cors, json: { url: 'https://checkout.stripe.com/c/pay/cs_test' } });
@@ -185,6 +186,77 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       await p.locator('#gkAcceptTermsBtn').click();
       await p.locator('#gkPartnerTermsBox').waitFor({ state: 'hidden' });
       assert.ok(recorded.some((r) => r.pathname.endsWith('/whitelabel-partner') && r.postBody?.action === 'accept_terms'));
+      await c.close();
+    }
+
+    // 5) Empfehlungen-Übersicht, Jahresbuchung, lebenslang: Anzeige ohne fremde Kundendaten
+    for (const lang of ['de', 'en']) {
+      const recorded = [];
+      const partner = { id: 'p-1', email: 'partner@beratung-nord.de', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
+      const fixture = {
+        ...PARTNER_FIXTURE,
+        partner: { ...PARTNER_FIXTURE.partner, lifetimeCommission: true },
+        policy: { ...PARTNER_FIXTURE.policy, maxPaidPayments: { month: 3, year: 1 } },
+        ledger: [
+          { id: 'l-y', dealRef: 'WL-001', entryType: 'invoice_commission', billingMonthIndex: 1, billingInterval: 'year', lifetime: false, currency: 'EUR', netMinor: 89900, rateBps: 1000, commissionMinor: 8990, status: 'approved', createdAt: '2026-12-02T10:00:00Z' },
+          { id: 'l-l', dealRef: 'WL-002', entryType: 'invoice_commission', billingMonthIndex: 5, billingInterval: 'month', lifetime: true, currency: 'EUR', netMinor: 7900, rateBps: 1000, commissionMinor: 790, status: 'pending', createdAt: '2026-12-03T10:00:00Z' },
+        ],
+        deals: [
+          { dealRef: 'WL-001', plan: 'professional', interval: 'year', currency: 'EUR', status: 'confirmed', pendingMinor: 0, approvedMinor: 8990, paidMinor: 0 },
+          { dealRef: 'WL-002', plan: 'business', interval: 'month', currency: 'EUR', status: 'pending_review', pendingMinor: 790, approvedMinor: 0, paidMinor: 0 },
+        ],
+      };
+      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await routeContext(c, { flagEnabled: true, user: partner, partnerFixture: fixture, recorded });
+      const pg = await c.newPage();
+      const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
+      await pg.goto(`${BASE}/konto/?lang=${lang}&theme=light`);
+      await pg.locator('#gkPartnerDeals').waitFor({ state: 'visible' });
+      const deals = await pg.locator('#gkPartnerDeals').innerText();
+      assert.ok(/WL-001/.test(deals) && /WL-002/.test(deals) && /Business/.test(deals), 'Empfehlungen: Abschlüsse fehlen');
+      assert.ok(lang === 'de' ? /Jahr/.test(deals) && /Monat/.test(deals) : /Annual/.test(deals) && /Monthly/.test(deals), 'Empfehlungen: Laufzeit fehlt');
+      assert.ok(await pg.locator('#gkLifetimeBadge').isVisible(), 'Lebenslang-Plakette fehlt');
+      const section = await pg.locator('#gkPartnerSection').innerText();
+      assert.ok(lang === 'de' ? /Jahreszahlung 1/.test(section) && /Zahlung 5 \(lebenslang\)/.test(section) : /Annual payment 1/.test(section) && /Payment 5 \(lifetime\)/.test(section), 'Buchungsliste: Jahres-/Lebenslang-Zeile fehlt');
+      assert.ok(!/cus_|sub_|Alster/i.test(section), 'Keine fremden Kundendaten');
+      assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.deepEqual(errors, []);
+      await c.close();
+    }
+    // Ohne den Schalter keine Lebenslang-Plakette.
+    {
+      const recorded = [];
+      const partner = { id: 'p-1', email: 'partner@beratung-nord.de', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
+      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await routeContext(c, { flagEnabled: true, user: partner, recorded });
+      const pg = await c.newPage();
+      await pg.goto(`${BASE}/konto/?lang=de`);
+      await pg.locator('#gkPartnerSection').waitFor({ state: 'visible' });
+      assert.equal(await pg.locator('#gkLifetimeBadge').count(), 0);
+      await c.close();
+    }
+
+    // 6) Admin: Schalter "lebenslange Provision" verlangt eine Begründung und sendet genau eine Anfrage
+    {
+      const recorded = [];
+      const admin = { id: 'adm-1', email: 'dan@geld-kompass.com', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { gk_admin: true }, user_metadata: {} };
+      const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await routeContext(c, { flagEnabled: true, user: admin, recorded });
+      const pg = await c.newPage();
+      const answers = ['', 'Langjähriger Partner mit Agentur'];
+      pg.on('dialog', (d) => d.accept(answers.shift() || ''));
+      await pg.goto(`${BASE}/konto/?lang=de`);
+      await pg.locator('#gkAdminPartnerSection').waitFor({ state: 'visible' });
+      const btn = pg.getByRole('button', { name: 'Lebenslange Provision für beratung-nord' });
+      await btn.scrollIntoViewIfNeeded().catch(() => {});
+      await pg.locator('[data-gk-admin-tab], #gkAdminTab-partners').first().click().catch(() => {});
+      await btn.click();
+      assert.equal(recorded.filter((r) => r.postBody?.action === 'set_lifetime_commission').length, 0, 'Ohne Begründung darf nichts gesendet werden');
+      await btn.click();
+      await pg.waitForTimeout(300);
+      const sent = recorded.filter((r) => r.postBody?.action === 'set_lifetime_commission');
+      assert.equal(sent.length, 1);
+      assert.deepEqual({ partner: sent[0].postBody.partner_id, enabled: sent[0].postBody.enabled, reason: sent[0].postBody.reason }, { partner: 'p-1', enabled: true, reason: 'Langjähriger Partner mit Agentur' });
       await c.close();
     }
 
