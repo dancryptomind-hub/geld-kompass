@@ -337,6 +337,10 @@ export class PartnerPilotEngine {
     const existingByCompany =
       (await this.store.findReferralByCompanyKey(companyKey)) ||
       (await this.store.findReferralByStripeCustomer(params.stripeCustomerId));
+    // Gleiche Bestellung, nur durch einen gleichzeitigen zweiten Webhook schon angelegt: das ist keine konkurrierende Empfehlung.
+    if (existingByCompany && existingByCompany.stripeSubscriptionId === params.stripeSubscriptionId) {
+      return { referral: existingByCompany };
+    }
     if (existingByCompany) {
       await this.store.logAudit({
         eventType: "competing_referral_rejected",

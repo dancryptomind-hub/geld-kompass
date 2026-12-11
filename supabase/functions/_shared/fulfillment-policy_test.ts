@@ -95,3 +95,9 @@ Deno.test("Jahreslizenz: Stripe-Preis mit Jahrestakt wird erkannt, falscher Look
  eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_yearly_gbp','year','gbp')),null);
  eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_monthly_gbp','month','gbp'))?.interval,'month');
 });
+
+Deno.test("White-Label-Kasse lehnt jede andere Laufzeit als Monat oder Jahr ab (keine 5-Jahres-Lizenz)", async () => {
+  const src = await Deno.readTextFile(new URL("../whitelabel-checkout/index.ts", import.meta.url));
+  if (!src.includes('body.interval!=="month"&&body.interval!=="year"')) throw new Error("Laufzeit-Prüfung fehlt");
+  if (/five|5y|5_year|fuenf/i.test(src)) throw new Error("5-Jahres-Lizenz darf in der Kasse nicht vorkommen");
+});

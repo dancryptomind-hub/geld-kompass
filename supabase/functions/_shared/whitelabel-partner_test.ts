@@ -1064,3 +1064,23 @@ Deno.test("Konkurrierende Empfehlung im Wettlauf: zweiter Partner verliert, ohne
   assertEquals([a.booked, b.booked].filter(Boolean).length, 1);
   assertEquals(store.referrals.size, 1);
 });
+
+Deno.test("Gleichzeitigkeit: zweiter Webhook liest die Empfehlung derselben Bestellung zu spät – Provision geht nicht verloren", async () => {
+  const { store, engine } = setup();
+  const lic = await engine.confirmLicenseActivation({
+    ...guestBase("sub_stale", "cus_stale", { stripeEventId: "evt_cs_stale" }),
+    licenseId: "lic_stale", licenseActive: true, currency: "EUR", nowIso: "2026-12-01T10:00:00.000Z",
+  });
+  assertEquals(lic.confirmed, true);
+  // Der zweite Webhook sieht die Empfehlung per Abo-Nummer noch nicht (veralteter Lesestand), findet sie aber über die Firma.
+  const original = store.findReferralBySubscription.bind(store);
+  let first = true;
+  store.findReferralBySubscription = async (sub: string) => {
+    if (first) { first = false; return null; }
+    return original(sub);
+  };
+  const inv = await engine.recordInvoicePaid({ ...guestBase("sub_stale", "cus_stale", { stripeEventId: "evt_inv_stale" }), invoice: paid("in_stale", 7900) });
+  assertEquals(inv.booked, true);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.audit.filter((a) => a.eventType === "competing_referral_rejected").length, 0);
+});

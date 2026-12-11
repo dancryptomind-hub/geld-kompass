@@ -304,7 +304,7 @@ export function pgPartnerStore(): PartnerStore {
           ${entry.referralId ?? null}::uuid,
           ${entry.stripeEventId ?? null},
           ${entry.actorUserId ?? null}::uuid,
-          ${JSON.stringify(entry.details || {})}::jsonb
+          ${db.json((entry.details || {}) as never)}
         )
       `;
     },

@@ -9,7 +9,10 @@ import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 Deno.serve(handle(async(req)=>{
  if(req.method!=="POST")throw new HttpError(405,"method_not_allowed");
  if(Deno.env.get("WHITELABEL_CHECKOUT_ENABLED")!=="1")throw new HttpError(503,"whitelabel_checkout_not_enabled");
- const body=await readJson(req),plan=String(body.plan||""),currency=String(body.currency||"").toUpperCase(),lang=body.lang==="en"?"en":"de",interval=body.interval==="year"?"year":"month";
+ const body=await readJson(req),plan=String(body.plan||""),currency=String(body.currency||"").toUpperCase(),lang=body.lang==="en"?"en":"de";
+ // Nur Monat oder Jahr; jede andere Laufzeit (z. B. eine 5-Jahres-Lizenz) wird abgelehnt, nicht stillschweigend ersetzt.
+ if(body.interval!==undefined&&body.interval!=="month"&&body.interval!=="year")throw new HttpError(400,"invalid_selection");
+ const interval:"month"|"year"=body.interval==="year"?"year":"month";
  const offerRevision='first_month_2026';
  let quote;
  try{quote=checkoutQuote(plan,currency,Date.now(),interval);}catch{throw new HttpError(400,"invalid_selection");}
