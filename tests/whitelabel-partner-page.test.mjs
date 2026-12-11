@@ -1,0 +1,36 @@
+import {strict as assert} from 'node:assert';
+import {readFileSync,existsSync} from 'node:fs';
+import {PARTNER_TIERS,PARTNER_POLICY} from '../whitelabel-partner-policy.mjs';
+
+// Öffentliche Partner-Seite: jede Zahl auf der Seite muss zur Regel im Programm passen.
+const pages={de:'partner/index.html',en:'en/partner/index.html'};
+for(const [lang,file] of Object.entries(pages)){
+ assert.ok(existsSync(file),file+' fehlt');
+ const html=readFileSync(file,'utf8'),text=html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g,' ').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ');
+ const pct=bps=>lang==='de'?`${bps/100} %`:`${bps/100}%`;
+ for(const t of PARTNER_TIERS)assert.ok(text.includes(pct(t.rateBps)),`${file}: Satz ${pct(t.rateBps)} fehlt`);
+ const tableRates=[...html.matchAll(/<td class="num">(\d+) ?%<\/td>/g)].map(m=>Number(m[1])*100).slice(0,PARTNER_TIERS.length);
+ assert.deepEqual(tableRates,PARTNER_TIERS.map(t=>t.rateBps),file+': Staffel weicht vom Programm ab');
+ assert.ok(text.includes(String(PARTNER_POLICY.reviewHoldDays)),file+': Prüffrist fehlt');
+ assert.ok(text.includes(String(PARTNER_POLICY.maxPaidPayments.month)+(lang==='de'?' bezahlten Monatsrechnungen':' paid monthly invoices')),file+': Monatsregel weicht ab');
+ assert.equal(PARTNER_POLICY.maxPaidPayments.year,1);
+ assert.equal(PARTNER_POLICY.yearlyCommissionBasisMonths,12);
+ // Rechenbeispiele nachrechnen (10 %, Netto = bezahlter Betrag)
+ const fmt=c=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100);
+ for(const c of [3*7900*0.1,89900*0.1,3*19900*0.1,219900*0.1])assert.ok(text.includes(fmt(Math.round(c))),`${file}: Beispiel ${fmt(Math.round(c))} fehlt`);
+ // Links
+ assert.match(html,/href="\/partner-bedingungen\/(\?lang=en)?"/,file+': Link zu den Bedingungen fehlt');
+ assert.match(html,/mailto:kontakt@geld-kompass\.com\?subject=White-Label%20Partner/,file+': Bewerbung fehlt');
+ assert.match(html,/hreflang="de" href="https:\/\/geld-kompass\.com\/partner\/"/);
+ assert.match(html,/hreflang="en" href="https:\/\/geld-kompass\.com\/en\/partner\/"/);
+ assert.match(html,/application\/ld\+json/);
+ // Produktsprache: nichts an Dan, keine Werkstatt, keine Wise-/Krypto-Preise, keine Sandbox
+ for(const bad of [/\bDan\b/,/Platzhalter|placeholder/i,/Sandbox|Download|Doppelklick|Ehrlich gesagt|andere Quellen/i,/\bWise\b/,/TODO|lorem/i])assert.doesNotMatch(text,bad,`${file}: ${bad}`);
+ // Lebenslang nur auf Anfrage, ohne Satz oder Zusage
+ assert.match(text,lang==='de'?/ausgewählte Partner auf Anfrage/:/selected partners on request/);
+ assert.doesNotMatch(html,/<script src="\/(whitelabel-pricing|billing-config|crypto-pay)/,file+': Kaufskripte gehören nicht auf diese Seite');
+}
+// Verlinkt von den Embed-Seiten
+assert.match(readFileSync('einbinden/index.html','utf8'),/href="\/partner\/"/);
+assert.match(readFileSync('en/embed/index.html','utf8'),/href="\/en\/partner\/"/);
+console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Links DE/EN und Produktsprache stimmen mit dem Programm überein.');
