@@ -4,6 +4,8 @@ import { claimHashFrom } from "../_shared/claim.ts";
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
+import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 Deno.serve(handle(async (req) => {
   if (req.method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -60,6 +62,16 @@ Deno.serve(handle(async (req) => {
     trialDays = Number(r.trial_days) || 0;
   }
   if (guestPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
+  // Partner-Programm: Empfehlungscode nur für Plus-Abos (nie für Arbeitsbuch, Report oder Einmal-Pässe); ungültige Codes ändern den Kauf nicht.
+  let partnerCode: string | null = null;
+  if ((item === "plus_monthly" || item === "plus_yearly") && body.partner_ref) {
+    const store = pgPartnerStore();
+    if (await isPartnerPilotActive(store).catch(() => false)) {
+      const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
+        .validateCheckoutReferral({ rawPartnerCode: body.partner_ref, buyerUser: guestPlus || !user ? null : { id: user.id, email: user.email }, plan: "plus" }).catch(() => null);
+      if (validated) partnerCode = validated.partnerCode;
+    }
+  }
   const price = await ensurePrice(item);
   const customer = user && !guestPlus ? await customerFor(user) : undefined;
   const promo = item === "workbook" && typeof body.code === "string" && /^[A-Za-z0-9]{3,20}$/.test(body.code) ? await ensurePromo(body.code) : null;
@@ -79,7 +91,7 @@ Deno.serve(handle(async (req) => {
       ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
       ...(mp ? { managed_payments: { enabled: true } } : { billing_address_collection: "auto" as const }),
       integration_identifier: "gk_app_checkout_QWMRTZKB",
-      ...(c.mode === "subscription" ? { subscription_data: { metadata: guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
+      ...(c.mode === "subscription" ? { subscription_data: { metadata: { ...(guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }), ...(partnerCode ? { gk_partner_ref: partnerCode } : {}) }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
       ...(!mp && Deno.env.get("TOS_CONSENT") === "1" ? { consent_collection: { terms_of_service: "required" } } : {}),
       ...checkoutText(mp, lang === "en"
         ? (isPlus ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : "You can cancel anytime in your account. Plus stays active until the end of the paid period.")) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))

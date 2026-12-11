@@ -30,6 +30,7 @@ function mapPartner(r: Record<string, unknown>): PartnerRecord {
     termsAcceptedAt: iso(r.terms_accepted_at),
     termsVersion: r.terms_version ? String(r.terms_version) : null,
     lifetimeCommission: r.lifetime_commission === true,
+    whitelabelUnlocked: r.whitelabel_unlocked === true,
   };
 }
 

@@ -11,11 +11,14 @@ import {
   extractInvoiceNetMinor,
   isEligibleBillingMonth,
   isEligiblePayment,
+  canReferWhiteLabel,
   commissionBasisMinor,
   isSelfReferral,
   normalizeEmail,
   normalizePartnerCode,
   partnerDemoLink,
+  partnerAppLink,
+  partnerStageNumber,
   partnerTierProgress,
   reviewEligibleAt,
   tierForCustomerRank,
@@ -59,6 +62,8 @@ export interface PartnerRecord {
   termsVersion?: string | null;
   // Nur von Admins gesetzt: Provision an jeder bezahlten Rechnung, solange der Kunde zahlt.
   lifetimeCommission?: boolean;
+  // Von Hand für White-Label freigeschaltet (zusätzlich zu Stufe 3).
+  whitelabelUnlocked?: boolean;
 }
 
 export interface PartnerReferralUnlockConfig {
@@ -79,7 +84,7 @@ export interface ReferralRecord {
   customerUserId: string | null;
   customerEmailHash: string;
   companyLabel: string | null;
-  plan: "professional" | "business";
+  plan: "plus" | "professional" | "business";
   currency: string;
   isTest: boolean;
   licenseId: string | null;
@@ -226,6 +231,7 @@ export class PartnerPilotEngine {
     rawPartnerCode: unknown;
     buyerUser?: { id: string; email?: string | null } | null;
     buyerStripeCustomerId?: string | null;
+    plan?: "plus" | "professional" | "business";
   }): Promise<{ partnerId: string; partnerCode: string } | null> {
     const code = normalizePartnerCode(params.rawPartnerCode);
     if (!code) return null;
@@ -235,6 +241,15 @@ export class PartnerPilotEngine {
         eventType: "checkout_referral_rejected",
         partnerId: partner?.id || null,
         details: { code, reason: partner ? "partner_not_active" : "partner_not_found" },
+      });
+      return null;
+    }
+    // White-Label empfehlen nur Stufe 3 oder von Hand freigeschaltete Partner; das App-Abo (Plus) immer.
+    if (params.plan !== "plus" && !canReferWhiteLabel({ confirmedCustomersCount: partner.confirmedCustomersCount, adminUnlocked: partner.whitelabelUnlocked === true })) {
+      await this.store.logAudit({
+        eventType: "checkout_referral_rejected",
+        partnerId: partner.id,
+        details: { code, reason: "whitelabel_locked", confirmedCustomers: partner.confirmedCustomersCount },
       });
       return null;
     }
@@ -257,6 +272,7 @@ export class PartnerPilotEngine {
       return null;
     }
     if (
+      params.plan !== "plus" &&
       params.buyerUser &&
       (await this.store.hasExistingWhiteLabelHistory({
         userId: params.buyerUser.id,
@@ -283,7 +299,7 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
     currency: string;
     interval?: "month" | "year";
     livemode: boolean;
@@ -325,6 +341,16 @@ export class PartnerPilotEngine {
         details: { code: incomingCode, subscriptionId: params.stripeSubscriptionId },
       });
       return { referral: null, reason: "partner_not_active" };
+    }
+    // Gleiche Sperre wie an der Kasse (falls die Empfehlung erst über Stripe-Daten ankommt).
+    if (params.plan !== "plus" && !canReferWhiteLabel({ confirmedCustomersCount: partner.confirmedCustomersCount, adminUnlocked: partner.whitelabelUnlocked === true })) {
+      await this.store.logAudit({
+        eventType: "referral_rejected_whitelabel_locked",
+        partnerId: partner.id,
+        stripeEventId: params.stripeEventId,
+        details: { code: incomingCode, subscriptionId: params.stripeSubscriptionId, confirmedCustomers: partner.confirmedCustomersCount },
+      });
+      return { referral: null, reason: "whitelabel_locked" };
     }
 
     const companyKey = await deriveCompanyKey({
@@ -376,7 +402,7 @@ export class PartnerPilotEngine {
       return { referral: null, reason: "self_referral" };
     }
 
-    const existingCustomer = await this.store.hasExistingWhiteLabelHistory({
+    const existingCustomer = params.plan === "plus" ? false : await this.store.hasExistingWhiteLabelHistory({
       stripeCustomerId: params.stripeCustomerId,
       userId: params.customerUserId,
       email: params.customerEmail,
@@ -469,7 +495,7 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
     currency: string;
     interval?: "month" | "year";
     livemode: boolean;
@@ -518,7 +544,7 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
     interval?: "month" | "year";
     invoice: {
       id: string;
@@ -940,6 +966,13 @@ export function buildPartnerPortalPayload(params: {
       displayName: params.partner.displayName,
       status: params.partner.status,
       lifetimeCommission: params.partner.lifetimeCommission === true,
+      stage: partnerStageNumber(params.partner.confirmedCustomersCount, params.tiers as never),
+      whitelabelAllowed: canReferWhiteLabel({ confirmedCustomersCount: params.partner.confirmedCustomersCount, adminUnlocked: params.partner.whitelabelUnlocked === true }),
+      whitelabelUnlocked: params.partner.whitelabelUnlocked === true,
+      appLinks: {
+        de: partnerAppLink(params.partner.partnerCode, "de", params.site),
+        en: partnerAppLink(params.partner.partnerCode, "en", params.site),
+      },
       termsAcceptedAt: params.partner.termsAcceptedAt,
       termsVersion: params.partner.termsVersion || null,
       demoLinks: {

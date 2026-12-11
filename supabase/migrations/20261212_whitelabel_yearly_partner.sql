@@ -38,4 +38,32 @@ create unique index if not exists whitelabel_partner_ledger_payment_number_once
   on billing.whitelabel_partner_ledger(referral_id, billing_interval, billing_month_index)
   where entry_type = 'invoice_commission';
 
+-- Partner-Programm für das App-Abo (Plus) und neue Wachstumsleiter (Dan, 12.12.2026).
+-- 1) Plus ist ein empfehlbares Produkt.
+alter table billing.whitelabel_partner_referrals drop constraint if exists whitelabel_partner_referrals_plan_check;
+alter table billing.whitelabel_partner_referrals add constraint whitelabel_partner_referrals_plan_check check (plan in ('plus', 'professional', 'business'));
+
+-- 2) White-Label empfehlen darf, wer Stufe 3 erreicht hat ODER von Hand freigeschaltet ist.
+--    Bestandsschutz: Alle Partner, die zum Zeitpunkt dieser Migration schon existieren, werden einmalig freigeschaltet (nur beim ersten Lauf).
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'billing' and table_name = 'whitelabel_partners' and column_name = 'whitelabel_unlocked') then
+    alter table billing.whitelabel_partners add column whitelabel_unlocked boolean not null default false;
+    alter table billing.whitelabel_partners add column whitelabel_unlocked_at timestamptz;
+    alter table billing.whitelabel_partners add column whitelabel_unlocked_by uuid references auth.users(id) on delete set null;
+    update billing.whitelabel_partners set whitelabel_unlocked = true, whitelabel_unlocked_at = now();
+    insert into billing.whitelabel_partner_audit_log (event_type, partner_id, details)
+      select 'whitelabel_unlocked_grandfathered', id, jsonb_build_object('reason', 'Bestandsschutz Pilot-Partner') from billing.whitelabel_partners;
+  end if;
+end $$;
+
+-- 3) Neue Staffel für künftige Bestätigungen. Bereits bestätigte Abschlüsse behalten ihren festgeschriebenen Satz (locked_rate_bps), es wird nichts umgebucht.
+update billing.whitelabel_partner_config set tiers = '[
+    {"id":"tier_1","minCustomers":1,"maxCustomers":25,"rateBps":1000,"percent":10},
+    {"id":"tier_2","minCustomers":26,"maxCustomers":50,"rateBps":1200,"percent":12},
+    {"id":"tier_3","minCustomers":51,"maxCustomers":100,"rateBps":1500,"percent":15},
+    {"id":"tier_4","minCustomers":101,"maxCustomers":250,"rateBps":1800,"percent":18},
+    {"id":"tier_5","minCustomers":251,"maxCustomers":null,"rateBps":2000,"percent":20}
+  ]'::jsonb, updated_at = now() where id = 'default';
+
 commit;

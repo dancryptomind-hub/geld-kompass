@@ -2,6 +2,7 @@
 // Signatur wird geprüft, jedes Ereignis nur einmal verarbeitet (billing.webhook_events).
 import type Stripe from "npm:stripe@23.1.0";
 import { purchaseProduct, whiteLabelSubscription } from "../_shared/fulfillment-policy.ts";
+import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
@@ -68,6 +69,16 @@ function subFromInvoice(inv: Stripe.Invoice): string | null {
   return typeof d === "string" ? d : d?.id || null;
 }
 
+// Partner-Programm: White-Label-Abo oder privates Plus-Abo (App). Alles andere bekommt keine Provision.
+function partnerSubInfo(sub: Stripe.Subscription) {
+  const wl = whiteLabelSubscription(sub);
+  if (wl) return { plan: wl.plan, interval: wl.interval, currency: wl.currency, userId: wl.userId, active: wl.status === "active" };
+  if (!isPrivatePlusSubscription(sub)) return null;
+  const lookup = sub.items.data[0]?.price?.lookup_key || "";
+  const rawUser = sub.metadata?.gk_user || "";
+  const userId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawUser) ? rawUser : null;
+  return { plan: "plus" as const, interval: (lookup.includes("yearly") ? "year" : "month") as "month" | "year", currency: "EUR", userId, active: ["active", "trialing"].includes(sub.status) };
+}
 // B2B-Partnerpilot-Helfer: nur aktiv bei WHITELABEL_PARTNER_PILOT_ENABLED=1.
 async function partnerCustomerContext(sub: Stripe.Subscription) {
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id || "";
@@ -81,7 +92,7 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
   const store = pgPartnerStore();
   if (!await isPartnerPilotActive(store)) return;
   const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
-  const wl = sub ? whiteLabelSubscription(sub) : null;
+  const wl = sub ? partnerSubInfo(sub) : null;
   if (!sub || !wl) return;
   const { customerId, email, taxId, label } = await partnerCustomerContext(sub);
   if (!customerId) return;
@@ -93,13 +104,13 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
     stripeSubscriptionId: sub.id,
     stripeCustomerId: customerId,
     licenseId: lic ? String(lic.id) : null,
-    licenseActive: lic?.status === "active",
+    licenseActive: wl.plan === "plus" ? wl.active : lic?.status === "active",
     checkoutSessionId: sessionId || null,
     customerUserId: (lic?.user_id as string | null) || wl.userId || null,
     customerEmail: email,
     companyTaxId: taxId,
     companyLabel: label,
-    plan: wl.plan as "professional" | "business",
+    plan: wl.plan,
     currency: wl.currency,
     interval: wl.interval,
     livemode,
@@ -112,7 +123,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
   const subId = subFromInvoice(inv);
   if (!subId) return;
   const sub = await stripe().subscriptions.retrieve(subId).catch(() => null);
-  const wl = sub ? whiteLabelSubscription(sub) : null;
+  const wl = sub ? partnerSubInfo(sub) : null;
   if (!sub || !wl) return;
   const { customerId, email, taxId, label } = await partnerCustomerContext(sub);
   if (!customerId) return;
@@ -131,7 +142,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
     customerEmail: email,
     companyTaxId: taxId,
     companyLabel: label,
-    plan: wl.plan as "professional" | "business",
+    plan: wl.plan,
     interval: wl.interval,
     invoice: {
       id: inv.id,
@@ -144,7 +155,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
       created: inv.created,
     },
   });
-  if (lic?.status === "active") {
+  if (wl.plan === "plus" ? wl.active : lic?.status === "active") {
     await engine.confirmLicenseActivation({
       partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
       stripeSubscriptionId: sub.id,
@@ -155,7 +166,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
       customerEmail: email,
       companyTaxId: taxId,
       companyLabel: label,
-      plan: wl.plan as "professional" | "business",
+      plan: wl.plan,
       currency: wl.currency,
       interval: wl.interval,
       livemode,
@@ -267,13 +278,13 @@ Deno.serve(async (req) => {
       case "customer.subscription.resumed": {
         const subId = (o as Stripe.Subscription).id;
         if (await syncWhiteLabelSubscription(subId)) await confirmPartnerLicense(subId, event.id, event.livemode);
-        else await syncSubscription(subId);
+        else { await syncSubscription(subId); await confirmPartnerLicense(subId, event.id, event.livemode); }
         break;
       }
       case "invoice.paid": {
         const inv = o as Stripe.Invoice, sub = subFromInvoice(inv);
         if (sub && await syncWhiteLabelSubscription(sub)) await recordPartnerInvoice(inv, event.id, event.livemode);
-        else if (sub) await syncSubscription(sub);
+        else if (sub) { await syncSubscription(sub); await recordPartnerInvoice(inv, event.id, event.livemode); }
         break;
       }
       case "invoice.payment_failed": {

@@ -222,6 +222,7 @@ function setup() {
     stripeCustomerId: "cus_partner_alpha",
     status: "active",
     confirmedCustomersCount: 0,
+    whitelabelUnlocked: true,
     termsAcceptedAt: "2026-12-01T10:00:00Z",
   });
   store.addPartner({
@@ -233,6 +234,7 @@ function setup() {
     stripeCustomerId: "cus_partner_beta",
     status: "active",
     confirmedCustomersCount: 0,
+    whitelabelUnlocked: true,
     termsAcceptedAt: "2026-12-01T10:00:00Z",
   });
   return { store, engine: new PartnerPilotEngine(store, true) };
@@ -421,12 +423,12 @@ Deno.test("Stripe-Sandbox: Gastkauf EUR (spätere Kontoerstellung) + Bestandskon
   ]);
 });
 
-Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf nach dem 3. bezahlten Monat", async () => {
+Deno.test("Staffelgrenzen 1–251 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf nach dem 3. bezahlten Monat", async () => {
   const { store, engine } = setup();
   const baseMs = Date.parse("2026-01-01T00:00:00.000Z");
 
-  // 40 eindeutige Firmen nacheinander bestätigen
-  for (let i = 1; i <= 40; i++) {
+  // 255 eindeutige Kunden nacheinander bestätigen
+  for (let i = 1; i <= 255; i++) {
     const t0 = new Date(baseMs + i * 86400_000).toISOString();
     const t31 = new Date(baseMs + (i + 31) * 86400_000).toISOString();
     const subId = `sub_tier_${i}`;
@@ -458,17 +460,17 @@ Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf n
     assertEquals(await engine.confirmDue(t31), 1);
   }
 
-  // Exakte Staffelgrenzen prüfen: 1–4 -> 10 %, 5–9 -> 12 %, 10–19 -> 15 %, 20–39 -> 18 %, 40 -> 20 %
+  // Exakte Staffelgrenzen prüfen: 1–25 -> 10 %, 26–50 -> 12 %, 51–100 -> 15 %, 101–250 -> 18 %, ab 251 -> 20 %
   const rateOf = async (i: number) => (await store.findReferralBySubscription(`sub_tier_${i}`))?.lockedRateBps;
   assertEquals(await rateOf(1), 1000);
-  assertEquals(await rateOf(4), 1000);
-  assertEquals(await rateOf(5), 1200);
-  assertEquals(await rateOf(9), 1200);
-  assertEquals(await rateOf(10), 1500);
-  assertEquals(await rateOf(19), 1500);
-  assertEquals(await rateOf(20), 1800);
-  assertEquals(await rateOf(39), 1800);
-  assertEquals(await rateOf(40), 2000);
+  assertEquals(await rateOf(25), 1000);
+  assertEquals(await rateOf(26), 1200);
+  assertEquals(await rateOf(50), 1200);
+  assertEquals(await rateOf(51), 1500);
+  assertEquals(await rateOf(100), 1500);
+  assertEquals(await rateOf(101), 1800);
+  assertEquals(await rateOf(250), 1800);
+  assertEquals(await rateOf(251), 2000);
 
   // Nie rückwirkend: Monat 2 & Monat 3 von Firma #1 laufen weiterhin mit 10 % (nicht 20 %!), Monat 4 wird geblockt!
   const m2 = await engine.recordInvoicePaid({
@@ -511,7 +513,7 @@ Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf n
   assertEquals(m4.booked, false);
   assertEquals(m4.reason, "billing_month_cap_reached");
 
-  assertEquals(partnerTierProgress(40).nextTier, null);
+  assertEquals(partnerTierProgress(251).nextTier, null);
 });
 
 Deno.test("Teilerstattung, Vollerstattung in Prüffrist & Chargeback nach Bestätigung mit exakten Korrekturbuchungen", async () => {
@@ -1083,4 +1085,77 @@ Deno.test("Gleichzeitigkeit: zweiter Webhook liest die Empfehlung derselben Best
   assertEquals(inv.booked, true);
   assertEquals(store.referrals.size, 1);
   assertEquals(store.audit.filter((a) => a.eventType === "competing_referral_rejected").length, 0);
+});
+
+// ---------- App-Abo (Plus) im Partner-Programm und Sperre für White-Label unter Stufe 3 (Dan, 12.12.2026) ----------
+function setupLocked() {
+  const { store, engine } = setup();
+  store.addPartner({
+    id: "partner-3", userId: "user-partner-3", partnerCode: "partner-gamma", displayName: "Gamma Einsteiger", contactEmail: "gamma@einsteiger.example",
+    stripeCustomerId: null, status: "active", confirmedCustomersCount: 3, whitelabelUnlocked: false, termsAcceptedAt: "2026-12-01T10:00:00Z",
+  });
+  return { store, engine };
+}
+const plusInv = (id: string, amount: number) => ({ id, status: "paid", currency: "eur", amount_paid: amount, tax: 0 });
+const plusBase = (sub: string, cus: string, ev: string, code = "partner-gamma") => ({
+  stripeEventId: ev, livemode: false, partnerCodeRaw: code, stripeSubscriptionId: sub, stripeCustomerId: cus,
+  customerEmail: `${cus}@privat.example`, customerUserId: null, plan: "plus" as const,
+});
+
+Deno.test("App-Abo (Plus): Empfehlung ohne Freischaltung erlaubt; Monat 3 Zahlungen, Jahr die erste; Probezeit ohne Betrag zählt nicht", async () => {
+  const { store, engine } = setupLocked();
+  const trial = await engine.recordInvoicePaid({ ...plusBase("sub_pl1", "cus_pl1", "e0"), interval: "month", invoice: { id: "in_pl0", status: "paid", currency: "eur", amount_paid: 0, tax: 0 } });
+  assertEquals(trial.booked, false);
+  const res = [];
+  for (let n = 1; n <= 4; n++) res.push(await engine.recordInvoicePaid({ ...plusBase("sub_pl1", "cus_pl1", "e" + n), interval: "month", invoice: plusInv("in_pl" + n, 499) }));
+  assertEquals(res.map((r) => r.booked), [true, true, true, false]);
+  assertEquals(res[0].entry?.commissionMinor, 50); // 10 % von 4,99 € = 0,499 € -> 0,50 €
+  assertEquals(res[0].entry?.rateBps, 1000);
+  const y = await engine.recordInvoicePaid({ ...plusBase("sub_pl2", "cus_pl2", "ey"), interval: "year", invoice: plusInv("in_ply", 3900) });
+  assertEquals(y.booked, true);
+  assertEquals(y.entry?.commissionMinor, 390);
+  const y2 = await engine.recordInvoicePaid({ ...plusBase("sub_pl2", "cus_pl2", "ey2"), interval: "year", invoice: plusInv("in_ply2", 3900) });
+  assertEquals(y2.booked, false);
+  assertEquals(store.referrals.size, 2);
+  assertEquals([...store.referrals.values()].every((r) => r.plan === "plus"), true);
+});
+
+Deno.test("App-Abo (Plus): bestätigte Plus-Kunden zählen für die Stufe, ab Kunde 51 ist White-Label frei", async () => {
+  const { store, engine } = setupLocked();
+  const base = Date.parse("2026-01-01T00:00:00.000Z");
+  for (let i = 1; i <= 48; i++) { // Partner-3 startet mit 3 bestätigten, 48 Plus-Kunden dazu = 51
+    const t0 = new Date(base + i * 86400_000).toISOString();
+    await engine.confirmLicenseActivation({ ...plusBase(`sub_cnt_${i}`, `cus_cnt_${i}`, `ec_${i}`), licenseId: null, licenseActive: true, currency: "EUR", interval: "month", nowIso: t0 });
+    await engine.recordInvoicePaid({ ...plusBase(`sub_cnt_${i}`, `cus_cnt_${i}`, `ei_${i}`), interval: "month", invoice: plusInv(`in_cnt_${i}`, 499), paidAtIso: t0 });
+    assertEquals(await engine.confirmDue(new Date(base + (i + 31) * 86400_000).toISOString()), 1);
+  }
+  const partner = store.partners.get("partner-3")!;
+  assertEquals(partner.confirmedCustomersCount, 51);
+  const wl = await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" });
+  assertEquals(wl?.partnerCode, "partner-gamma");
+});
+
+Deno.test("White-Label-Sperre: unter Stufe 3 abgelehnt, mit Admin-Freischaltung oder ab Stufe 3 erlaubt, Plus immer erlaubt", async () => {
+  const { store, engine } = setupLocked();
+  // Kasse
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }), null);
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "business" }), null);
+  assertEquals((await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "plus" }))?.partnerCode, "partner-gamma");
+  assertEquals(store.audit.filter((a) => (a.details as { reason?: string })?.reason === "whitelabel_locked").length, 2);
+  // Webhook-Weg (Empfehlung kommt erst über Stripe-Daten)
+  const blocked = await engine.recordInvoicePaid({ ...plusBase("sub_wl_lock", "cus_wl_lock", "ew1"), plan: "professional", invoice: plusInv("in_wl_lock", 7900) });
+  assertEquals(blocked.booked, false);
+  assertEquals(blocked.reason, "whitelabel_locked");
+  assertEquals(store.referrals.size, 0);
+  assertEquals(store.ledger.length, 0);
+  // Admin-Freischaltung
+  store.partners.get("partner-3")!.whitelabelUnlocked = true;
+  const ok = await engine.recordInvoicePaid({ ...plusBase("sub_wl_ok", "cus_wl_ok", "ew2"), plan: "professional", invoice: plusInv("in_wl_ok", 7900) });
+  assertEquals(ok.booked, true);
+  // Ab Stufe 3 ohne Freischaltung
+  store.partners.get("partner-3")!.whitelabelUnlocked = false;
+  store.partners.get("partner-3")!.confirmedCustomersCount = 51;
+  assertEquals((await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }))?.partnerCode, "partner-gamma");
+  store.partners.get("partner-3")!.confirmedCustomersCount = 50;
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }), null);
 });

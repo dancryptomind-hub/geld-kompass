@@ -3,13 +3,17 @@
 // Option B (Partner-Level-Freischaltung): Ein geworbener Partner ab konfiguriertem Kundenlevel schaltet 20 % ausschließlich für EIGENE neue Abschlüsse frei (nie rückwirkend, 0 % auf fremde Verkäufe).
 // Alle Geldbeträge werden in kleinsten Währungseinheiten (z. B. Cent / Pence) ohne Gleitkomma-Rundungsdrift gerechnet.
 
+// Wachstumsleiter (Dan, 12.12.2026): Zählt werden bestätigte Neukunden, App-Abo (Plus) und White-Label zusammen.
 export const PARTNER_TIERS = Object.freeze([
-  Object.freeze({ id: 'tier_1', minCustomers: 1, maxCustomers: 4, rateBps: 1000, percent: 10 }),
-  Object.freeze({ id: 'tier_2', minCustomers: 5, maxCustomers: 9, rateBps: 1200, percent: 12 }),
-  Object.freeze({ id: 'tier_3', minCustomers: 10, maxCustomers: 19, rateBps: 1500, percent: 15 }),
-  Object.freeze({ id: 'tier_4', minCustomers: 20, maxCustomers: 39, rateBps: 1800, percent: 18 }),
-  Object.freeze({ id: 'tier_5', minCustomers: 40, maxCustomers: null, rateBps: 2000, percent: 20 }),
+  Object.freeze({ id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000, percent: 10 }),
+  Object.freeze({ id: 'tier_2', minCustomers: 26, maxCustomers: 50, rateBps: 1200, percent: 12 }),
+  Object.freeze({ id: 'tier_3', minCustomers: 51, maxCustomers: 100, rateBps: 1500, percent: 15 }),
+  Object.freeze({ id: 'tier_4', minCustomers: 101, maxCustomers: 250, rateBps: 1800, percent: 18 }),
+  Object.freeze({ id: 'tier_5', minCustomers: 251, maxCustomers: null, rateBps: 2000, percent: 20 }),
 ]);
+// White-Label darf empfehlen, wer mindestens Stufe 3 erreicht hat oder von Hand freigeschaltet wurde.
+export const WHITELABEL_MIN_TIER_INDEX = 3;
+
 
 /** @type {Readonly<{ enabled: boolean; unlockRateBps: number; minRecruitedQualifiedPartners: number; recruitedPartnerMinConfirmedCustomers: number }>} */
 export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
@@ -19,7 +23,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12';
+export const PARTNER_TERMS_VERSION = '2026-12-b';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',
@@ -35,7 +39,8 @@ export const PARTNER_POLICY = Object.freeze({
   maxPaidPayments: Object.freeze({ month: 3, year: 1 }),
   // Jahreszahlung: Provision auf wie viele Monatsanteile der Rechnung (12 = ganze Rechnung, 3 = nur ein Viertel).
   yearlyCommissionBasisMonths: 12,
-  allowedPlans: Object.freeze(['professional', 'business']),
+  allowedPlans: Object.freeze(['plus', 'professional', 'business']),
+  whitelabelPlans: Object.freeze(['professional', 'business']),
   allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD', 'CAD']),
   tiers: PARTNER_TIERS,
   partnerReferralUnlock: PARTNER_REFERRAL_UNLOCK,
@@ -179,6 +184,14 @@ export function partnerDemoLink(partnerCode, lang = 'de', site = 'https://geld-k
   return `${base}${path}?ref=${encodeURIComponent(code)}`;
 }
 
+/** Empfehlungslink für das App-Abo (Geld-Kompass Plus). */
+export function partnerAppLink(partnerCode, lang = 'de', site = 'https://geld-kompass.com') {
+  const code = normalizePartnerCode(partnerCode);
+  if (!code) throw new Error('invalid_partner_code');
+  const base = String(site || 'https://geld-kompass.com').replace(/\/+$/, '');
+  return `${base}/app/?${lang === 'en' ? 'lang=en&' : ''}ref=${encodeURIComponent(code)}`;
+}
+
 export function normalizeEmail(raw) {
   const s = String(raw || '').trim().toLowerCase();
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? s : null;
@@ -280,6 +293,18 @@ export function calculateRefundAdjustmentMinor({
 export function isEligibleBillingMonth(monthIndex, maxMonths = PARTNER_POLICY.maxPaidBillingMonths) {
   const m = Math.trunc(Number(monthIndex) || 0);
   return m >= 1 && m <= maxMonths;
+}
+
+/** Stufe (1 bis 5) eines Partners nach bestätigten Neukunden; ohne Kunden gilt Stufe 1. */
+export function partnerStageNumber(confirmedCustomers, tiers = PARTNER_TIERS) {
+  const n = Math.max(1, Math.floor(Number(confirmedCustomers) || 0));
+  const idx = tiers.findIndex((t) => n >= t.minCustomers && (t.maxCustomers === null || n <= t.maxCustomers));
+  return idx < 0 ? 1 : idx + 1;
+}
+
+/** White-Label empfehlen: ab Stufe 3 oder durch Freischaltung von Hand (Admin). App-Abo (Plus) ist immer erlaubt. */
+export function canReferWhiteLabel({ confirmedCustomersCount = 0, adminUnlocked = false } = {}) {
+  return adminUnlocked === true || partnerStageNumber(confirmedCustomersCount) >= WHITELABEL_MIN_TIER_INDEX;
 }
 
 /**

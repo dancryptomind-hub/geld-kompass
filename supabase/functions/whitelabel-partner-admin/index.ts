@@ -9,6 +9,8 @@ import {
   normalizePartnerCode,
   partnerDemoLink,
   partnerTierProgress,
+  partnerStageNumber,
+  canReferWhiteLabel,
 } from "../../../whitelabel-partner-policy.mjs";
 import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
 import { partnerInviteEmail, sendTransactionalEmail } from "../_shared/whitelabel-email.ts";
@@ -236,6 +238,29 @@ Deno.serve(handle(async (req) => {
       return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
     }
 
+    // White-Label von Hand freischalten (zusätzlich zu Stufe 3): nur Admins, mit Begründung, im Prüfprotokoll.
+    if (action === "set_whitelabel_unlock") {
+      const partnerId = String(body.partner_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      if (typeof body.enabled !== "boolean") throw new HttpError(400, "invalid_enabled");
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+      if (body.enabled && reason.length < 3) throw new HttpError(400, "reason_required");
+      const before = await store.findPartnerById(partnerId);
+      if (!before) throw new HttpError(404, "partner_not_found");
+      const updated = await db`
+        update billing.whitelabel_partners
+        set whitelabel_unlocked = ${body.enabled}, whitelabel_unlocked_at = now(), whitelabel_unlocked_by = ${user.id}::uuid, updated_at = now()
+        where id = ${partnerId}::uuid returning *
+      `;
+      await store.logAudit({
+        eventType: body.enabled ? "whitelabel_unlocked_by_admin" : "whitelabel_unlock_removed_by_admin",
+        partnerId,
+        actorUserId: user.id,
+        details: { previous: before.whitelabelUnlocked === true, reason },
+      });
+      return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
+    }
+
     // Schalter "lebenslange Provision": nur Admins, immer mit Prüfprotokoll; Standard bleibt begrenzt.
     if (action === "set_lifetime_commission") {
       const partnerId = String(body.partner_id || "");
@@ -323,6 +348,9 @@ Deno.serve(handle(async (req) => {
       contactEmail: p.contactEmail,
       status: p.status,
       lifetimeCommission: p.lifetimeCommission === true,
+      whitelabelUnlocked: p.whitelabelUnlocked === true,
+      stage: partnerStageNumber(p.confirmedCustomersCount, tiers as never),
+      whitelabelAllowed: canReferWhiteLabel({ confirmedCustomersCount: p.confirmedCustomersCount, adminUnlocked: p.whitelabelUnlocked === true }),
       confirmedCustomersCount: p.confirmedCustomersCount,
       referredByPartnerId: p.referredByPartnerId || null,
       referredByPartnerCode: p.referredByPartnerId ? (codeById.get(p.referredByPartnerId) || null) : null,

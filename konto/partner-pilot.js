@@ -141,6 +141,7 @@
     hLeft.append(h2);
     var stPair = statusLabel(p.status);
     head.append(hLeft, el('span', stPair[1], stPair[0] + ' · ' + p.partnerCode));
+    if (p.stage) head.append(el('span', 'pilot-pill', T('Stufe ', 'Tier ') + p.stage));
     if (p.lifetimeCommission) {
       var lifeBadge = el('span', 'pilot-pill ok', T('Lebenslange Provision aktiv', 'Lifetime commission active'));
       lifeBadge.id = 'gkLifetimeBadge';
@@ -203,7 +204,17 @@
     // Kopierbarer Demo-Link (DE / EN)
     var demo = el('div', 'pilot-demo');
     var demoTop = el('div', 'pilot-demo-top');
-    demoTop.append(el('b', null, T('Dein kopierbarer White-Label-Demo-Link', 'Your copyable White-Label demo link')));
+    demoTop.append(el('b', null, T('Dein persönlicher Empfehlungslink', 'Your personal referral link')));
+    var linkProduct = 'app';
+    var prodSeg = el('div', 'pilot-seg');
+    prodSeg.setAttribute('role', 'group');
+    prodSeg.setAttribute('aria-label', T('Produkt des Links', 'Link product'));
+    var btnApp = el('button', null, T('App-Abo', 'App plan')); btnApp.type = 'button'; btnApp.id = 'gkLinkApp';
+    var btnWl = el('button', null, 'White-Label'); btnWl.type = 'button'; btnWl.id = 'gkLinkWl';
+    var wlAllowed = p.whitelabelAllowed === true;
+    if (!wlAllowed) { btnWl.disabled = true; btnWl.title = T('Ab Stufe 3 oder nach Freischaltung', 'From tier 3 or after unlocking'); }
+    prodSeg.append(btnApp, btnWl);
+    demoTop.append(prodSeg);
     var seg = el('div', 'pilot-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', T('Sprache des Demo-Links', 'Demo link language'));
@@ -219,8 +230,13 @@
       linkLang = l;
       btnDe.setAttribute('aria-pressed', String(l === 'de'));
       btnEn.setAttribute('aria-pressed', String(l === 'en'));
-      linkInput.value = (p.demoLinks && p.demoLinks[l]) || '';
+      btnApp.setAttribute('aria-pressed', String(linkProduct === 'app'));
+      btnWl.setAttribute('aria-pressed', String(linkProduct === 'wl'));
+      var set = linkProduct === 'wl' ? p.demoLinks : p.appLinks;
+      linkInput.value = (set && set[l]) || '';
     }
+    btnApp.addEventListener('click', function () { linkProduct = 'app'; updateLink(linkLang); });
+    btnWl.addEventListener('click', function () { if (btnWl.disabled) return; linkProduct = 'wl'; updateLink(linkLang); });
     btnDe.addEventListener('click', function () { updateLink('de'); });
     btnEn.addEventListener('click', function () { updateLink('en'); });
     seg.append(btnDe, btnEn);
@@ -244,8 +260,8 @@
     copyRow.append(linkInput, copyBtn);
     demo.append(copyRow);
     demo.append(el('p', 'pilot-note', T(
-      'Gilt ausschließlich für neue B2B-Firmenkunden unserer White-Label-Lizenzen. Pro Firma zählt genau eine gültige Empfehlung.',
-      'Applies exclusively to new B2B company customers of our White-Label licences. Exactly one valid referral counts per company.'
+      'Der App-Link gilt für neue Abos von Geld-Kompass Plus. White-Label-Lizenzen kannst du ab Stufe 3 oder nach Freischaltung empfehlen. Pro Kunde zählt genau eine gültige Empfehlung.',
+      'The app link applies to new Geld-Kompass Plus subscriptions. You can refer white-label licences from tier 3 or after unlocking. Exactly one valid referral counts per customer.'
     )));
     updateLink(linkLang);
     partnerBox.append(demo);
@@ -1316,7 +1332,7 @@
       var paWrap = el('div', 'pilot-tbl-wrap');
       var paTbl = el('table', 'pilot-tbl');
       var paHead = el('thead'), paHr = el('tr');
-      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bedingungen', 'Terms'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Lebenslang', 'Lifetime'), T('Status', 'Status')].forEach(function (lbl, i) {
+      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bedingungen', 'Terms'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Lebenslang', 'Lifetime'), T('White-Label', 'White-Label'), T('Status', 'Status')].forEach(function (lbl, i) {
         paHr.append(el('th', (i === 4 || i === 5) ? 'num' : null, lbl));
       });
       paHead.append(paHr); paTbl.append(paHead);
@@ -1358,6 +1374,25 @@
           else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Änderung fehlgeschlagen.', 'Change failed.'); lifeBtn.disabled = false; }
         });
         tdLife.append(lifeBtn);
+        // White-Label: ab Stufe 3 automatisch, sonst nur durch Freischaltung von Hand (Begründung, Prüfprotokoll).
+        var tdWl = el('td');
+        var wlState = p.whitelabelAllowed ? (p.whitelabelUnlocked ? T('Freigeschaltet (von Hand)', 'Unlocked (manual)') : T('Ab Stufe 3 frei', 'Open from tier 3')) : T('Gesperrt (Stufe ' + (p.stage || 1) + ')', 'Locked (tier ' + (p.stage || 1) + ')');
+        tdWl.append(el('div', 'pilot-note', wlState));
+        var wlBtn = el('button', 'btn', p.whitelabelUnlocked ? T('Freischaltung entfernen', 'Remove unlock') : T('White-Label freischalten', 'Unlock White-Label'));
+        wlBtn.type = 'button';
+        wlBtn.setAttribute('aria-label', T('White-Label-Freischaltung für ', 'White-Label unlock for ') + p.partnerCode);
+        wlBtn.addEventListener('click', async function () {
+          var enable = !p.whitelabelUnlocked, reason = '';
+          if (enable) {
+            reason = window.prompt(T('Warum wird White-Label für ' + p.partnerCode + ' freigeschaltet? (kurze Begründung)', 'Why is White-Label unlocked for ' + p.partnerCode + '? (short reason)')) || '';
+            if (reason.trim().length < 3) return;
+          } else if (!window.confirm(T('Freischaltung für ' + p.partnerCode + ' entfernen? Danach gilt wieder Stufe 3.', 'Remove unlock for ' + p.partnerCode + '? Tier 3 applies again.'))) return;
+          wlBtn.disabled = true;
+          var res = await apiCall('whitelabel-partner-admin', token, { action: 'set_whitelabel_unlock', partner_id: p.id, enabled: enable, reason: reason });
+          if (res.ok) await reloadAdmin(enable ? T('White-Label freigeschaltet.', 'White-Label unlocked.') : T('Freischaltung entfernt.', 'Unlock removed.'));
+          else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Änderung fehlgeschlagen.', 'Change failed.'); wlBtn.disabled = false; }
+        });
+        tdWl.append(wlBtn);
         if (p.status === 'invited') {
           var resendBtn = el('button', 'btn sec pilot-resend-btn', T('Mail erneut', 'Resend mail'));
           resendBtn.type = 'button';
@@ -1385,6 +1420,7 @@
           el('td', 'num', tierNote),
           el('td', null, apprText),
           tdLife,
+          tdWl,
           tdSel
         );
         paBody.append(tr);

@@ -37,7 +37,7 @@ Deno.serve(handle(async(req)=>{
  const partnerStore=body.partner_ref?pgPartnerStore():null;
  if(partnerStore&&await isPartnerPilotActive(partnerStore)){
   const partnerEngine=new PartnerPilotEngine(partnerStore,isPartnerSandboxAllowed());
-  const validated=await partnerEngine.validateCheckoutReferral({rawPartnerCode:body.partner_ref,buyerUser:guest?null:{id:user!.id,email:user!.email},buyerStripeCustomerId:customer}).catch(()=>null);
+  const validated=await partnerEngine.validateCheckoutReferral({rawPartnerCode:body.partner_ref,buyerUser:guest?null:{id:user!.id,email:user!.email},buyerStripeCustomerId:customer,plan:plan as "professional"|"business"}).catch(()=>null);
   if(validated){
    partnerCode=validated.partnerCode;
    await sql()`update billing.whitelabel_checkouts set partner_code=${partnerCode} where id=${intent}::uuid`.catch(()=>{});
