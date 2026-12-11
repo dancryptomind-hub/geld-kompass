@@ -1,44 +1,74 @@
-/* Verdienst-Rechner der Partner-Seite: Ergebnis muss exakt der Regel im Programm entsprechen (Staffel, Monats-/Jahresregel, echte Preise). */
+/* Verdienst-Rechner der Partner-Seite (ein Regler, eine Auswahl): Ergebnis muss exakt der Regel im Programm entsprechen
+   (Staffel, Monats-/Jahresregel, echte Preise); Sperre für White-Label bis Stufe 3; mobil ohne Überlauf. */
 const { chromium } = require('playwright');
 const { pathToFileURL } = require('node:url'), path = require('node:path');
 module.exports = async function () {
   const base = process.env.GK_TEST_BASE || 'http://localhost:8765';
   const P = await import(pathToFileURL(path.join(__dirname, '..', 'whitelabel-partner-policy.mjs')).href);
   const W = await import(pathToFileURL(path.join(__dirname, '..', 'whitelabel-policy.mjs')).href);
-  const expected = (s) => {
-    let rank = s.start, total = 0;
-    const wlOpen = P.canReferWhiteLabel({ confirmedCustomersCount: s.start + s.am + s.ay });
-    for (const [id, interval, price, app] of [['am', 'month', P.PLUS_PRICES_EUR.month, true], ['ay', 'year', P.PLUS_PRICES_EUR.year, true], ['pm', 'month', W.MARKETS.EUR[0]], ['py', 'year', W.ANNUAL_PRICES.EUR.professional], ['bm', 'month', W.MARKETS.EUR[1]], ['by', 'year', W.ANNUAL_PRICES.EUR.business]]) {
-      if (!app && !wlOpen) continue;
-      for (let i = 0; i < s[id]; i++) { rank++; total += P.PARTNER_POLICY.maxPaidPayments[interval] * P.calculateCommissionMinor(P.commissionBasisMinor(price, interval), P.tierForCustomerRank(rank).rateBps); }
+  // Unabhängige Nachrechnung: Kunde k, Rang k, gleichmäßig über 12 Monate, Zahlungsregeln aus dem Programm.
+  const expected = ({ n, mix, yearly, wlShare }) => {
+    let total = 0, wlIdx = 0; const y = yearly / 100, w = wlShare / 100;
+    for (let k = 1; k <= n; k++) {
+      const rate = P.tierForCustomerRank(k).rateBps;
+      const isYear = Math.floor(k * y) > Math.floor((k - 1) * y);
+      let price;
+      if (mix === 'wl' && k >= 51 && Math.floor((k - 50) * w) > Math.floor((k - 51) * w)) {
+        wlIdx++; const biz = Math.floor(wlIdx * 0.2) > Math.floor((wlIdx - 1) * 0.2);
+        price = biz ? (isYear ? W.ANNUAL_PRICES.EUR.business : W.MARKETS.EUR[1]) : (isYear ? W.ANNUAL_PRICES.EUR.professional : W.MARKETS.EUR[0]);
+      } else price = isYear ? P.PLUS_PRICES_EUR.year : P.PLUS_PRICES_EUR.month;
+      const payments = isYear ? P.PARTNER_POLICY.maxPaidPayments.year : P.PARTNER_POLICY.maxPaidPayments.month;
+      total += payments * P.calculateCommissionMinor(P.commissionBasisMinor(price, isYear ? 'year' : 'month'), rate);
     }
     return total;
   };
   const b = await chromium.launch(); const bad = [];
   try {
     for (const [url, lang] of [['/partner/', 'de'], ['/en/partner/', 'en']]) {
-      const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 900 } }); const p = await c.newPage();
-      const errs = []; p.on('pageerror', e => errs.push(e.message));
-      await p.goto(base + url, { waitUntil: 'load' }); await p.locator('#pcTotal').waitFor();
-      const set = (id, v) => p.evaluate(([id, v]) => { const el = document.getElementById('pc-' + id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
-      const read = async () => { const t = await p.locator('#pcTotal').innerText(); const n = t.split(':')[1].replace(/[^\d,.]/g, ''); return Math.round(Number(lang === 'de' ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '')) * 100); };
-      for (const s of [{ start: 0, am: 2, ay: 0, pm: 1, py: 0, bm: 0, by: 0 }, { start: 0, am: 5, ay: 3, pm: 0, py: 1, bm: 0, by: 1 }, { start: 3, am: 40, ay: 8, pm: 2, py: 2, bm: 1, by: 1 }, { start: 40, am: 5, ay: 5, pm: 3, py: 0, bm: 2, by: 2 }, { start: 250, am: 60, ay: 60, pm: 10, py: 10, bm: 10, by: 10 }, { start: 24, am: 2, ay: 0, pm: 0, py: 0, bm: 0, by: 0 }, { start: 0, am: 0, ay: 0, pm: 0, py: 0, bm: 0, by: 0 }]) {
-        for (const k of ['start', 'am', 'ay']) await set(k, s[k]);
-        for (const k of ['pm', 'py', 'bm', 'by']) { if (await p.locator('#pc-' + k).isEnabled()) await set(k, s[k]); }
-        const got = await read();
-        if (got !== expected(s)) bad.push(`${url} ${JSON.stringify(s)}: Seite ${got} ≠ Programm ${expected(s)}`);
+      for (const width of [1100, 390]) {
+        const c = await b.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }); const p = await c.newPage();
+        const errs = []; p.on('pageerror', e => errs.push(e.message));
+        await p.goto(base + url, { waitUntil: 'load' }); await p.locator('#pcTotal').waitFor();
+        const tag = `${url} ${width}px`;
+        const total = async () => Number(await p.locator('#pcTotal').getAttribute('data-minor'));
+        const setN = async v => { await p.locator('#pcNnum').fill(String(v)); };
+        const setMix = async m => { await p.locator(`[data-mix=${m}]`).click(); };
+        // Sperre: unter 51 Kunden ist White-Label gesperrt, Hinweis sichtbar
+        await setN(30);
+        if (!(await p.locator('[data-mix=wl]').isDisabled())) bad.push(tag + ': White-Label bei 30 Kunden nicht gesperrt');
+        if (!(await p.locator('#pcLock').isVisible())) bad.push(tag + ': Sperr-Hinweis fehlt');
+        if ((await total()) !== expected({ n: 30, mix: 'app', yearly: 30, wlShare: 20 })) bad.push(tag + ': 30 Kunden falsch');
+        await setN(50); if (!(await p.locator('[data-mix=wl]').isDisabled())) bad.push(tag + ': bei 50 Kunden noch gesperrt erwartet');
+        await setN(51); if (await p.locator('[data-mix=wl]').isDisabled()) bad.push(tag + ': bei 51 Kunden muss White-Label frei sein');
+        for (const s of [{ n: 0, mix: 'app' }, { n: 10, mix: 'app' }, { n: 100, mix: 'app' }, { n: 120, mix: 'wl' }, { n: 300, mix: 'wl' }, { n: 300, mix: 'app' }]) {
+          await setN(s.n); if (s.mix === 'wl') await setMix('wl'); else await setMix('app');
+          const got = await total(), want = expected({ ...s, yearly: 30, wlShare: 20 });
+          if (got !== want) bad.push(`${tag} ${JSON.stringify(s)}: Seite ${got} ≠ Programm ${want}`);
+        }
+        // Annahmen ändern
+        await setN(200); await setMix('wl');
+        await p.locator('summary').first().click(); await p.locator('#pcYearly').fill('0'); await p.locator('#pcWlShare').fill('50');
+        const got2 = await total(), want2 = expected({ n: 200, mix: 'wl', yearly: 0, wlShare: 50 });
+        if (got2 !== want2) bad.push(`${tag} geänderte Annahmen: Seite ${got2} ≠ Programm ${want2}`);
+        // Wachstumsleiter: aktuelle Stufe hervorgehoben (200 Kunden = Stufe 4), noch X Kunden bis Stufe 5
+        const cur = await p.locator('.eb-pc-step.cur').getAttribute('data-tier');
+        if (cur !== '4') bad.push(tag + ': aktuelle Stufe bei 200 Kunden ist ' + cur);
+        if (!/51/.test(await p.locator('.eb-pc-step[data-tier="5"] small').innerText())) bad.push(tag + ': „noch 51 Kunden bis Stufe 5“ fehlt');
+        const text = await p.locator('#partnerCalc').innerText();
+        if (!/kein Einkommensversprechen|not a promise of income/.test(text)) bad.push(tag + ': Hinweis fehlt');
+        if (!/30/.test(text) || !/Umsatzsteuer|VAT/.test(text)) bad.push(tag + ': 30 Tage / Netto ohne USt. nicht genannt');
+        if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(tag + ': Seite läuft über');
+        // Eingabe per Regler (Tastatur) und Chips
+        await p.locator('#pcN').focus(); await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight');
+        if ((await p.locator('#pcNnum').inputValue()) !== '1') bad.push(tag + ': Regler per Tastatur geht nicht');
+        await p.locator('.eb-pc-chip', { hasText: '100' }).first().click();
+        if ((await p.locator('#pcNnum').inputValue()) !== '100') bad.push(tag + ': Schnellwahl 100 geht nicht');
+        if (errs.length) bad.push(tag + ': JS-Fehler ' + errs);
+        await c.close();
       }
-      const text = await p.locator('#partnerCalc').innerText();
-      if (!/kein Einkommensversprechen|not a promise of income/.test(text)) bad.push(url + ': Hinweis „kein Einkommensversprechen“ fehlt');
-      if (!/30/.test(text)) bad.push(url + ': 30-Tage-Prüfung nicht genannt');
-      if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(url + ': Seite läuft über');
-      await p.setViewportSize({ width: 360, height: 800 });
-      if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(url + ': mobil läuft die Seite über');
-      if (errs.length) bad.push(url + ': JS-Fehler ' + errs);
-      await c.close();
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error(bad.join('\n'));
-  console.log('Partner-Rechner: 7 Eingabestände (DE/EN) stimmen exakt mit Staffel, Monats-/Jahresregel und echten Preisen überein.');
+  console.log('Partner-Rechner: ein Regler + Mischung + Annahmen (DE/EN, Desktop und 390 px) stimmen exakt mit Staffel, Zahlungsregeln, Preisen und der Sperre bis Stufe 3 überein.');
 };
 if (require.main === module) module.exports().catch(e => { console.error(e.message); process.exit(1); });
