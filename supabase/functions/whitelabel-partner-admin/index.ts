@@ -7,9 +7,11 @@ import {
   isSelfReferral,
   normalizeEmail,
   normalizePartnerCode,
+  partnerDemoLink,
   partnerTierProgress,
 } from "../../../whitelabel-partner-policy.mjs";
-import { HttpError, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
+import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
+import { partnerInviteEmail, sendTransactionalEmail } from "../_shared/whitelabel-email.ts";
 import {
   PartnerPilotEngine,
   isPartnerPilotActive,
@@ -17,6 +19,42 @@ import {
   summarizeBalancesByCurrency,
 } from "../_shared/whitelabel-partner.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
+
+async function dispatchPartnerInviteMail(params: {
+  partnerId: string;
+  partnerCode: string;
+  displayName: string;
+  contactEmail: string;
+  lang: "de" | "en";
+  eventKey: string;
+  actorUserId: string;
+  store: ReturnType<typeof pgPartnerStore>;
+}) {
+  const demoLink = partnerDemoLink(params.partnerCode, params.lang, SITE);
+  const content = partnerInviteEmail({
+    lang: params.lang,
+    displayName: params.displayName,
+    partnerCode: params.partnerCode,
+    demoLink,
+    site: SITE,
+  });
+  const result = await sendTransactionalEmail({
+    brevoKey: Deno.env.get("BREVO_API_KEY") || "",
+    resendKey: Deno.env.get("RESEND_API_KEY") || "",
+    from: Deno.env.get("WHITELABEL_EMAIL_FROM") || "",
+    to: params.contactEmail,
+    subject: content.subject,
+    text: content.text,
+    eventKey: params.eventKey,
+  });
+  await params.store.logAudit({
+    eventType: result.sent ? "partner_invite_email_sent" : "partner_invite_email_failed",
+    partnerId: params.partnerId,
+    actorUserId: params.actorUserId,
+    details: { lang: params.lang, provider: result.provider, error: result.error || null },
+  });
+  return result;
+}
 
 Deno.serve(handle(async (req) => {
   if (!["GET", "POST"].includes(req.method)) throw new HttpError(405, "method_not_allowed");
@@ -127,11 +165,56 @@ Deno.serve(handle(async (req) => {
           actorUserId: user.id,
           details: { partnerCode: code, referredByPartnerId },
         });
-        return json(req, { ok: true, partner });
+        const sendMail = body.send_email !== false;
+        const mailLang: "de" | "en" = body.lang === "en" ? "en" : "de";
+        const mailResult = sendMail
+          ? await dispatchPartnerInviteMail({
+              partnerId: partner.id,
+              partnerCode: partner.partnerCode,
+              displayName: partner.displayName,
+              contactEmail: partner.contactEmail,
+              lang: mailLang,
+              eventKey: `partner_invite:${partner.id}:initial`,
+              actorUserId: user.id,
+              store,
+            })
+          : { sent: false, provider: null };
+        return json(req, {
+          ok: true,
+          partner,
+          emailSent: mailResult.sent,
+          emailProvider: mailResult.provider,
+          emailError: mailResult.error || null,
+        });
       } catch (e) {
         if (String((e as Error)?.message || "").includes("duplicate key")) throw new HttpError(409, "partner_or_code_exists");
         throw e;
       }
+    }
+
+    if (action === "resend_invite_email") {
+      const partnerId = String(body.partner_id || "");
+      const mailLang: "de" | "en" = body.lang === "en" ? "en" : "de";
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      const partner = await store.findPartnerById(partnerId);
+      if (!partner) throw new HttpError(404, "partner_not_found");
+      if (partner.status === "revoked") throw new HttpError(409, "partner_revoked");
+      const mailResult = await dispatchPartnerInviteMail({
+        partnerId: partner.id,
+        partnerCode: partner.partnerCode,
+        displayName: partner.displayName,
+        contactEmail: partner.contactEmail,
+        lang: mailLang,
+        eventKey: `partner_invite:${partner.id}:${Date.now()}`,
+        actorUserId: user.id,
+        store,
+      });
+      return json(req, {
+        ok: mailResult.sent,
+        emailSent: mailResult.sent,
+        emailProvider: mailResult.provider,
+        emailError: mailResult.error || null,
+      }, mailResult.sent ? 200 : 502);
     }
 
     if (action === "update_partner_status") {
@@ -168,6 +251,8 @@ Deno.serve(handle(async (req) => {
     limit 1
   `.catch(() => []);
   const cronRow = cfgRows[0] as Record<string, unknown> | undefined;
+  const healthRows = await db`select billing.get_billing_health_summary(24) as health`.catch(() => []);
+  const health = (healthRows[0]?.health as Record<string, unknown> | undefined) || null;
   const partnerRows = await db`select * from billing.whitelabel_partners order by created_at desc`;
   const refRows = await db`
     select * from billing.whitelabel_partner_referrals
@@ -244,6 +329,7 @@ Deno.serve(handle(async (req) => {
         : (cronRow?.last_cron_review_at ? String(cronRow.last_cron_review_at) : null),
       lastConfirmedCount: Number(cronRow?.last_cron_confirmed) || 0,
     },
+    health,
     partners: partnerSummaries,
     referrals,
     ledger,
