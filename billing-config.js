@@ -13,7 +13,7 @@ window.GK_BILLING = Object.freeze({
   mode: "live",
   functions: "https://cwznthfefbeglamnwyry.supabase.co/functions/v1/",
   apikey: "sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc",
-  prices: { plus_monthly: 4.99, plus_yearly: 39, plus_5y: 149, plus_10y: 249, workbook: 9.99, report: 14.99, whitelabel_pro_yearly: 948, whitelabel_pro_monthly: 79, whitelabel_business_yearly: 2388, whitelabel_business_monthly: 199 }
+  prices: { plus_monthly: 4.99, plus_yearly: 39, plus_5y: 149, plus_10y: 249, workbook: 9.99, report: 14.99, whitelabel_pro_yearly: 899, whitelabel_pro_monthly: 79, whitelabel_business_yearly: 2199, whitelabel_business_monthly: 199 }
 });
 /* Gemeinsamer Aufruf für App, Arbeitsbuch-Seite und Danke-Seite */
 window.GK_billingCall = function (fn, opts) {

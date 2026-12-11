@@ -40,3 +40,10 @@ assert.match(billingConfig, /whitelabel_pro_monthly:\s*79/, 'Professional regula
 assert.match(billingConfig, /whitelabel_business_monthly:\s*199/, 'Business regular price mismatch');
 
 console.log('White-label merge: five Stripe currencies, monthly/annual term buttons and no Wise on the pages (DE/EN).');
+
+// Jahrespreise in der Konfiguration müssen den festgelegten Preisen entsprechen (Dan, 11.12.2026)
+{
+ const {ANNUAL_PRICES}=await import('../whitelabel-policy.mjs');
+ assert.match(billingConfig,new RegExp(`whitelabel_pro_yearly:\\s*${ANNUAL_PRICES.EUR.professional/100}\\b`),'Professional Jahrespreis weicht von der Policy ab');
+ assert.match(billingConfig,new RegExp(`whitelabel_business_yearly:\\s*${ANNUAL_PRICES.EUR.business/100}\\b`),'Business Jahrespreis weicht von der Policy ab');
+}
