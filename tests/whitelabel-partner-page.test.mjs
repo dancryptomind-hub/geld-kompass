@@ -26,8 +26,17 @@ for(const [lang,file] of Object.entries(pages)){
  assert.match(html,/application\/ld\+json/);
  // Produktsprache: nichts an Dan, keine Werkstatt, keine Wise-/Krypto-Preise, keine Sandbox
  for(const bad of [/\bDan\b/,/Platzhalter|placeholder/i,/Sandbox|Download|Doppelklick|Ehrlich gesagt|andere Quellen/i,/\bWise\b/,/TODO|lorem/i])assert.doesNotMatch(text,bad,`${file}: ${bad}`);
- // Lebenslang nur auf Anfrage, ohne Satz oder Zusage
- assert.match(text,lang==='de'?/ausgewählte Partner auf Anfrage/:/selected partners on request/);
+ // „Lebenslang“ steht nicht öffentlich auf der Seite (nur als interner Schalter im Programm)
+ assert.doesNotMatch(text,/lebenslang|lifetime|Anspruch besteht|no entitlement/i,file+': Lebenslang darf nicht auf der Seite stehen');
+ // Zwei Produkte; Plus-Preise aus der Billing-Konfiguration
+ const cfg=readFileSync('billing-config.js','utf8');
+ const plusM=Number(cfg.match(/plus_monthly:\s*([\d.]+)/)[1]),plusY=Number(cfg.match(/plus_yearly:\s*([\d.]+)/)[1]);
+ const eur=n=>lang==='de'?n.toLocaleString('de-DE',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}):n.toLocaleString('en-GB',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
+ assert.ok(text.includes(lang==='de'?`${eur(plusM)} € pro Monat oder ${eur(plusY)} € pro Jahr`:`€${eur(plusM)} per month or €${eur(plusY)} per year`),file+': Plus-Preise weichen von der Konfiguration ab');
+ assert.ok(text.includes(lang==='de'?'Geld-Kompass Plus':'Money Compass Plus')&&text.includes(lang==='de'?'White-Label-Rechner':'White-label calculators'),file+': beide Produkte müssen stehen');
+ assert.match(text,lang==='de'?/Vorwissen/:/experience/,file+': Einsteiger-Ansprache fehlt');
+ assert.doesNotMatch(text,/Unternehmen und Selbstständige \(B2B\)|businesses and self-employed/,file+': Zielgruppe nicht nur Unternehmen');
+ assert.match(html,/id="partnerCalc"/);assert.match(html,/partner-calc\.js/);
  assert.doesNotMatch(html,/<script src="\/(whitelabel-pricing|billing-config|crypto-pay)/,file+': Kaufskripte gehören nicht auf diese Seite');
 }
 // Verlinkt von den Embed-Seiten
