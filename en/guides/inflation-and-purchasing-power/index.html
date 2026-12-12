@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inflation and Purchasing Power: Price Level, Rate &amp; Personal Basket | Money Compass Pro</title><meta name="description" content="The difference between price level, inflation rate and your personal basket. Worked example with €100 at 3% inflation, official US/UK/Eurozone 2015–2025 data and limits.">
+<link rel="canonical" href="https://geld-kompass.com/en/guides/inflation-and-purchasing-power/"><meta name="theme-color" content="#0E1730">
+<link rel="alternate" hreflang="de" href="https://geld-kompass.com/ratgeber/inflation-und-kaufkraft/">
+<link rel="alternate" hreflang="en" href="https://geld-kompass.com/en/guides/inflation-and-purchasing-power/">
+<link rel="alternate" hreflang="x-default" href="https://geld-kompass.com/ratgeber/inflation-und-kaufkraft/">
+<meta property="og:type" content="article"><meta property="og:title" content="Inflation and Purchasing Power: Price Level, Rate &amp; Personal Basket"><meta property="og:description" content="The difference between price level, inflation rate and your personal basket. Worked example with €100 at 3% inflation, official US/UK/Eurozone 2015–2025 data and limits."><meta property="og:url" content="https://geld-kompass.com/en/guides/inflation-and-purchasing-power/"><meta property="og:locale" content="en_GB"><meta property="og:image" content="https://geld-kompass.com/screens/desktop-en.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Inflation and Purchasing Power: Price Level, Rate &amp; Personal Basket"><meta name="twitter:description" content="The difference between price level, inflation rate and your personal basket. Worked example with €100 at 3% inflation, official US/UK/Eurozone 2015–2025 data and limits."><meta name="twitter:image" content="https://geld-kompass.com/screens/desktop-en.webp">
+<link rel="stylesheet" href="/rechner/rechner.css"><link rel="manifest" href="/manifest.en.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
+<style>.rg-bc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:22px 0 0;font-size:13px;color:var(--muted)}
+.rg-bc a{color:var(--muted);text-decoration:none}
+.rg-bc a:hover{color:var(--gold);text-decoration:underline}
+.rg-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 20px;font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:14px}
+.rg-meta strong{color:var(--ink);font-weight:600}
+.rg-tldr{background:linear-gradient(155deg,rgba(227,181,90,.14),rgba(227,181,90,.04)),var(--card);border:1px solid var(--gold);border-radius:18px;padding:18px 20px;margin:0 0 22px}
+.rg-tldr-k{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.rg-tldr p{margin:0 0 10px;color:var(--ink)}
+.rg-tldr p:last-child{margin-bottom:0}
+.rg-toc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:0 0 26px}
+.rg-toc b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.rg-toc ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.rg-toc a{color:var(--ink);text-decoration:none}
+.rg-toc a:hover{color:var(--gold);text-decoration:underline}
+.rg-article h2{margin-top:36px;margin-bottom:12px}
+.rg-article h3{margin-top:24px;margin-bottom:8px;color:var(--ink)}
+.rg-article p{line-height:1.68;margin:0 0 14px;color:var(--ink)}
+.rg-article ul,.rg-article ol{margin:0 0 16px;padding-left:22px;line-height:1.65;color:var(--ink)}
+.rg-article li{margin-bottom:7px}
+.rg-article li strong{color:var(--ink)}
+.rg-box{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:20px 0}
+.rg-box h3{margin-top:0;color:var(--gold)}
+.rg-box p:last-child,.rg-box ul:last-child,.rg-box ol:last-child{margin-bottom:0}
+.rg-tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(227,181,90,.1);margin-bottom:10px}
+.rg-tag.official{color:var(--good);border-color:rgba(91,199,160,.45);background:rgba(91,199,160,.1)}
+.rg-warn{background:linear-gradient(160deg,rgba(240,138,126,.12),rgba(240,138,126,.04)),var(--card);border:1px solid rgba(240,138,126,.55);border-radius:18px;padding:18px 20px;margin:22px 0}
+.rg-warn h3{margin-top:0;color:var(--bad)}
+.rg-warn p:last-child,.rg-warn ul:last-child{margin-bottom:0}
+.rg-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.rg-tbl{width:100%;border-collapse:collapse;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+.rg-tbl th,.rg-tbl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rg-tbl th.num,.rg-tbl td.num{text-align:right;white-space:nowrap}
+.rg-tbl thead th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);background:rgba(227,181,90,.07)}
+.rg-tbl tbody tr:last-child th,.rg-tbl tbody tr:last-child td{border-bottom:0}
+.rg-tbl tr.sum th,.rg-tbl tr.sum td{font-weight:700;border-top:1px solid var(--gold);color:var(--ink)}
+.rg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:16px 0}
+.rg-kpis>div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.rg-kpis span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.rg-kpis b{display:block;font-size:21px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.rg-kpis b.pos{color:var(--good)}
+.rg-kpis b.neg{color:var(--bad)}
+.rg-kpis small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+.rg-tool{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--gold);border-radius:18px;padding:20px;margin:26px 0}
+.rg-tool h3{margin:0 0 8px;font-family:Playfair,Georgia,serif;font-size:21px;color:var(--ink)}
+.rg-tool p{margin:0 0 14px;color:var(--muted);font-size:15.5px}
+.rg-tool-actions{display:flex;flex-wrap:wrap;gap:10px}
+.rg-sources{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:28px 0 18px}
+.rg-sources h2{margin:0 0 10px;font-size:20px}
+.rg-sources ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.rg-sources li{margin-bottom:6px;overflow-wrap:anywhere}
+.rg-sources a{color:var(--gold)}
+.rg-editorial{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.rg-editorial strong{color:var(--ink)}
+@media(max-width:560px){
+  html{scroll-padding-top:118px}
+  .rg-article [id]{scroll-margin-top:118px}
+  .rg-tldr,.rg-toc,.rg-box,.rg-warn,.rg-tool,.rg-sources{padding:15px 14px}
+  .rg-tbl{font-size:14px}
+  .rg-tbl th,.rg-tbl td{padding:8px 8px}
+}
+[data-theme=light] .rg-tldr{background:linear-gradient(155deg,rgba(184,134,47,.12),rgba(184,134,47,.03)),#fff;border-color:#9a6b16}
+[data-theme=light] .rg-toc,[data-theme=light] .rg-sources,[data-theme=light] .rg-tbl-wrap{background:#fff;border-color:rgba(20,32,58,.18)}
+[data-theme=light] .rg-box,[data-theme=light] .rg-tool{background:#f9f6ef;border-color:rgba(154,107,22,.4)}
+[data-theme=light] .rg-kpis>div{background:#fff;border-color:rgba(20,32,58,.16)}
+[data-theme=light] .rg-warn{background:#fdf2f0;border-color:#c2493c}
+[data-theme=light] .rg-article p,[data-theme=light] .rg-article ul,[data-theme=light] .rg-article ol,[data-theme=light] .rg-article li,[data-theme=light] .rg-tldr p,[data-theme=light] .rg-toc a,[data-theme=light] .rg-meta strong,[data-theme=light] .rg-editorial strong{color:#14203a}
+[data-theme=light] .rg-meta,[data-theme=light] .rg-bc,[data-theme=light] .rg-bc a,[data-theme=light] .rg-kpis span,[data-theme=light] .rg-kpis small,[data-theme=light] .rg-sources ul,[data-theme=light] .rg-editorial,[data-theme=light] .rg-tool p{color:#4a5670}
+[data-theme=light] .rg-tldr-k,[data-theme=light] .rg-toc b,[data-theme=light] .rg-box h3,[data-theme=light] .rg-tbl thead th,[data-theme=light] .rg-kpis b,[data-theme=light] .rg-sources a,[data-theme=light] .rg-tag,[data-theme=light] main a,[data-theme=light] .eyebrow{color:#8c5d0b}
+[data-theme=light] .rg-tag.official,[data-theme=light] .rg-kpis b.pos{color:#146c4e}
+[data-theme=light] .rg-warn h3,[data-theme=light] .rg-kpis b.neg{color:#a83226}
+[data-theme=light] .btn{color:#14203a;border-color:rgba(140,93,11,.55)}
+[data-theme=light] .btn.pri{background:#8c5d0b;color:#fff;border-color:#8c5d0b}
+[data-theme=light] details,[data-theme=light] .more a{background:#fff;color:#14203a;border-color:rgba(20,32,58,.18)}
+[data-theme=light] details p,[data-theme=light] .more a small{color:#4a5670}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Inflation and purchasing power: price level, inflation rate and your basket explained", "description": "The difference between price level, inflation rate and your personal basket. Worked example with €100 at 3% inflation, official US/UK/Eurozone 2015–2025 data and limits.", "inLanguage": "en", "datePublished": "2026-12-12", "dateModified": "2026-12-12", "mainEntityOfPage": "https://geld-kompass.com/en/guides/inflation-and-purchasing-power/", "author": {"@type": "Organization", "name": "FreedomByDan LLC", "url": "https://geld-kompass.com/impressum/?lang=en"}, "publisher": {"@type": "Organization", "name": "Money Compass Pro", "url": "https://geld-kompass.com/?lang=en"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why do prices stay high even when the inflation rate falls?", "acceptedAnswer": {"@type": "Answer", "text": "The inflation rate only measures how fast prices are rising compared to a year earlier. A drop from 8% to 2% means prices are still rising—just more slowly from the higher level."}}, {"@type": "Question", "name": "Why does my personal inflation feel higher than official figures?", "acceptedAnswer": {"@type": "Answer", "text": "Official indices average hundreds of goods across all households. If your spending is concentrated in categories that rose faster—such as rent or food—your personal inflation exceeds the headline average."}}, {"@type": "Question", "name": "Should I stop holding an emergency fund because of inflation?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your emergency fund protects you from costly debt or forced asset sales. Moderate purchasing-power erosion on a liquid savings cushion is a far smaller risk than losing 30% in stocks right when you need cash."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Money Compass Pro", "item": "https://geld-kompass.com/?lang=en"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://geld-kompass.com/en/guides/"}, {"@type": "ListItem", "position": 3, "name": "Inflation & purchasing power", "item": "https://geld-kompass.com/en/guides/inflation-and-purchasing-power/"}]}</script>
+<link rel=stylesheet href=/visuals.css?v20261104a><script src=/visuals.js?v20261104a></script><link rel="stylesheet" href="/ui.css?v=1"></head><body>
+<header class="top gk-chrome"><div class="wrap"><a class="logo" href="/?lang=en"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Money <span>Compass</span> <span class="pro">Pro</span></b></a><nav><a href="/en/calculators/">Calculators</a><a href="/en/expat-money-app/">Expats & nomads</a><a class="langsw" href="/ratgeber/inflation-und-kaufkraft/?lang=de" hreflang="de">Deutsch</a><a class="navapp" href="/app/?lang=en"><span class="l">Open app</span><span class="s">App</span></a></nav></div></header>
+<main class="wrap">
+<nav class="rg-bc" aria-label="Breadcrumb"><a href="/?lang=en">Home</a><span aria-hidden="true">›</span><a href="/en/guides/">Guides</a><span aria-hidden="true">›</span><span>Inflation &amp; purchasing power</span></nav>
+<div class="eyebrow">Guide · Financial fundamentals</div>
+<h1>Inflation and purchasing power: price level, inflation rate and your basket explained</h1>
+<div class="rg-meta"><span><strong>Money Compass Editorial Team</strong> (<a href="/impressum/?lang=en">FreedomByDan LLC</a>)</span><span>Updated: <time datetime="2026-12-12">12 December 2026</time></span><span>Reading time: approx. 7 min</span><span>General financial education, not advice</span></div>
+<section class="rg-tldr" aria-label="Short answer">
+<div class="rg-tldr-k">At a glance</div>
+<p><strong>Short answer:</strong> <strong>Inflation</strong> is a sustained rise in the general <strong>price level</strong>. The <strong>inflation rate</strong> measures how much higher that price level is compared to one year earlier. When prices rise, the <strong>purchasing power</strong> of each euro, dollar or pound falls—even if the number in your bank account stays unchanged.</p><p><strong>Worked example (hypothetical assumption, not a forecast):</strong> At a constant <strong>3% annual inflation</strong>, a <strong>€100</strong> basket costs <strong>€103.00</strong> after 1 year and <strong>€134.39</strong> after 10 years. Conversely, €100 held with 0% interest retains <strong>€97.09</strong> of purchasing power after 1 year and <strong>€74.41</strong> after 10 years.</p>
+</section>
+<nav class="rg-toc" aria-label="Table of contents">
+<b>In this guide</b>
+<ol><li><a href="#concepts">Price level, inflation rate and personal basket—the difference</a></li><li><a href="#example">Hypothetical worked example: 100 at 3% annual inflation</a></li><li><a href="#official">Official historical data: US, UK and Eurozone 2015–2025</a></li><li><a href="#limits">Limits of inflation statistics and what they mean in daily life</a></li><li><a href="#next-step">Your concrete next step</a></li><li><a href="#faq">Frequently asked questions</a></li></ol>
+</nav>
+<article class="rg-article">
+<h2 id="concepts">Price level, inflation rate and personal basket—the difference</h2>
+<p>Separating these three concepts immediately explains why groceries can still feel expensive even after headline inflation drops back near 2%:</p>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Concept</th><th>What it measures</th><th>Practical takeaway</th></tr></thead>
+<tbody>
+<tr><td><strong>Price level (price index)</strong></td><td>Average consumer prices relative to a fixed base year (index = 100).</td><td>An index of <strong>135.8</strong> (base 2015 = 100) means general prices sit 35.8% above 2015.</td></tr>
+<tr><td><strong>Inflation rate</strong></td><td>The percentage <em>change</em> in the price level versus 12 months earlier.</td><td>When inflation falls from 9% to 2.5%, prices do <strong>not</strong> drop back—they simply rise more slowly from the higher level.</td></tr>
+<tr><td><strong>Personal basket</strong></td><td>Your household’s actual spending mix across housing, food, energy and travel.</td><td>Official indices represent a national average. Heavy renters or commuters may experience a very different personal rate.</td></tr>
+</tbody>
+</table></div>
+<p>Major central banks—including the Federal Reserve, the Bank of England and the European Central Bank—target around <strong>2% annual inflation</strong> over the medium term. Even when price stability is achieved, idle cash gradually loses buying power over decades.</p>
+
+<h2 id="example">Hypothetical worked example: 100 at 3% annual inflation</h2>
+<p>The table below illustrates the compounding math using a <strong>purely hypothetical 3% annual rate</strong> (not a forecast; identical in €, $ or £):</p>
+<div class="rg-box">
+<span class="rg-tag">Model assumption (illustrative · not a forecast)</span>
+<h3>100 at a constant 3% annual inflation rate (0% interest)</h3>
+<ul>
+<li><strong>Cost of the same basket after <em>n</em> years:</strong> <code>100 × 1.03<sup>n</sup></code></li>
+<li><strong>Remaining purchasing power of 100:</strong> <code>100 ÷ 1.03<sup>n</sup></code></li>
+</ul>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Time horizon</th><th class="num">Price factor (1.03<sup>n</sup>)</th><th class="num">Same basket costs</th><th class="num">Purchasing power of 100</th><th class="num">Buying-power loss</th></tr></thead>
+<tbody>
+<tr><td>Today (Year 0)</td><td class="num">1.0000</td><td class="num">100.00</td><td class="num">100.00</td><td class="num">0.00%</td></tr>
+<tr><td>After 1 year</td><td class="num">1.0300</td><td class="num">103.00</td><td class="num">97.09</td><td class="num">−2.91%</td></tr>
+<tr><td>After 5 years</td><td class="num">1.1593</td><td class="num">115.93</td><td class="num">86.26</td><td class="num">−13.74%</td></tr>
+<tr><td>After 10 years</td><td class="num">1.3439</td><td class="num">134.39</td><td class="num">74.41</td><td class="num">−25.59%</td></tr>
+<tr><td>After 20 years</td><td class="num">1.8061</td><td class="num">180.61</td><td class="num">55.37</td><td class="num">−44.63%</td></tr>
+</tbody>
+</table></div>
+</div>
+<p><strong>Two common mistakes:</strong> After 1 year at 3%, 100 is worth <strong>97.09</strong> (<code>100 ÷ 1.03</code>), not 97.00. And over 10 years, 3% compounds to <strong>+34.39%</strong> (<code>1.03<sup>10</sup></code>), not simply 30%.</p>
+
+<h2 id="official">Official historical data: US, UK and Eurozone 2015–2025</h2>
+<p>Real-world inflation fluctuates sharply with energy shocks, supply chains and policy. Below are official historical annual average indices (rebased to 2015 = 100), kept strictly separate from the hypothetical model above:</p>
+<div class="rg-box">
+<span class="rg-tag official">Official statistics (historical data)</span>
+<h3>Consumer price levels 2015 → 2025 (annual average, 2015 = 100)</h3>
+<div class="rg-tbl-wrap"><table class="rg-tbl">
+<thead><tr><th>Region &amp; official series</th><th class="num">2015</th><th class="num">2025</th><th class="num">10-year change</th><th class="num">Buying power of 100 (2015→2025)</th></tr></thead>
+<tbody>
+<tr><td><strong>United States</strong> (BLS CPI-U via FRED)</td><td class="num">100.00</td><td class="num">135.83</td><td class="num">+35.8%</td><td class="num">$73.62</td></tr>
+<tr><td><strong>United Kingdom</strong> (ONS CPI, D7BT)</td><td class="num">100.00</td><td class="num">138.36</td><td class="num">+38.4%</td><td class="num">£72.28</td></tr>
+<tr><td><strong>Eurozone</strong> (Eurostat HICP, EA20)</td><td class="num">100.00</td><td class="num">128.76</td><td class="num">+28.8%</td><td class="num">€77.66</td></tr>
+</tbody>
+</table></div>
+<p class="note" style="margin:8px 0 0">Sources: U.S. Bureau of Labor Statistics (CPI-U via FRED), UK Office for National Statistics (CPI D7BT), Eurostat (HICP <code>prc_hicp_aind</code>), repository dataset updated 12 December 2026. Past inflation does not predict future price changes.</p>
+</div>
+
+<h2 id="limits">Limits of inflation statistics and what they mean in daily life</h2>
+<ul>
+<li><strong>Average vs. individual reality:</strong> Official baskets reflect average households, not your exact rent contract or grocery mix.</li>
+<li><strong>Real vs. nominal interest:</strong> Earning 2% interest when inflation is 3% grows your nominal balance while gently reducing real buying power before tax.</li>
+<li><strong>Do not sacrifice liquidity:</strong> Inflation is never a reason to put short-term emergency cash into volatile equities—keep your <a href="/en/guides/emergency-fund/">emergency fund</a> safe and accessible.</li>
+</ul>
+
+<h2 id="next-step">Your concrete next step</h2>
+<ol>
+<li>Compare your top three monthly categories (housing/energy, groceries, transport) against last year to gauge your personal inflation.</li>
+<li>Match every bucket of money to its time horizon: liquid savings for short-term security, and long-term planning only for money you will not need for many years.</li>
+</ol>
+
+<div class="rg-tool">
+<h3>Check historical purchasing power yourself (optional)</h3>
+<p>Test any amount and time period for the US, UK, Eurozone, Germany and Austria using official annual averages—free and without sign-up.</p>
+<div class="rg-tool-actions">
+<a class="btn pri" href="/en/calculators/inflation-calculator/">Open Inflation Calculator</a>
+<a class="btn" href="/en/guides/etf-savings-plan/">Next: ETF Savings Plan Guide</a>
+</div>
+</div>
+<h2 id="faq">Frequently asked questions</h2>
+<details><summary>Why do prices stay high even when the inflation rate falls?</summary><p>The inflation rate only measures how fast prices are rising compared to a year earlier. A drop from 8% to 2% means prices are still rising—just more slowly from the higher level.</p></details><details><summary>Why does my personal inflation feel higher than official figures?</summary><p>Official indices average hundreds of goods across all households. If your spending is concentrated in categories that rose faster—such as rent or food—your personal inflation exceeds the headline average.</p></details><details><summary>Should I stop holding an emergency fund because of inflation?</summary><p>No. Your emergency fund protects you from costly debt or forced asset sales. Moderate purchasing-power erosion on a liquid savings cushion is a far smaller risk than losing 30% in stocks right when you need cash.</p></details>
+</article>
+<section class="rg-sources" aria-label="Verified primary sources">
+<h2>Verified primary sources (as of 12 December 2026)</h2>
+<ul><li><strong>UK Office for National Statistics (ONS):</strong> Inflation and price indices – <a href="https://www.ons.gov.uk/economy/inflationandpriceindices" target="_blank" rel="noopener noreferrer">www.ons.gov.uk/economy/inflationandpriceindices</a></li><li><strong>Bank of England:</strong> Inflation and the 2% target – <a href="https://www.bankofengland.co.uk/monetary-policy/inflation" target="_blank" rel="noopener noreferrer">www.bankofengland.co.uk/monetary-policy/inflation</a></li><li><strong>Federal Reserve:</strong> Why does the Federal Reserve aim for inflation of 2 percent? – <a href="https://www.federalreserve.gov/faqs/economy_14400.htm" target="_blank" rel="noopener noreferrer">www.federalreserve.gov/faqs/economy_14400.htm</a></li><li><strong>European Central Bank (ECB):</strong> Two percent inflation target – <a href="https://www.ecb.europa.eu/mopo/strategy/pricestab/html/index.en.html" target="_blank" rel="noopener noreferrer">www.ecb.europa.eu/mopo/strategy/pricestab/html/index.en.html</a></li><li><strong>Eurostat:</strong> Harmonised Index of Consumer Prices (HICP) – <a href="https://ec.europa.eu/eurostat/web/hicp" target="_blank" rel="noopener noreferrer">ec.europa.eu/eurostat/web/hicp</a></li><li><strong>Destatis (English):</strong> Consumer Price Index Germany – <a href="https://www.destatis.de/EN/Themes/Economy/Prices/Consumer-Price-Index/_node.html" target="_blank" rel="noopener noreferrer">www.destatis.de/EN/Themes/Economy/Prices/Consumer-Price-Index/_node.html</a></li></ul>
+</section>
+<h2>Matching calculators and further guides</h2>
+<div class="more ic"><a href="/en/calculators/inflation-calculator/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3b55a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.2c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7c0 2.3-5 1.2-5 3.6 0 1 1.1 1.7 2.5 1.7s2.5-.7 2.5-1.7"/></svg></span><span class="tx">Inflation calculator<small>Official US, UK, Eurozone, DE and AT data</small></span></a><a href="/en/guides/emergency-fund/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3b55a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9.500 12l2 2 3.500-4"/></svg></span><span class="tx">Emergency fund guide<small>How much cash should stay liquid</small></span></a><a href="/en/guides/etf-savings-plan/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3b55a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 16l4-4 3 3 6-7"/><path d="M15 8h4v4"/></svg></span><span class="tx">ETF savings plan guide<small>How long-term compounding and fees work</small></span></a><a href="/en/guides/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3b55a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.500c2.500-1 5.200-1 8 .8 2.800-1.800 5.500-1.800 8-.8v13c-2.500-1-5.200-1-8 .8-2.800-1.800-5.500-1.800-8-.8z"/><path d="M12 6.300v13"/></svg></span><span class="tx">All financial guides<small>Core guides with worked examples and primary sources</small></span></a></div>
+<div class="rg-editorial">
+<p><strong>Editorial responsibility:</strong> Money Compass Editorial Team, published by <a href="/impressum/?lang=en">FreedomByDan LLC</a>. Last reviewed and updated on 12 December 2026. All content provides general financial education and does not replace personal investment, tax, legal or debt advice. Worked examples are model calculations without guarantee.</p>
+<p><strong>Editorial independence:</strong> This guide contains no paid placements or partner advertisements. See <a href="/werbung/?lang=en">Advertising and partner links</a> for how the site is funded and how affiliate links on other pages are labelled.</p>
+</div>
+</main>
+<footer class="gk-foot"><div class="wrap"><nav><a href="/en/calculators/">Calculators</a><a href="/en/embed/">Embed</a><a href="/en/expat-money-app/">Expats & nomads</a><a href="/en/workbook/">Workbook</a><a href="/impressum/?lang=en">Legal notice</a><a href="/datenschutz/?lang=en">Privacy</a><a href="/agb/?lang=en">Terms</a><a href="/werbung/?lang=en">Advertising</a><a href="https://geld-kompass.com/go/whatsapp/" target="_blank" rel="noopener">WhatsApp</a></nav><p>Money Compass Pro · © FreedomByDan · General financial education, not investment, tax or legal advice. All calculations are model calculations.</p></div></footer>
+<!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}'></script>
+</body></html>

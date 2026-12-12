@@ -157,7 +157,7 @@ def hub():
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Finanz-Ratgeber: Notgroschen, Schulden, Inflation, ETF-Sparplan &amp; Entnahme | Geld-Kompass Pro</title>
 <meta name="description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen, Schuldenabbau, Inflation, ETF-Sparplan, 4-%-Regel und laufende Kosten senken – mit Rechenbeispielen.">
-<link rel="canonical" href="{BASE}ratgeber/"><meta name="theme-color" content="#0E1730">
+<link rel="canonical" href="{BASE}ratgeber/"><link rel="alternate" hreflang="de" href="{BASE}ratgeber/"><link rel="alternate" hreflang="en" href="{BASE}en/guides/"><link rel="alternate" hreflang="x-default" href="{BASE}ratgeber/"><meta name="theme-color" content="#0E1730">
 <meta property="og:type" content="website"><meta property="og:title" content="Finanz-Ratgeber: Notgroschen, Schulden, Inflation, ETF-Sparplan &amp; Entnahme | Geld-Kompass Pro"><meta property="og:description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen, Schuldenabbau, Inflation, ETF-Sparplan, 4-%-Regel und laufende Kosten senken – mit Rechenbeispielen."><meta property="og:url" content="{BASE}ratgeber/"><meta property="og:image" content="{BASE}screens/desktop-de.webp">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Finanz-Ratgeber: Notgroschen, Schulden, ETF-Sparplan &amp; 4-%-Regel | Geld-Kompass Pro"><meta name="twitter:description" content="Verständliche Finanz-Ratgeber mit nachrechenbaren Beispielen, Primärquellen und passenden Rechnern."><meta name="twitter:image" content="{BASE}screens/desktop-de.webp">
 <script type="application/ld+json">{hub_bc}</script>
