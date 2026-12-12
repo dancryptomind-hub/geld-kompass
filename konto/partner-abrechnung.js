@@ -98,6 +98,28 @@
     });
     card.append(grid, H.el('div', 'pilot-actions'), msg);
     card.lastChild.previousSibling.append(save);
+    var cBox = H.el('div', 'pilot-demo'); cBox.id = 'gkConnectBox'; cBox.hidden = true; card.append(cBox);
+    (function connect() {
+      var back = /[?&]connect=(return|refresh)/.test(location.search);
+      H.apiCall('whitelabel-partner-billing', token, { action: 'connect_status', refresh: back }).then(function (r) {
+        if (!r.ok || !r.data || r.data.enabled !== true) return;
+        cBox.hidden = false; cBox.replaceChildren(); cBox.append(H.el('b', null, T('Auszahlungskonto', 'Payout account')));
+        var st = r.data.state;
+        cBox.append(H.el('p', 'pilot-note', st === 'ready' ? T('Dein Auszahlungskonto ist eingerichtet. Freigegebene Provision wird direkt überwiesen.', 'Your payout account is set up. Approved commission is paid out directly.')
+          : st === 'onboarding' ? T('Die Einrichtung ist noch nicht abgeschlossen. Bitte mache dort weiter, wo du aufgehört hast.', 'Setup is not finished yet. Please continue where you left off.')
+          : T('Richte dein Auszahlungskonto ein (Ausweis und Bankverbindung gibst du direkt bei unserem Zahlungspartner Stripe an). Wir sehen deine Bankdaten nie.', 'Set up your payout account (you give ID and bank details directly to our payment partner Stripe). We never see your bank details.')));
+        if (st !== 'ready') {
+          var b = H.el('button', 'btn pri', st === 'none' ? T('Auszahlungskonto einrichten', 'Set up payout account') : T('Einrichtung fortsetzen', 'Continue setup')); b.type = 'button'; b.id = 'gkConnectGo';
+          var m = H.el('p', 'pilot-msg'); m.setAttribute('aria-live', 'polite');
+          b.addEventListener('click', async function () {
+            b.disabled = true; var d = await H.apiCall('whitelabel-partner-billing', token, { action: 'connect_onboard' }).catch(function () { return { ok: false, data: {} }; }); b.disabled = false;
+            if (d.ok && d.data.url) { location.href = d.data.url; return; }
+            m.textContent = d.data && d.data.error === 'profile_missing' ? T('Bitte speichere zuerst deine Angaben oben.', 'Please save your details above first.') : T('Das hat nicht geklappt. Bitte versuche es gleich noch einmal.', 'That did not work. Please try again.');
+          });
+          cBox.append(b, m);
+        }
+      }).catch(function () {});
+    })();
     var stTitle = H.el('h4', null, T('Deine Abrechnungen', 'Your statements')); card.append(stTitle);
     var listBox = H.el('div'); card.append(listBox);
     box.append(card);
@@ -149,6 +171,14 @@
           var tdB = H.el('td'), pdf = H.el('button', 'btn sec', 'PDF'); pdf.type = 'button';
           pdf.addEventListener('click', async function () { var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'statement_pdf', statement_id: s.id }).catch(function () { return { ok: false }; }); if (d.ok && d.data.pdf_base64) download(d.data.filename, 'application/pdf', d.data.pdf_base64, true); });
           tdB.append(pdf);
+          if (s.status === 'issued' && s.connect_ready) {
+            var cp = H.el('button', 'btn pri', T('Per Stripe auszahlen', 'Pay via Stripe')); cp.type = 'button';
+            cp.addEventListener('click', async function () {
+              cp.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'pay_statement_connect', statement_id: s.id }).catch(function () { return { ok: false, data: {} }; });
+              msg.textContent = d.ok ? T('Überweisung ausgelöst.', 'Transfer sent.') : (d.data && d.data.error) || 'error'; load();
+            });
+            tdB.append(cp);
+          }
           if (s.status === 'issued') {
             var ref = input('text', 'gkStmtRef-' + s.id, '', 140); ref.placeholder = T('Referenz der Überweisung', 'Transfer reference'); ref.setAttribute('aria-label', T('Referenz der Überweisung', 'Transfer reference'));
             var paid = H.el('button', 'btn pri', T('Bezahlt', 'Mark paid')); paid.type = 'button';

@@ -10,7 +10,7 @@ const PARTNER = { partner: { id: 'p-1', partnerCode: 'beratung-nord', displayNam
   policy: { reviewHoldDays: 30, maxPaidBillingMonths: 3, tiers: [{ id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000 }] }, progress: { confirmedCustomers: 1, activeTier: { id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000 }, nextTier: null, customersUntilNextTier: 0 },
   counts: { confirmedCustomers: 1, pendingReview: 0, disqualified: 0 }, balances: [], ledger: [], payouts: [], referrals: [] };
 const ADMIN = { pilotEnabled: true, config: { pilotEnabled: true, reviewHoldDays: 30, maxPaidMonths: 3 }, overview: { partners: 0, confirmedCustomers: 0, pendingReviewReferrals: 0, pendingLedgerEntries: 0, approvedLedgerEntries: 0, auditEvents: 0, recentAuditAlerts: [], pendingOutboxEmails: 0, cronStale: false }, partners: [], referrals: [], ledger: [], payouts: [], auditLog: [] };
-const STMT = { id: '11111111-1111-4111-8111-111111111111', statement_number: 'GK-P-2026-000001', period_month: '2026-12', currency: 'EUR', total_minor: 2810, entry_count: 4, status: 'issued', payout_status: 'open', is_test: false, legal_name: 'Max Müller', partner_code: 'beratung-nord' };
+const STMT = { connect_ready: true, id: '11111111-1111-4111-8111-111111111111', statement_number: 'GK-P-2026-000001', period_month: '2026-12', currency: 'EUR', total_minor: 2810, entry_count: 4, status: 'issued', payout_status: 'open', is_test: false, legal_name: 'Max Müller', partner_code: 'beratung-nord' };
 const PDF_B64 = Buffer.from('%PDF-1.4\n%fixture\n').toString('base64');
 
 async function setup(ctx, user, recorded) {
@@ -29,6 +29,8 @@ async function setup(ctx, user, recorded) {
           links: [{ id: '22222222-2222-4222-8222-222222222222', campaign: 'instagram', label: 'instagram', product: 'plus', link: 'https://geld-kompass.com/app/?ref=beratung-nord&c=instagram', link_en: 'https://geld-kompass.com/app/?lang=en&ref=beratung-nord&c=instagram', clicks_total: 30, clicks_30d: 12, customers: 2, commission_eur_minor: 780 }] } });
         if (body?.action === 'create_link') return r.fulfill({ headers: cors, status: body.campaign === 'neu' ? 200 : 400, json: body.campaign === 'neu' ? { ok: true } : { error: 'invalid_campaign' } });
         if (body?.action === 'archive_link') return r.fulfill({ headers: cors, json: { ok: true } });
+        if (body?.action === 'connect_status') return r.fulfill({ headers: cors, json: { enabled: true, state: 'none' } });
+        if (body?.action === 'connect_onboard') return r.fulfill({ headers: cors, json: { enabled: true, url: BASE + '/konto/?connect=return&lang=de' } });
         if (body?.action === 'get_profile') return r.fulfill({ headers: cors, json: { profile: null, min_payout_minor: 2500 } });
         if (body?.action === 'save_profile') return r.fulfill({ headers: cors, status: /^[A-Z]{2}$/.test(body.country) ? 200 : 400, json: /^[A-Z]{2}$/.test(body.country) ? { ok: true } : { error: 'invalid_country' } });
         if (body?.action === 'list_statements') return r.fulfill({ headers: cors, json: { statements: [{ ...STMT, payout_status: 'in_transit' }] } });
@@ -37,6 +39,7 @@ async function setup(ctx, user, recorded) {
       if (p.endsWith('/whitelabel-partner-admin')) {
         if (body?.action === 'list_statements') return r.fulfill({ headers: cors, json: { statements: [STMT] } });
         if (body?.action === 'issue_statements') return r.fulfill({ headers: cors, json: { ok: true, results: [{ partner_id: 'a', currency: 'EUR', status: 'issued' }, { partner_id: 'b', currency: 'EUR', status: 'below_minimum' }] } });
+        if (body?.action === 'pay_statement_connect') return r.fulfill({ headers: cors, json: { ok: true, transfer_id: 'tr_1' } });
         if (body?.action === 'mark_statement_paid') return r.fulfill({ headers: cors, json: { ok: true } });
         if (body?.action === 'export_statements') return r.fulfill({ headers: cors, json: { csv: '﻿Belegnummer\r\n', csv_filename: 'x.csv', summary_pdf_base64: PDF_B64, summary_filename: 'u.pdf', count: 1 } });
         return r.fulfill({ headers: cors, json: ADMIN });
@@ -62,19 +65,20 @@ async function setup(ctx, user, recorded) {
         assert.ok(/12 \(30/.test(await p.locator('#gkPartnerLinks tbody tr').nth(1).textContent()), 'Klicks 30 Tage');
         assert.equal(await p.locator('#gkLinkProduct option').count(), 1, 'White-Label-Auswahl erst ab Stufe 3');
         await p.locator('#gkLinkName').fill('bad name!'); await p.locator('#gkLinkAdd').click();
-        await p.waitForFunction(() => document.querySelector('#gkPartnerLinks .pilot-msg').textContent.length > 3);
+        await p.locator('#gkPartnerLinks .pilot-msg').filter({ hasText: /\S{4}/ }).waitFor();
         assert.ok(/Buchstaben|letters/.test(await p.locator('#gkPartnerLinks .pilot-msg').textContent()), 'Fehlertext Kampagne');
         await p.locator('#gkLinkName').fill('neu'); await p.locator('#gkLinkAdd').click();
-        await p.waitForFunction(() => /angelegt|created/.test(document.querySelector('#gkPartnerLinks .pilot-msg').textContent));
+        await p.locator('#gkPartnerLinks .pilot-msg').filter({ hasText: /angelegt|created/ }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'create_link').pop().body.campaign, 'neu');
+        assert.ok(await p.locator('#gkConnectGo').count(), 'Auszahlungskonto einrichten sichtbar');
         assert.equal(await p.locator('#gkProfKind').inputValue(), 'private');
         assert.equal(await p.locator('#gkProfVat').isVisible(), false, 'Umsatzsteuer nur bei Firma');
         await p.locator('#gkProfKind').selectOption('company'); assert.equal(await p.locator('#gkProfVat').isVisible(), true);
         await p.locator('#gkProfName').fill('Max Müller'); await p.locator('#gkProfCompany').fill('ACME Ltd'); await p.locator('#gkProfStreet').fill('Hauptstraße 1'); await p.locator('#gkProfZip').fill('10115'); await p.locator('#gkProfCity').fill('Berlin'); await p.locator('#gkProfCountry').fill('D');
-        await p.locator('#gkProfSave').click(); await p.locator('#gkPartnerBilling .pilot-msg').filter({ hasText: /\S/ }).waitFor();
-        assert.ok(/2 Buchstaben|2-letter/.test(await p.locator('#gkPartnerBilling .pilot-msg').textContent()), 'Fehlertext für falschen Ländercode');
+        await p.locator('#gkProfSave').click(); await p.locator('#gkPartnerBilling > .pilot-msg').filter({ hasText: /\S/ }).waitFor();
+        assert.ok(/2 Buchstaben|2-letter/.test(await p.locator('#gkPartnerBilling > .pilot-msg').textContent()), 'Fehlertext für falschen Ländercode');
         await p.locator('#gkProfCountry').fill('DE'); await p.locator('#gkProfSave').click();
-        await p.waitForFunction(() => /Gespeichert|Saved/.test(document.querySelector('#gkPartnerBilling .pilot-msg').textContent));
+        await p.locator('#gkPartnerBilling > .pilot-msg').filter({ hasText: /Gespeichert|Saved/ }).waitFor();
         const saved = rec.filter((r) => r.body?.action === 'save_profile').pop().body;
         assert.deepEqual([saved.kind, saved.company_name, saved.country], ['company', 'ACME Ltd', 'DE']);
         assert.ok(await p.locator('#gkPartnerBilling td', { hasText: 'GK-P-2026-000001' }).count(), 'Abrechnung sichtbar');
@@ -90,13 +94,15 @@ async function setup(ctx, user, recorded) {
         const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true }); await setup(c, u, rec); const p = await c.newPage();
         await p.goto(`${BASE}/konto/?lang=${lang}`); await p.locator('#gkAdminBilling').waitFor({ state: 'visible' });
         await p.locator('#gkStmtMonth').fill('2026-12');
-        await p.locator('#gkStmtIssue').click(); await p.waitForFunction(() => /1 /.test(document.querySelector('#gkAdminBilling .pilot-msg').textContent));
+        await p.locator('#gkStmtIssue').click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /1 / }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'issue_statements').pop().body.period_month, '2026-12');
+        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.waitForTimeout(150);
+        assert.equal(rec.filter((r) => r.body?.action === 'pay_statement_connect').pop().body.statement_id, STMT.id);
         const before = rec.filter((r) => r.body?.action === 'mark_statement_paid').length;
         await p.locator('#gkAdminBilling button', { hasText: /Bezahlt|Mark paid/ }).click();
         assert.equal(rec.filter((r) => r.body?.action === 'mark_statement_paid').length, before, 'ohne Referenz kein Aufruf');
         await p.locator(`#gkStmtRef-${STMT.id}`).fill('WISE-1'); await p.locator('#gkAdminBilling button', { hasText: /Bezahlt|Mark paid/ }).click();
-        await p.waitForFunction((n) => true, 0); await p.waitForTimeout(150);
+        await p.waitForTimeout(150);
         assert.equal(rec.filter((r) => r.body?.action === 'mark_statement_paid').pop().body.payment_reference, 'WISE-1');
         const d1 = p.waitForEvent('download'); await p.locator('#gkStmtExport').click(); assert.equal((await d1).suggestedFilename().length > 0, true); await c.close();
       }
