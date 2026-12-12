@@ -6,7 +6,7 @@ import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
-import { isOneTimePass, oneTimeNetMinor } from "../../../whitelabel-partner-policy.mjs";
+import { isOneTimeItem, oneTimeNetMinor, oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
   if (!pi) return;
@@ -182,7 +182,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
 async function recordPartnerPass(sess: Stripe.Checkout.Session, eventId: string, livemode: boolean) {
   const item = sess.metadata?.gk_item || "";
   const code = sess.metadata?.gk_partner_ref || "";
-  if (sess.mode !== "payment" || !isOneTimePass(item) || !code || sess.payment_status !== "paid") return;
+  if (sess.mode !== "payment" || !isOneTimeItem(item) || !code || sess.payment_status !== "paid") return;
   const store = pgPartnerStore();
   if (!await isPartnerPilotActive(store)) return;
   const piId = typeof sess.payment_intent === "string" ? sess.payment_intent : sess.payment_intent?.id;
@@ -201,7 +201,7 @@ async function recordPartnerPass(sess: Stripe.Checkout.Session, eventId: string,
   const common = {
     partnerCodeRaw: code, stripeSubscriptionId: `pass:${piId}`, stripeCustomerId: `pass-cust:${piId}`, customerUserId: userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null,
     customerEmail: email, companyTaxId: null, companyLabel: email, plan: "plus" as const, interval: "once" as const, livemode, stripeEventId: eventId,
-    campaign: sess.metadata?.gk_partner_campaign || null,
+    campaign: sess.metadata?.gk_partner_campaign || null, onceNote: oneTimeNote(item),
   };
   await engine.recordInvoicePaid({
     ...common,

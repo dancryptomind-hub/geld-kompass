@@ -1,6 +1,8 @@
 // POST { item: "workbook"|"report"|"plus_yearly"|"plus_5y"|"plus_10y" | plan:"professional"|"business", interval:"month"|"year",
 //        asset:"BTC"|"USDT"|"USDC", network, lang?, email? }
 // → Bestellung mit exaktem Betrag, Adresse, QR-Code und Ablaufzeit. Freischaltung erst nach bestätigtem Eingang (crypto-watch / crypto-status).
+import { isOneTimeItem } from "../../../whitelabel-partner-policy.mjs";
+import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import QRCode from "npm:qrcode@1.5.4";
 import { handle, json, HttpError, readJson, rateLimit, sql, userFrom, CATALOG } from "../_shared/billing.ts";
@@ -54,7 +56,9 @@ Deno.serve(handle(async (req) => {
   // Partner-Programm: Empfehlungscode nur für Plus-Jahr und White-Label; ein ungültiger Code ändert den Kauf nicht.
   let partnerCode: string | null = null;
   const product = cryptoPartnerProduct({ item, plan, interval });
-  if (product && body.partner_ref && user) {
+  if (product && isOneTimeItem(item)) {
+    partnerCode = await resolveOneTimePartner(body.partner_ref, user && user.email_confirmed_at ? { id: user.id, email: user.email } : null).catch(() => null);
+  } else if (product && body.partner_ref && user) {
     const store = pgPartnerStore();
     if (await isPartnerPilotActive(store).catch(() => false)) {
       const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())

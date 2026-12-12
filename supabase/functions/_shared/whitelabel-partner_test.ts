@@ -1186,15 +1186,18 @@ Deno.test("Krypto: Plus-Jahr wird wie Kartenzahlung gebucht, mit Transaktion, M�
   assertEquals([...store.ledger.values()].length, 1);
 });
 
-Deno.test("Krypto: nur Plus-Jahr, Einmalpakete und White-Label zählen; Arbeitsbuch und Report, fehlende Transaktion oder fehlender Code nicht", () => {
+Deno.test("Krypto: Plus-Jahr, Einmalkäufe (Pässe, Arbeitsbuch, Report) und White-Label zählen; fehlende Transaktion, fehlender Code oder Käufer ohne Kennung nicht", () => {
   assertEquals(cryptoPartnerProduct({ item: "plus_5y", plan: null, interval: null }), { plan: "plus", interval: "once" }); // Einmalpaket zählt seit Dans Entscheidung
   assertEquals(cryptoPartnerProduct({ item: "plus_10y", plan: null, interval: null }), { plan: "plus", interval: "once" });
-  assertEquals(cryptoPartnerProduct({ item: "workbook", plan: null, interval: null }), null);
+  assertEquals(cryptoPartnerProduct({ item: "workbook", plan: null, interval: null }), { plan: "plus", interval: "once" }); // Dan 13.12.2026
+  assertEquals(cryptoPartnerProduct({ item: "report", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  assertEquals(cryptoPartnerProduct({ item: "unbekannt", plan: null, interval: null }), null);
   assertEquals(cryptoPartnerProduct({ item: "wl", plan: "business", interval: "year" }), { plan: "business", interval: "year" });
-  assertEquals(cryptoPartnerParams(cryptoRow({ item: "report" })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ item: "report" }))?.base.onceNote, "Freiheits-Report");
   assertEquals(cryptoPartnerParams(cryptoRow({ tx_key: null })), null);
   assertEquals(cryptoPartnerParams(cryptoRow({ partner_code: null })), null);
-  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null, email: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null }))?.base.customerUserId, null); // Gast mit E-Mail zählt
 });
 
 Deno.test("Krypto: Verlängerung derselben Monatslizenz zählt als nächste Zahlung (max. 3), Jahreslizenz nur die erste", async () => {
@@ -1292,15 +1295,55 @@ Deno.test("Einmalpaket per Wise: Staffelsatz × Netto, einmalig, Wiederholung do
   assertEquals((await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 100, "r3", store)).adjusted, false);
 });
 
-Deno.test("Wise: nur 5-/10-Jahres-Pakete in EUR mit Code, Nutzer und Überweisungsnummer zählen (absichtlich unzulässige Fälle)", async () => {
+Deno.test("Wise: nur Einmalkäufe in EUR mit Code, Käufer-Kennung und Überweisungsnummer zählen (absichtlich unzulässige Fälle)", async () => {
   assertEquals(wisePartnerParams(wiseRow())?.base.interval, "once");
   assertEquals(wisePartnerParams(wiseRow({ item: "plus_yearly" })), null);
-  assertEquals(wisePartnerParams(wiseRow({ item: "workbook" })), null);
+  assertEquals(wisePartnerParams(wiseRow({ item: "workbook" }))?.base.onceNote, "Arbeitsbuch");
   assertEquals(wisePartnerParams(wiseRow({ partner_code: null })), null);
-  assertEquals(wisePartnerParams(wiseRow({ user_id: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ user_id: null, email: null })), null); // Gast ganz ohne Kennung: kein Selbstkauf-Schutz möglich
   assertEquals(wisePartnerParams(wiseRow({ wise_transfer_id: null })), null);
   assertEquals(wisePartnerParams(wiseRow({ currency: "GBP" })), null);
   const { store } = setupLocked();
   assertEquals((await bookWisePartnerPayment(wiseRow({ item: "plus_yearly" }), store)).booked, false);
   assertEquals(store.referrals.size, 0);
+});
+
+Deno.test("Arbeitsbuch und Report: einmalig Staffelsatz × Netto je Weg (Karte, Krypto, Wise), Vermerk je Produkt, Erstattung bucht zurück", async () => {
+  const { store, engine } = setupLocked();
+  // Karte: Arbeitsbuch 9,99 € brutto, 19 % USt = 1,59 €, Stripe-Gebühr 0,40 € → Netto 8,00 €; 10 % → 0,80 €
+  const net = oneTimeNetMinor({ amountMinor: 999, taxMinor: 159, feeMinor: 40 });
+  assertEquals(net.netMinor, 800);
+  const base = { stripeEventId: "evw1", livemode: false, partnerCodeRaw: "partner-gamma", stripeSubscriptionId: "pass:pi_wb", stripeCustomerId: "pass-cust:pi_wb", customerEmail: "gast@privat.example", customerUserId: null, plan: "plus" as const, interval: "once" as const, onceNote: "Arbeitsbuch" };
+  const card = await engine.recordInvoicePaid({ ...base, invoice: { id: "pi:pi_wb", status: "paid", currency: "eur", amount_paid: 999 - net.feeMinor, tax: net.taxMinor } });
+  assertEquals(card.entry?.commissionMinor, 80); assertEquals(card.entry?.note, "Arbeitsbuch");
+  // Krypto: Report 14,99 € ohne USt/Gebühr → 1,50 € (10 % von 14,99 gerundet)
+  const c = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-REP1", item: "report", amount_cents: 1499, tx_key: "tx_rep1", user_id: null, email: "gast2@privat.example" }), store);
+  assertEquals(c.booked, true); assertEquals(c.entry?.note, "Freiheits-Report"); assertEquals(c.entry?.commissionMinor, 150);
+  // Wise: Arbeitsbuch 9,99 € → 1,00 €; Wiederholung bucht nichts doppelt
+  const w = await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-1A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTWB1" }), store);
+  assertEquals(w.booked, true); assertEquals(w.entry?.commissionMinor, 100); assertEquals(w.entry?.note, "Arbeitsbuch");
+  assertEquals((await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-1A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTWB1" }), store)).duplicate, true);
+  // Erstattung nimmt die Provision zurück
+  const rf = await bookWisePartnerRefund("GK-WISE-WB-1A2B3C4D", 999, "r1", store);
+  assertEquals(rf.entry?.commissionMinor, -100);
+  const cardRefund = await engine.recordRefundOrChargeback({ stripeEventId: "evw-r", livemode: false, kind: "refund", stripeInvoiceId: "pi:pi_wb", stripeRefundId: "re_wb", refundDeltaGrossMinor: 999 });
+  assertEquals(cardRefund.entry?.commissionMinor, -80);
+});
+
+Deno.test("Staffel: Abo, Pässe, Arbeitsbuch und Report zählen zusammen, jeder bestätigte Verkauf eine Zählung (Abo einmal je Abo, Einmalkauf einmal je Kauf)", async () => {
+  const { store, engine } = setupLocked(); // Partner startet mit 3 bestätigten
+  const day0 = "2026-12-01T10:00:00.000Z", day31 = "2026-12-31T10:00:00.000Z";
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S1", item: "workbook", amount_cents: 999, tx_key: "tx_s1", user_id: null, email: "s1@privat.example", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S2", item: "report", amount_cents: 1499, tx_key: "tx_s2", user_id: null, email: "s2@privat.example", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S3", item: "plus_5y", amount_cents: 14900, tx_key: "tx_s3", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S4", item: "plus_yearly", amount_cents: 3900, tx_key: "tx_s4", user_id: "22222222-2222-4222-8222-222222222222", email: "s4@privat.example", paid_at: day0 }), store);
+  const before = store.partners.get("partner-3")!.confirmedCustomersCount;
+  assertEquals(before, 3);
+  await engine.confirmDue(day31);
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 3 + 4); // jeder Verkauf einmal
+  // eine Vollerstattung in der Prüffrist nimmt den Verkauf aus der Zählung (hier: noch nicht bestätigter Kauf)
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S5", item: "workbook", amount_cents: 999, tx_key: "tx_s5", user_id: null, email: "s5@privat.example", paid_at: day31 }), store);
+  await engine.recordRefundOrChargeback({ stripeEventId: "e5", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-S5", stripeRefundId: "r5", refundDeltaGrossMinor: 999 });
+  await engine.confirmDue("2027-02-15T10:00:00.000Z");
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 7);
 });

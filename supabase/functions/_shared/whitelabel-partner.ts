@@ -573,6 +573,7 @@ export class PartnerPilotEngine {
     paidAtIso?: string;
     ignoreLicensesCreatedAfter?: string | null;
     campaign?: string | null;
+    onceNote?: string | null; // Vermerk der Einmalbuchung (z. B. Arbeitsbuch); Standard "Einmalpaket"
     payment?: { provider: "stripe" | "crypto" | "wise"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
   }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
@@ -707,7 +708,7 @@ export class PartnerPilotEngine {
       note: lifetime && !isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime: false })
         ? `Zahlung ${nextMonthIndex} (lebenslang)`
         : interval === "once"
-        ? "Einmalpaket"
+        ? params.onceNote || "Einmalpaket"
         : interval === "year"
         ? `Jahreszahlung ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.year}`
         : `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.month}`,

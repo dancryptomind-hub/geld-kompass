@@ -1,6 +1,7 @@
 // Krypto-Zahlung → Partnerbuchung. Gleiche Regeln wie bei Kartenzahlung (Satz, Zahlungsnummer, 30-Tage-Prüfung, Nettobetrag);
 // nur die Kennungen sind eigene: Rechnung = "crypto:<Bestellung>", Abo = "crypto-sub:<Nutzer>:<Tarif>" (bleibt bei Verlängerung gleich).
 import { sql } from "./billing.ts";
+import { oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
 import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./whitelabel-partner.ts";
 
 export type CryptoPaymentRow = {
@@ -8,24 +9,24 @@ export type CryptoPaymentRow = {
   amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null; partner_campaign?: string | null;
 };
 
-// Nur Plus-Jahr und White-Label-Laufzeiten sind provisionspflichtig. 5-/10-Jahres-Pässe, Arbeitsbuch und Report nicht.
+// Provisionspflichtig: Plus-Jahr, White-Label-Laufzeiten und Einmalkäufe (5-/10-Jahres-Pässe, Arbeitsbuch, Freiheits-Report).
 export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan" | "interval">): { plan: "plus" | "professional" | "business"; interval: "month" | "year" | "once" } | null {
   if (row.plan === "professional" || row.plan === "business") return { plan: row.plan, interval: row.interval === "year" ? "year" : "month" };
   if (row.item === "plus_yearly") return { plan: "plus", interval: "year" };
-  if (row.item === "plus_5y" || row.item === "plus_10y") return { plan: "plus", interval: "once" }; // Einmalpaket: eine Provision je Kauf
+  if (row.item === "plus_5y" || row.item === "plus_10y" || row.item === "workbook" || row.item === "report") return { plan: "plus", interval: "once" }; // Einmalpaket: eine Provision je Kauf
   return null;
 }
 
 export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
   const product = cryptoPartnerProduct(row);
-  if (!product || !row.partner_code || !row.user_id || !row.tx_key) return null;
+  if (!product || !row.partner_code || (!row.user_id && !row.email) || !row.tx_key) return null; // Gäste (Arbeitsbuch/Report) haben nur die E-Mail
   const paidAtIso = row.paid_at ? new Date(row.paid_at).toISOString() : new Date().toISOString();
   const base = {
     partnerCodeRaw: row.partner_code,
     // Einmalpakete sind je Kauf eigene Empfehlung (Kennung enthält die Bestellung); Abos und Lizenzen behalten eine feste Kennung je Nutzer.
-    stripeSubscriptionId: product.interval === "once" ? `crypto-sub:${row.user_id}:plus-pass:${row.reference}` : `crypto-sub:${row.user_id}:${product.plan}`,
-    stripeCustomerId: product.interval === "once" ? `crypto-cust:${row.user_id}:plus-pass:${row.reference}` : `crypto-cust:${row.user_id}:${product.plan}`,
-    customerUserId: row.user_id,
+    stripeSubscriptionId: product.interval === "once" ? `crypto-sub:${row.user_id ?? "guest"}:once:${row.reference}` : `crypto-sub:${row.user_id}:${product.plan}`,
+    stripeCustomerId: product.interval === "once" ? `crypto-cust:${row.user_id ?? "guest"}:once:${row.reference}` : `crypto-cust:${row.user_id}:${product.plan}`,
+    customerUserId: row.user_id ?? null,
     customerEmail: row.email,
     companyTaxId: null as string | null,
     companyLabel: row.email,
@@ -34,6 +35,7 @@ export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
     livemode,
     stripeEventId: `crypto:${row.reference}`,
     campaign: row.partner_campaign || null,
+    onceNote: oneTimeNote(row.item),
   };
   return {
     base,
