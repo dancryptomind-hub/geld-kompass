@@ -156,6 +156,14 @@
     var issue = H.el('button', 'btn pri', T('Abrechnungen erstellen', 'Issue statements')); issue.type = 'button'; issue.id = 'gkStmtIssue';
     var exp = H.el('button', 'btn sec', T('Export fürs Steuerbüro (CSV + PDF)', 'Export for tax adviser (CSV + PDF)')); exp.type = 'button'; exp.id = 'gkStmtExport';
     acts.append(issue, exp); card.append(field(H, T('Monat', 'Month'), month), acts, msg);
+    var balBox = H.el('p', 'pilot-note'); balBox.id = 'gkConnectBalance'; balBox.hidden = true; card.insertBefore(balBox, msg);
+    H.apiCall('whitelabel-partner-admin', token, { action: 'connect_balance' }).then(function (r) {
+      if (!r.ok || !r.data || r.data.enabled !== true) return;
+      var short = (r.data.due || []).filter(function (x) { return x.covered === false; });
+      balBox.hidden = false;
+      balBox.textContent = short.length ? short.map(function (x) { return T('Stripe-Guthaben reicht nicht für offene Belege in ' + x.currency + ': es fehlen ' + H.fmtMoney(x.missing_minor, x.currency) + '. Bitte vor dem Auszahlen auffüllen.', 'Stripe balance does not cover open statements in ' + x.currency + ': ' + H.fmtMoney(x.missing_minor, x.currency) + ' missing. Please top up before paying out.'); }).join(' ')
+        : T('Stripe-Guthaben deckt alle offenen Belege.', 'Stripe balance covers all open statements.');
+    }).catch(function () {});
     var listBox = H.el('div'); card.append(listBox); box.append(card);
     var labels = { issued: T('erstellt', 'issued'), no_entries: T('nichts offen', 'nothing open'), below_minimum: T('unter Mindestbetrag, Übertrag', 'below minimum, carried'), profile_missing: T('Stammdaten fehlen', 'profile missing') };
     function load() {
@@ -175,7 +183,10 @@
             var cp = H.el('button', 'btn pri', T('Per Stripe auszahlen', 'Pay via Stripe')); cp.type = 'button';
             cp.addEventListener('click', async function () {
               cp.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'pay_statement_connect', statement_id: s.id }).catch(function () { return { ok: false, data: {} }; });
-              msg.textContent = d.ok ? T('Überweisung ausgelöst.', 'Transfer sent.') : (d.data && d.data.error) || 'error'; load();
+              var e = d.data && d.data.error;
+              msg.textContent = d.ok ? T('Überweisung ausgelöst.', 'Transfer sent.') : e === 'insufficient_balance'
+                ? T('Auszahlung angehalten: Dein Stripe-Guthaben reicht nicht. Es fehlen ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + '. Bitte Guthaben auffüllen (Stripe-Dashboard → Guthaben → Aufladen) und erneut versuchen.', 'Payout held: your Stripe balance is too low. ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + ' is missing. Please top up your balance (Stripe Dashboard → Balances → Add to balance) and try again.')
+                : e || 'error'; load();
             });
             tdB.append(cp);
           }

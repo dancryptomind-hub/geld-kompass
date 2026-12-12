@@ -39,7 +39,8 @@ async function setup(ctx, user, recorded) {
       if (p.endsWith('/whitelabel-partner-admin')) {
         if (body?.action === 'list_statements') return r.fulfill({ headers: cors, json: { statements: [STMT] } });
         if (body?.action === 'issue_statements') return r.fulfill({ headers: cors, json: { ok: true, results: [{ partner_id: 'a', currency: 'EUR', status: 'issued' }, { partner_id: 'b', currency: 'EUR', status: 'below_minimum' }] } });
-        if (body?.action === 'pay_statement_connect') return r.fulfill({ headers: cors, json: { ok: true, transfer_id: 'tr_1' } });
+        if (body?.action === 'connect_balance') return r.fulfill({ headers: cors, json: { enabled: true, available: { eur: 1000 }, due: [{ currency: 'EUR', due_minor: 2810, have_minor: 1000, need_minor: 2810, missing_minor: 1810, covered: false }] } });
+        if (body?.action === 'pay_statement_connect') return body.__short ? r.fulfill({ headers: cors, status: 422, json: { ok: false, error: 'insufficient_balance', currency: 'EUR', missing_minor: 1810 } }) : r.fulfill({ headers: cors, status: 422, json: { ok: false, error: 'insufficient_balance', currency: 'EUR', missing_minor: 1810 } });
         if (body?.action === 'mark_statement_paid') return r.fulfill({ headers: cors, json: { ok: true } });
         if (body?.action === 'export_statements') return r.fulfill({ headers: cors, json: { csv: '﻿Belegnummer\r\n', csv_filename: 'x.csv', summary_pdf_base64: PDF_B64, summary_filename: 'u.pdf', count: 1 } });
         return r.fulfill({ headers: cors, json: ADMIN });
@@ -96,7 +97,8 @@ async function setup(ctx, user, recorded) {
         await p.locator('#gkStmtMonth').fill('2026-12');
         await p.locator('#gkStmtIssue').click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /1 / }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'issue_statements').pop().body.period_month, '2026-12');
-        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.waitForTimeout(150);
+        assert.ok(/fehlen|missing/.test(await p.locator('#gkConnectBalance').textContent()), 'Hinweis Guthaben auffüllen');
+        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /auffüllen|top up/ }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'pay_statement_connect').pop().body.statement_id, STMT.id);
         const before = rec.filter((r) => r.body?.action === 'mark_statement_paid').length;
         await p.locator('#gkAdminBilling button', { hasText: /Bezahlt|Mark paid/ }).click();

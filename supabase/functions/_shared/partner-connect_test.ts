@@ -46,3 +46,13 @@ Deno.test("Connect: bereit nur mit aktiven Überweisungen UND Auszahlung UND nic
   assertEquals(readiness(acct("active", "active", "past_due")).requirements_due, true);
   assertEquals(readiness({}).ready, false);
 });
+
+import { coverage } from "./partner-connect.ts";
+Deno.test("Connect: Deckung je Währung – genug, zu wenig, andere Währung zählt nicht, kein negatives Guthaben", () => {
+  assertEquals(coverage({ eur: 5000 }, "EUR", 2810), { have_minor: 5000, need_minor: 2810, missing_minor: 0, covered: true });
+  assertEquals(coverage({ eur: 1000 }, "EUR", 2810).missing_minor, 1810);
+  assertEquals(coverage({ eur: 1000 }, "EUR", 1000).covered, true);
+  assertEquals(coverage({ eur: 99999 }, "GBP", 2500), { have_minor: 0, need_minor: 2500, missing_minor: 2500, covered: false });
+  assertEquals(coverage({ eur: -500 }, "EUR", 100).covered, false);
+  assertEquals(coverage({}, "EUR", 1).covered, false);
+});

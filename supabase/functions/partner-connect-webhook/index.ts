@@ -5,12 +5,16 @@ import { applyConnectEvent, connectEnvEnabled } from "../_shared/partner-connect
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method_not_allowed", { status: 405 });
-  const secret = Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET") || "";
-  if (!connectEnvEnabled() || !secret) return new Response("not_enabled", { status: 503 });
+  // Zwei Ziele bei Stripe, je eigenes Geheimnis: Snapshot (v1: transfer.*, payout.*) und Thin (v2: Konto-Änderungen).
+  const secrets = [Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET"), Deno.env.get("STRIPE_CONNECT_THIN_WEBHOOK_SECRET")].filter(Boolean) as string[];
+  if (!connectEnvEnabled() || !secrets.length) return new Response("not_enabled", { status: 503 });
   const raw = await req.text();
   const sig = req.headers.get("stripe-signature") || "";
   let ev: { type: string; account?: string; data?: { object?: Record<string, unknown> }; related_object?: { id?: string } };
-  try { ev = await stripe().webhooks.constructEventAsync(raw, sig, secret) as unknown as typeof ev; } catch { return new Response("invalid_signature", { status: 400 }); }
+  let parsed: typeof ev | null = null;
+  for (const secret of secrets) { try { parsed = await stripe().webhooks.constructEventAsync(raw, sig, secret) as unknown as typeof ev; break; } catch { /* nächstes Geheimnis */ } }
+  if (!parsed) return new Response("invalid_signature", { status: 400 });
+  ev = parsed;
   try {
     const done = await applyConnectEvent(ev);
     return Response.json({ ok: true, done });

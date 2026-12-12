@@ -21,7 +21,19 @@ export const stripeV2Fetch: StripeFetch = async (path, init) => {
   return { status: res.status, json: await res.json().catch(() => ({})) };
 };
 
-export class ConnectError extends Error { constructor(public code: string, public detail = "") { super(code); } }
+export class ConnectError extends Error { constructor(public code: string, public detail = "", public extra: Record<string, unknown> = {}) { super(code); } }
+
+// Deckung: Überweisungen kommen aus unserem Stripe-Guthaben. Zahlungen von Krypto-Kunden landen dort nicht, dafür muss aufgeladen werden (Top-up).
+export function coverage(available: Record<string, number>, currency: string, amountMinor: number) {
+  const have = Math.max(0, Math.floor(Number(available[currency.toLowerCase()]) || 0));
+  return { have_minor: have, need_minor: amountMinor, missing_minor: Math.max(0, amountMinor - have), covered: have >= amountMinor };
+}
+export async function stripeAvailableBalance(): Promise<Record<string, number>> {
+  const b = await stripe().balance.retrieve();
+  const out: Record<string, number> = {};
+  for (const a of b.available || []) out[String(a.currency).toLowerCase()] = (out[String(a.currency).toLowerCase()] || 0) + a.amount;
+  return out;
+}
 const must = (r: { status: number; json: Record<string, unknown> }, code: string) => {
   if (r.status >= 300) throw new ConnectError(code, String((r.json.error as Record<string, unknown> | undefined)?.message || r.status).slice(0, 200));
   return r.json;
@@ -63,7 +75,7 @@ export async function refreshConnect(partnerId: string, f: StripeFetch = stripeV
 }
 
 // Beleg per Überweisung auszahlen. Gleicher Beleg = gleicher Schlüssel: ein Wiederholen erzeugt nie eine zweite Überweisung.
-export async function payStatementViaConnect(statementId: string, byUserId: string, deps: { f?: StripeFetch; transfer?: (a: { amount: number; currency: string; destination: string; group: string; key: string; meta: Record<string, string> }) => Promise<string> } = {}) {
+export async function payStatementViaConnect(statementId: string, byUserId: string, deps: { f?: StripeFetch; balance?: () => Promise<Record<string, number>>; transfer?: (a: { amount: number; currency: string; destination: string; group: string; key: string; meta: Record<string, string> }) => Promise<string> } = {}) {
   const f = deps.f || stripeV2Fetch;
   const rows = await sql()`select s.*, c.stripe_account_id, c.livemode as acct_live from billing.whitelabel_partner_statements s join billing.whitelabel_partner_connect c on c.partner_id=s.partner_id where s.id=${statementId}::uuid`;
   const s = rows[0];
@@ -74,6 +86,12 @@ export async function payStatementViaConnect(statementId: string, byUserId: stri
   if (!rd?.ready) throw new ConnectError("connect_not_ready");
   const amount = Number(s.total_minor);
   if (!(amount > 0)) throw new ConnectError("invalid_amount");
+  // Deckung prüfen, bevor Geld bewegt wird. Fehlt Guthaben, bleibt der Beleg offen und wird im Prüfprotokoll vermerkt.
+  const cov = coverage(await (deps.balance || stripeAvailableBalance)(), String(s.currency), amount);
+  if (!cov.covered) {
+    await sql()`insert into billing.whitelabel_partner_audit_log(event_type,partner_id,actor_user_id,details) values('payout_held_insufficient_balance',${String(s.partner_id)}::uuid,${byUserId}::uuid,${JSON.stringify({ statement: s.statement_number, currency: s.currency, ...cov })}::jsonb)`;
+    throw new ConnectError("insufficient_balance", "", { currency: s.currency, ...cov });
+  }
   const key = `gk-stmt-${statementId}`;
   const create = deps.transfer || (async (a) => {
     const t = await stripe().transfers.create({ amount: a.amount, currency: a.currency.toLowerCase(), destination: a.destination, transfer_group: a.group, metadata: a.meta, description: `Provisionsabrechnung ${a.meta.statement_number}` }, { idempotencyKey: a.key });

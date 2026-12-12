@@ -22,7 +22,7 @@ import {
 } from "../_shared/whitelabel-partner.ts";
 import { statementPdf, monthSummaryPdf, statementsCsv } from "../_shared/partner-docs.ts";
 import { b64, toDoc } from "../_shared/partner-statements.ts";
-import { ConnectError, connectActive, payStatementViaConnect } from "../_shared/partner-connect.ts";
+import { ConnectError, connectActive, coverage, payStatementViaConnect, stripeAvailableBalance } from "../_shared/partner-connect.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function dispatchPartnerInviteMail(params: {
@@ -282,6 +282,13 @@ Deno.serve(handle(async (req) => {
       const summary = await monthSummaryPdf(period, docs.map((d) => ({ statement_number: d.statement_number, legal_name: d.partner_snapshot.legal_name, country: d.partner_snapshot.country, currency: d.currency, total_minor: d.total_minor, payout_status: d.payout_status, is_test: d.is_test })));
       return json(req, { csv: statementsCsv(docs), csv_filename: `provisionsabrechnungen-${period}.csv`, summary_pdf_base64: b64(summary), summary_filename: `uebersicht-${period}.pdf`, count: docs.length });
     }
+    // Stripe-Guthaben je Währung gegen offene Belege: zeigt, ob vor dem Auszahlen aufgeladen werden muss.
+    if (action === "connect_balance") {
+      if (!await connectActive()) return json(req, { enabled: false });
+      const avail = await stripeAvailableBalance().catch(() => null);
+      const due = await db`select currency, sum(total_minor)::int as total from billing.whitelabel_partner_statements where status='issued' and (${includeTest} or is_test=false) group by currency`;
+      return json(req, { enabled: true, available: avail, due: due.map((d) => ({ currency: d.currency, due_minor: Number(d.total), ...(avail ? coverage(avail, String(d.currency), Number(d.total)) : {}) })) });
+    }
     if (action === "pay_statement_connect") {
       const id = String(body.statement_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "invalid_statement_id");
@@ -290,6 +297,7 @@ Deno.serve(handle(async (req) => {
         const r = await payStatementViaConnect(id, user.id);
         return json(req, { ok: true, transfer_id: r.transferId });
       } catch (e) {
+        if (e instanceof ConnectError && e.code === "insufficient_balance") return json(req, { ok: false, error: e.code, ...e.extra }, 422);
         if (e instanceof ConnectError) throw new HttpError(e.code === "statement_not_open" ? 409 : 422, e.code);
         throw e;
       }
