@@ -117,7 +117,7 @@ assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12-e');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-f');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
@@ -202,9 +202,9 @@ console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt 
 
 // Einmalpakete (Plus 5/10 Jahre)
 {
-  const { oneTimeNetMinor, isOneTimePass, isEligiblePayment, commissionBasisMinor, calculateCommissionMinor, PARTNER_POLICY } = await import('../whitelabel-partner-policy.mjs');
-  assert.deepEqual(['plus_5y', 'plus_10y'].map(isOneTimePass), [true, true]);
-  for (const x of ['plus_yearly', 'plus_monthly', 'workbook', 'report', '', null]) assert.equal(isOneTimePass(x), false, String(x));
+  const { oneTimeNetMinor, isOneTimeItem, isEligiblePayment, commissionBasisMinor, calculateCommissionMinor, PARTNER_POLICY } = await import('../whitelabel-partner-policy.mjs');
+  assert.deepEqual(['plus_5y', 'plus_10y', 'workbook', 'report'].map(isOneTimeItem), [true, true, true, true]);
+  for (const x of ['plus_yearly', 'plus_monthly', 'whitelabel_pro', '', null]) assert.equal(isOneTimeItem(x), false, String(x));
   assert.equal(PARTNER_POLICY.maxPaidPayments.once, 1);
   assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 1 }), true);
   assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2 }), false, 'ein Einmalpaket zählt nur einmal');
