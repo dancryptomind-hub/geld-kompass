@@ -86,3 +86,19 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
   assert.ok(js.includes(cfg.match(/functions:\s*"([^"]+)"/)[1]),'Funktions-Adresse gleich');
   assert.ok(js.includes(cfg.match(/apikey:\s*"([^"]+)"/)[1]),'öffentlicher Schlüssel gleich');
 }
+
+// Dan 13.12.2026: keine Zusage zu manueller Auszahlung, Ländern oder Währungen; Werbehinweis nur in Bedingungen und Akademie.
+{
+  const { readFileSync } = await import('node:fs');
+  const assertM = (await import('node:assert/strict')).default;
+  const terms = readFileSync('partner-bedingungen/index.html', 'utf8');
+  const pages = ['partner/index.html', 'en/partner/index.html'].map((f) => readFileSync(f, 'utf8'));
+  for (const bad of [/Banküberweisung/, /per Überweisung/, /nur auf Anfrage/, /bank transfer/i, /on request only/i, /werden derzeit nicht ausgezahlt/, /not paid out/])
+    assertM.doesNotMatch(terms, bad, `Bedingungen: ${bad}`);
+  for (const p of pages) {
+    assertM.doesNotMatch(p, /kennzeichne Werbung|label advertising/i, 'Werbehinweis gehört nicht auf die Partnerseite');
+    assertM.doesNotMatch(p, /in EUR, GBP oder USD|in EUR, GBP or USD|nicht in jedes Land|not possible in every country/i, 'Partnerseite: keine Zusage zu Währungen/Ländern');
+  }
+  assertM.match(terms, /Werbehinweis/, 'Werbehinweis bleibt in den Bedingungen (DE)');
+  assertM.match(terms, /advertising disclosure/, 'Werbehinweis bleibt in den Bedingungen (EN)');
+}

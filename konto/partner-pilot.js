@@ -769,8 +769,8 @@
     var footNote = el('p', 'pilot-note');
     footNote.append(
       document.createTextNode(T(
-        'Regeln: Auszahlung nur für die ersten 3 tatsächlich bezahlten Monate je Neukunde auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Manuelle monatliche Abrechnung, keine automatische Auszahlung. ',
-        'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Manual monthly settlement, no automatic payouts. '
+        'Regeln: Auszahlung nur für die ersten 3 tatsächlich bezahlten Monate je Neukunde auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Monatliche Abrechnung ab 25 je Währung. ',
+        'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Monthly statement from 25 per currency. '
       ))
     );
     var capY = (policy.maxPaidPayments && policy.maxPaidPayments.year) || 1;
