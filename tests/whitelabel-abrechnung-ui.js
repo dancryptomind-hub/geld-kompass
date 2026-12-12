@@ -25,6 +25,10 @@ async function setup(ctx, user, recorded) {
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       if (p.endsWith('/user')) return r.fulfill({ headers: cors, json: user });
       if (p.endsWith('/whitelabel-partner-billing')) {
+        if (body?.action === 'list_links') return r.fulfill({ headers: cors, json: { whitelabel_allowed: false, base: { id: null, campaign: '', label: '', product: 'plus', link: 'https://geld-kompass.com/app/?ref=beratung-nord', link_en: 'https://geld-kompass.com/app/?lang=en&ref=beratung-nord', clicks_total: 9, clicks_30d: 4, customers: 1, commission_eur_minor: 390 },
+          links: [{ id: '22222222-2222-4222-8222-222222222222', campaign: 'instagram', label: 'instagram', product: 'plus', link: 'https://geld-kompass.com/app/?ref=beratung-nord&c=instagram', link_en: 'https://geld-kompass.com/app/?lang=en&ref=beratung-nord&c=instagram', clicks_total: 30, clicks_30d: 12, customers: 2, commission_eur_minor: 780 }] } });
+        if (body?.action === 'create_link') return r.fulfill({ headers: cors, status: body.campaign === 'neu' ? 200 : 400, json: body.campaign === 'neu' ? { ok: true } : { error: 'invalid_campaign' } });
+        if (body?.action === 'archive_link') return r.fulfill({ headers: cors, json: { ok: true } });
         if (body?.action === 'get_profile') return r.fulfill({ headers: cors, json: { profile: null, min_payout_minor: 2500 } });
         if (body?.action === 'save_profile') return r.fulfill({ headers: cors, status: /^[A-Z]{2}$/.test(body.country) ? 200 : 400, json: /^[A-Z]{2}$/.test(body.country) ? { ok: true } : { error: 'invalid_country' } });
         if (body?.action === 'list_statements') return r.fulfill({ headers: cors, json: { statements: [{ ...STMT, payout_status: 'in_transit' }] } });
@@ -53,6 +57,16 @@ async function setup(ctx, user, recorded) {
         const rec = []; const u = { id: 'p-1', email: 'p@x.example', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
         const c = await b.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block', acceptDownloads: true }); await setup(c, u, rec); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/konto/?lang=${lang}`); await p.locator('#gkPartnerBilling').waitFor({ state: 'visible' });
+        await p.locator('#gkPartnerLinks').waitFor({ state: 'visible' });
+        assert.ok(await p.locator('#gkPartnerLinks td', { hasText: /instagram/ }).count(), 'Kampagne sichtbar');
+        assert.ok(/12 \(30/.test(await p.locator('#gkPartnerLinks tbody tr').nth(1).textContent()), 'Klicks 30 Tage');
+        assert.equal(await p.locator('#gkLinkProduct option').count(), 1, 'White-Label-Auswahl erst ab Stufe 3');
+        await p.locator('#gkLinkName').fill('bad name!'); await p.locator('#gkLinkAdd').click();
+        await p.waitForFunction(() => document.querySelector('#gkPartnerLinks .pilot-msg').textContent.length > 3);
+        assert.ok(/Buchstaben|letters/.test(await p.locator('#gkPartnerLinks .pilot-msg').textContent()), 'Fehlertext Kampagne');
+        await p.locator('#gkLinkName').fill('neu'); await p.locator('#gkLinkAdd').click();
+        await p.waitForFunction(() => /angelegt|created/.test(document.querySelector('#gkPartnerLinks .pilot-msg').textContent));
+        assert.equal(rec.filter((r) => r.body?.action === 'create_link').pop().body.campaign, 'neu');
         assert.equal(await p.locator('#gkProfKind').inputValue(), 'private');
         assert.equal(await p.locator('#gkProfVat').isVisible(), false, 'Umsatzsteuer nur bei Firma');
         await p.locator('#gkProfKind').selectOption('company'); assert.equal(await p.locator('#gkProfVat').isVisible(), true);
@@ -86,6 +100,22 @@ async function setup(ctx, user, recorded) {
         assert.equal(rec.filter((r) => r.body?.action === 'mark_statement_paid').pop().body.payment_reference, 'WISE-1');
         const d1 = p.waitForEvent('download'); await p.locator('#gkStmtExport').click(); assert.equal((await d1).suggestedFilename().length > 0, true); await c.close();
       }
+    }
+    // Klick-Zähler und Kampagne: Erstkontakt zählt einmal je Sitzung, die erste Empfehlung bleibt.
+    {
+      const calls = []; const c = await b.newContext({ serviceWorkers: 'block' });
+      await c.route('**/*', (r) => { const u = r.request().url(); if (u.includes('/functions/v1/partner-click')) { calls.push(r.request().postDataJSON()); return r.fulfill({ headers: cors, json: { ok: true } }); } if (u.startsWith('https://cwznthfefbeglamnwyry.supabase.co/')) return r.fulfill({ headers: cors, json: {} }); return u.startsWith(BASE) ? r.continue() : r.abort(); });
+      const p = await c.newPage();
+      await p.goto(`${BASE}/einbinden/?ref=beratung-nord&c=Instagram`); await p.waitForTimeout(400);
+      assert.deepEqual(calls, [{ ref: 'beratung-nord', c: 'instagram' }]);
+      assert.deepEqual(await p.evaluate(() => [localStorage.getItem('gk-wl-partner-ref'), localStorage.getItem('gk-wl-partner-campaign')]), ['beratung-nord', 'instagram']);
+      await p.goto(`${BASE}/einbinden/?ref=beratung-nord&c=Instagram`); await p.waitForTimeout(300);
+      assert.equal(calls.length, 1, 'derselbe Link in derselben Sitzung zählt nicht doppelt');
+      await p.goto(`${BASE}/einbinden/?ref=anderer-partner&c=blog`); await p.waitForTimeout(300);
+      assert.deepEqual(await p.evaluate(() => [localStorage.getItem('gk-wl-partner-ref'), localStorage.getItem('gk-wl-partner-campaign')]), ['beratung-nord', 'instagram'], 'erste Empfehlung bleibt');
+      await p.goto(`${BASE}/einbinden/?ref=%3Cscript%3E&c=x`); await p.waitForTimeout(300);
+      assert.equal(calls.length, 2, 'ungültiger Code wird nicht gezählt, nur der zweite Partner');
+      await c.close();
     }
     console.log('Partner-Abrechnung UI: Stammdaten (privat/Firma, Fehlertext), Abrechnungsliste mit Status und PDF, Admin erstellen/bezahlen/exportieren (DE/EN, mobil).');
   } finally { await b.close(); }

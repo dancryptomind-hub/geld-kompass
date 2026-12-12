@@ -137,6 +137,7 @@ def page(lang):
 <footer><div class="wrap">{t['foot']}</div></footer>
 <script src="/embed.js"></script>
 <script src="/billing-config.js?v20261203"></script>
+<script src="/partner-ref.js?v20261215" defer></script>
 <script src="/crypto-pay.js?v20261203" defer></script>
 <script src="/assets/supabase-2.118.0.js"></script>
 <script src="/konto/config.js"></script>

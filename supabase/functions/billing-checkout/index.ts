@@ -1,5 +1,6 @@
 // POST {item: "plus_monthly"|"plus_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
 // Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
+import { normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
 
@@ -91,7 +92,7 @@ Deno.serve(handle(async (req) => {
       ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
       ...(mp ? { managed_payments: { enabled: true } } : { billing_address_collection: "auto" as const }),
       integration_identifier: "gk_app_checkout_QWMRTZKB",
-      ...(c.mode === "subscription" ? { subscription_data: { metadata: { ...(guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }), ...(partnerCode ? { gk_partner_ref: partnerCode } : {}) }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
+      ...(c.mode === "subscription" ? { subscription_data: { metadata: { ...(guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }), ...(partnerCode ? { gk_partner_ref: partnerCode, ...(normalizeCampaign(body.partner_campaign) ? { gk_partner_campaign: normalizeCampaign(body.partner_campaign)! } : {}) } : {}) }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
       ...(!mp && Deno.env.get("TOS_CONSENT") === "1" ? { consent_collection: { terms_of_service: "required" } } : {}),
       ...checkoutText(mp, lang === "en"
         ? (isPlus ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : "You can cancel anytime in your account. Plus stays active until the end of the paid period.")) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))

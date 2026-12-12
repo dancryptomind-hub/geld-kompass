@@ -6,6 +6,7 @@ let currentOffer=null,manual=false,expiry,interval='month';
 const intervalButtons=[...document.querySelectorAll('[data-wl-interval]')],intervalNote=document.getElementById('wlIntervalNote');
 const billing=window.GK_BILLING||{},account=window.GK_ACCOUNT_CONFIG||{};
 const PARTNER_REF_KEY='gk-wl-partner-ref';
+function partnerCampaignCode(){try{const v=String(localStorage.getItem('gk-wl-partner-campaign')||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(v)?v:null;}catch{return null;}}
 function partnerRefCode(){
  if(!billing.whitelabelPartnerPilotEnabled)return null;
  const valid=v=>{const s=String(v||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(s)?s:null;};
@@ -89,7 +90,7 @@ async function buy(plan){
  const currency=select.value;
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
  const partnerRef=partnerRefCode();
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'whitelabel-checkout',{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access?{claim_hash:await claimHash()}:{}),...(partnerRef?{partner_ref:partnerRef}:{})})});
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'whitelabel-checkout',{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access?{claim_hash:await claimHash()}:{}),...(partnerRef?{partner_ref:partnerRef,partner_campaign:partnerCampaignCode()}:{})})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}

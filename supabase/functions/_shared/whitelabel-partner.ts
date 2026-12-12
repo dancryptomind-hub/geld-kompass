@@ -22,6 +22,7 @@ import {
   partnerTierProgress,
   reviewEligibleAt,
   tierForCustomerRank,
+  normalizeCampaign,
 } from "../../../whitelabel-partner-policy.mjs";
 
 export function isPartnerPilotEnabled(): boolean {
@@ -105,6 +106,7 @@ export interface ReferralRecord {
   lockedRateBps: number | null;
   confirmedAt: string | null;
   paidMonthsCounted: number;
+  campaign?: string | null;
   billingInterval?: "month" | "year";
   createdAt: string;
 }
@@ -312,6 +314,7 @@ export class PartnerPilotEngine {
     livemode: boolean;
     stripeEventId: string;
     ignoreLicensesCreatedAfter?: string | null;
+    campaign?: string | null;
   }): Promise<{ referral: ReferralRecord | null; reason?: string }> {
     const existingBySub = await this.store.findReferralBySubscription(params.stripeSubscriptionId);
     const incomingCode = normalizePartnerCode(params.partnerCodeRaw);
@@ -457,6 +460,7 @@ export class PartnerPilotEngine {
         lockedRateBps: null,
         confirmedAt: null,
         paidMonthsCounted: 0,
+        campaign: normalizeCampaign(params.campaign),
       });
     } catch (e) {
       // Checkout-Abschluss und bezahlte Rechnung treffen fast gleichzeitig ein: Wer zuerst speichert, gewinnt, der zweite liest dessen Zeile.
@@ -509,6 +513,7 @@ export class PartnerPilotEngine {
     interval?: "month" | "year";
     livemode: boolean;
     stripeEventId: string;
+    campaign?: string | null;
     nowIso?: string;
   }): Promise<{ confirmed: boolean; referralId: string | null; reason?: string }> {
     const ensured = await this.ensureReferral(params);
@@ -567,6 +572,7 @@ export class PartnerPilotEngine {
     };
     paidAtIso?: string;
     ignoreLicensesCreatedAfter?: string | null;
+    campaign?: string | null;
     payment?: { provider: "stripe" | "crypto"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
   }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
@@ -604,6 +610,7 @@ export class PartnerPilotEngine {
       livemode: params.livemode,
       stripeEventId: params.stripeEventId,
       ignoreLicensesCreatedAfter: params.ignoreLicensesCreatedAfter || null,
+      campaign: params.campaign || null,
     });
     if (!ensured.referral) return { booked: false, reason: ensured.reason };
     const ref = ensured.referral;
