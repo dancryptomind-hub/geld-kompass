@@ -2,6 +2,9 @@
 // → Wise Business Zahlungsanweisung (Payment Link oder Banküberweisung mit eindeutiger Referenz).
 // Stripe (billing-checkout) bleibt vollständig unverändert erhalten.
 import { handle, json, HttpError, readJson, rateLimit, sql, userFrom } from "../_shared/billing.ts";
+import { isOneTimePass, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
+import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 import { buildWiseReference, resolveWiseInstruction, wiseCatalogItem, wiseEnabledError, whiteLabelWiseItem } from "../_shared/wise.ts";
 
 Deno.serve(handle(async (req) => {
@@ -40,6 +43,18 @@ Deno.serve(handle(async (req) => {
     if(live[0]&&(live[0].provider!=='wise'||live[0].plan!==body.plan))return json(req,{already:true,plan:live[0].plan});
   }
 
+  // Partner-Programm: Empfehlungscode nur für Plus-5-/10-Jahres-Pakete; ein ungültiger Code ändert den Kauf nicht.
+  let partnerCode: string | null = null;
+  const partnerCampaign = normalizeCampaign(body.partner_campaign) || null;
+  if (!wl && user && body.partner_ref && isOneTimePass(found.key)) {
+    const store = pgPartnerStore();
+    if (await isPartnerPilotActive(store).catch(() => false)) {
+      const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
+        .validateCheckoutReferral({ rawPartnerCode: body.partner_ref, buyerUser: { id: user.id, email: user.email }, plan: "plus" }).catch(() => null);
+      if (validated) partnerCode = validated.partnerCode;
+    }
+  }
+
   const reference = buildWiseReference(found.item.code);
   const instruction = resolveWiseInstruction(found.key, found.item, reference, env);
   if (!instruction) throw new HttpError(503, "wise_not_configured");
@@ -47,7 +62,7 @@ Deno.serve(handle(async (req) => {
   if(wl&&user){
     const checkouts=await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state,provider_reference) values(${user.id},'wise',${String(body.plan)},'EUR',${found.item.amountCents},${body.plan==='professional'?(wl.interval==='year'?94800:7900):(wl.interval==='year'?238800:19900)},${wl.domainLimit},${wl.offerId},'pending',${reference}) returning id`;
     await sql()`insert into billing.wise_payments(reference,user_id,item,amount_cents,currency,mode,status,lang,whitelabel_checkout_id,interval) values(${reference},${user.id},${found.key},${found.item.amountCents},'EUR',${instruction.mode},'pending',${lang},${checkouts[0].id},${wl.interval})`;
-  }else await sql()`insert into billing.wise_payments (reference,user_id,item,amount_cents,currency,mode,status,lang) values(${reference},${user?.id??null},${found.key},${found.item.amountCents},${found.item.currency},${instruction.mode},'pending',${lang})`;
+  }else await sql()`insert into billing.wise_payments (reference,user_id,item,amount_cents,currency,mode,status,lang,partner_code,partner_campaign) values(${reference},${user?.id??null},${found.key},${found.item.amountCents},${found.item.currency},${instruction.mode},'pending',${lang},${partnerCode},${partnerCode?partnerCampaign:null})`;
 
   return json(req, instruction, 200);
 }));

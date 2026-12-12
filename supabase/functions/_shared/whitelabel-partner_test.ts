@@ -23,6 +23,7 @@ import {
   type ReferralRecord,
 } from "./whitelabel-partner.ts";
 import { oneTimeNetMinor } from "../../../whitelabel-partner-policy.mjs";
+import { bookWisePartnerPayment, bookWisePartnerRefund, wisePartnerParams, type WisePaymentRow } from "./wise-partner.ts";
 import { bookCryptoPartnerPayment, cryptoPartnerParams, cryptoPartnerProduct, type CryptoPaymentRow } from "./crypto-partner.ts";
 
 class InMemoryPartnerStore implements PartnerStore {
@@ -1263,4 +1264,43 @@ Deno.test("Einmalpaket per Karte: Netto = bezahlt − USt − Stripe-Gebühr, Pr
   assertEquals(again.duplicate, true);
   const full = await engine.recordRefundOrChargeback({ stripeEventId: "evr", livemode: false, kind: "refund", stripeInvoiceId: "pi:pi_1", stripeRefundId: "re_1", refundDeltaGrossMinor: 14900 });
   assertEquals(full.entry?.commissionMinor, -1227);
+});
+
+const wiseRow = (over: Partial<WisePaymentRow> = {}): WisePaymentRow => ({
+  reference: "GK-WISE-P5Y-1A2B3C4D", user_id: "11111111-1111-4111-8111-111111111111", email: "kunde@privat.example", item: "plus_5y", amount_cents: 14900, currency: "EUR",
+  wise_transfer_id: "WT123456", paid_at: "2026-12-12T10:00:00Z", partner_code: "partner-gamma", ...over,
+});
+
+Deno.test("Einmalpaket per Wise: Staffelsatz × Netto, einmalig, Wiederholung doppelt nichts, Teil- und Vollerstattung buchen zurück", async () => {
+  const { store } = setupLocked();
+  const r = await bookWisePartnerPayment(wiseRow(), store);
+  assertEquals(r.booked, true);
+  assertEquals(r.entry?.billingInterval, "once");
+  assertEquals(r.entry?.netMinor, 14900);
+  assertEquals(r.entry?.commissionMinor, 1490); // 10 % von 149,00 €
+  assertEquals(r.entry?.paymentProvider, "wise");
+  assertEquals(r.entry?.paymentRef, "WT123456");
+  assertEquals((await bookWisePartnerPayment(wiseRow(), store)).duplicate, true);
+  const r10 = await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-P10Y-AAAA1111", item: "plus_10y", amount_cents: 24900, wise_transfer_id: "WT999999" }), store);
+  assertEquals(r10.entry?.commissionMinor, 2490);
+  // Teilerstattung 50 %, dann Rest; je Schlüssel einmalig; mehr als der Rest bucht nichts
+  const half = await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r1", store);
+  assertEquals(half.entry?.commissionMinor, -745);
+  assertEquals((await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r1", store)).adjusted, false);
+  const rest = await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r2", store);
+  assertEquals(rest.entry?.commissionMinor, -745);
+  assertEquals((await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 100, "r3", store)).adjusted, false);
+});
+
+Deno.test("Wise: nur 5-/10-Jahres-Pakete in EUR mit Code, Nutzer und Überweisungsnummer zählen (absichtlich unzulässige Fälle)", async () => {
+  assertEquals(wisePartnerParams(wiseRow())?.base.interval, "once");
+  assertEquals(wisePartnerParams(wiseRow({ item: "plus_yearly" })), null);
+  assertEquals(wisePartnerParams(wiseRow({ item: "workbook" })), null);
+  assertEquals(wisePartnerParams(wiseRow({ partner_code: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ user_id: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ wise_transfer_id: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ currency: "GBP" })), null);
+  const { store } = setupLocked();
+  assertEquals((await bookWisePartnerPayment(wiseRow({ item: "plus_yearly" }), store)).booked, false);
+  assertEquals(store.referrals.size, 0);
 });
