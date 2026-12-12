@@ -36,3 +36,18 @@ console.log('White-label migration: limits, 24-hour grace, automatic suspension,
  assert.doesNotMatch(y,/five|5.?year|fuenf/i,'Keine 5-Jahres-Lizenz');
  console.log('Jahres-Migration: additiv, Monat als Standard, Lebenslang aus, Zahlungsnummer eindeutig.');
 }
+
+// Abrechnung und Krypto-Beleg: nur ergänzen, nie löschen; Mindestbetrag und Belegnummern sind Pflicht.
+{
+  const fs2 = await import('node:fs');
+  for (const f of ['supabase/migrations/20261213_partner_crypto.sql', 'supabase/migrations/20261214_partner_abrechnung.sql']) {
+    const sqlText = fs2.readFileSync(f, 'utf8');
+    assert.ok(!/\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i.test(sqlText), f + ' löscht nichts');
+  }
+  const ab = fs2.readFileSync('supabase/migrations/20261214_partner_abrechnung.sql', 'utf8');
+  assert.ok(/min_payout_minor integer not null default 2500/.test(ab), 'Mindestbetrag 25 als Standard');
+  assert.ok(/statement_number text not null unique/.test(ab), 'Belegnummer eindeutig');
+  assert.ok(/total_minor integer not null check \(total_minor > 0\)/.test(ab), 'kein Beleg ohne Betrag');
+  assert.ok(/total_m < min_m then return jsonb_build_object\('status', 'below_minimum'/.test(ab), 'unter Mindestbetrag kein Beleg');
+  console.log('Abrechnungs-Migrationen: nur additiv, Mindestbetrag 25, Belegnummer eindeutig.');
+}

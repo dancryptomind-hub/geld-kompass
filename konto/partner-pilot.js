@@ -113,6 +113,11 @@
     return { ok: r.ok, status: r.status, data: j };
   }
 
+  // Erweiterungen (z. B. Abrechnung) hängen sich über window.GKPartnerExt an; ein Fehler dort darf den Partnerbereich nie stören.
+  function runExt(kind, box, token) {
+    (window.GKPartnerExt || []).forEach(function (x) { try { if (x[kind]) x[kind](box, token, { el: el, T: T, en: en, fmtMoney: fmtMoney, fmtDate: fmtDate, apiCall: apiCall, statusLabel: statusLabel }); } catch (e) {} });
+  }
+
   function syncLayoutWidth() {
     if (!mainEl) return;
     mainEl.classList.toggle('has-pilot', !partnerBox.hidden || !adminBox.hidden);
@@ -1500,13 +1505,13 @@
     if (isAdmin) {
       var admRes = await apiCall('whitelabel-partner-admin', token).catch(function () { return { ok: false }; });
       if (seq !== renderSeq) return;
-      if (admRes.ok && admRes.data) renderAdmin(admRes.data, token);
+      if (admRes.ok && admRes.data) { renderAdmin(admRes.data, token); runExt('admin', adminBox, token); }
       return; // Strenge Rollentrennung: Admin sieht Admin-Bereich, keine Vermischung mit Partner-Mandanten.
     }
 
     var pRes = await apiCall('whitelabel-partner', token).catch(function () { return { ok: false }; });
     if (seq !== renderSeq) return;
-    if (pRes.ok && pRes.data && pRes.data.partner) renderPartner(pRes.data, token);
+    if (pRes.ok && pRes.data && pRes.data.partner) { renderPartner(pRes.data, token); runExt('partner', partnerBox, token); }
   }
 
   window.addEventListener('gk:account-user', function (ev) {
