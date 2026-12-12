@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Baut die Seiten zum Einbinden der Rechner: /einbinden/ (DE) und /en/embed/ (EN).
 Website-Betreiber wählen Rechner, Sprache und Währung, sehen eine Live-Vorschau und kopieren den iframe-Code."""
-import json, os
+import json, os, re
 from pathlib import Path
 CONTENT = json.loads(Path(__file__).with_name("embed-content.json").read_text())
 BASE = 'https://geld-kompass.com/'
@@ -41,7 +41,7 @@ CSS += """
 .eb-tiers{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .eb-tiers>div{min-width:0;border-width:2px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .eb-tiers>div.eb-tier-pro{background:linear-gradient(135deg,rgba(227,181,90,.16),rgba(227,181,90,.03));color:var(--ink)}
-.eb-tiers h3{margin:0;align-content:start;align-items:start;line-height:1.4}
+.eb-tiers h3{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:0;margin:0;align-content:start;line-height:1.4}
 .eb-price,.eb-subprice{margin:0}
 .eb-tiers ul{margin:0;padding-left:18px;line-height:1.55;flex:1}.eb-tiers .eb-subprice{min-height:0}
 .eb-tiers .eb-cta{align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:66px;line-height:1.35;overflow-wrap:anywhere}
@@ -55,12 +55,38 @@ CSS += """
 .eb-pay-actions{display:grid;gap:8px}[hidden]{display:none!important}.eb-tiers>div.eb-tier-pro .eb-wise{background:transparent;color:var(--gold);border:1px solid var(--gold)}.eb-wise{width:100%;margin-top:8px;font:inherit;font-weight:800;background:transparent;cursor:pointer}#wlWiseSlot:empty{display:none}#wlWiseOrder{margin:16px 0;padding:16px;border:1px solid var(--gold);border-radius:12px;background:var(--card)}.eb-offer-badge{display:inline-block;align-self:flex-start;width:fit-content;margin:0 0 8px;padding:4px 12px;border-radius:999px;background:var(--gold);color:#1a1405;font-weight:800;font-size:.8rem;letter-spacing:.02em}.eb-tiers>div.eb-tier-pro.eb-on-sale{position:relative;overflow:visible;border-color:#e5484d;box-shadow:0 18px 44px -18px rgba(229,72,77,.55)}.eb-sale{position:absolute;top:-22px;right:-14px;z-index:2;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ff6b6f,#e5484d 60%,#b8262b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(9deg);box-shadow:0 10px 24px rgba(184,38,43,.5),0 0 0 3px rgba(255,255,255,.9);font-weight:900;line-height:1;pointer-events:none}.eb-sale b{font-size:.78rem;letter-spacing:.18em}.eb-sale span{font-size:1.65rem;margin-top:3px}@media (prefers-reduced-motion:no-preference){.eb-sale{animation:ebsale 2.4s ease-in-out infinite}@keyframes ebsale{50%{transform:rotate(9deg) scale(1.07)}}@media(max-width:640px){.eb-sale{right:-4px;width:84px;height:84px}}}.eb-on-sale [data-wl-price]{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}.eb-on-sale [data-wl-price] s{font-size:1.25rem;color:#e5484d;opacity:.95;text-decoration-thickness:3px}.eb-on-sale [data-wl-price] strong{font-size:2.6rem;line-height:1;color:var(--gold)}.eb-offer-badge{background:#e5484d!important;color:#fff!important}.eb-price s{opacity:.55;font-weight:600;margin-right:6px;font-size:.7em}.eb-price strong{font-weight:800}.eb-offer-note{margin:2px 0 8px;font-size:.85rem;color:var(--gold);font-weight:700}#ebWise button.eb-cta{width:100%;font:inherit;font-weight:800;background:transparent;cursor:pointer}.eb-pay-actions label{font-size:.9rem}.eb-pay-actions .eb-cta{display:flex;justify-content:center}.eb-risk h2{margin-top:0}#wlInterval{margin:12px 0 4px}#wlIntervalNote:empty{display:none}.eb-mode button[disabled]{opacity:.5;cursor:not-allowed}
 """
 
+def iconize(html, en):
+    """Eigene Linien-Symbole (wl-icons.css) an Kärtchen, Knöpfe und Umschalter setzen. Jede Ersetzung muss genau einmal greifen."""
+    free = 'Free Embed' if en else 'Kostenlos'
+    agency = 'Agency &amp; Reseller'
+    rules = [
+        ('<h3>%s</h3>' % free, '<h3><span class="gk-chip gk-i-code" aria-hidden="true"></span>%s</h3>' % free),
+        ('<h3>Professional</h3>', '<h3><span class="gk-chip gk-i-shield" aria-hidden="true"></span>Professional</h3>'),
+        ('<h3>Business</h3>', '<h3><span class="gk-chip gk-i-building" aria-hidden="true"></span>Business</h3>'),
+        ('<h3>%s</h3>' % agency, '<h3><span class="gk-chip gk-i-users" aria-hidden="true"></span>%s</h3>' % agency),
+        ('class="eb-cta" href="#ebCode"', 'class="eb-cta gk-i gk-i-copy" href="#ebCode"'),
+        ('class="eb-cta" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Professional"', 'class="eb-cta gk-i gk-i-rocket" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Professional"'),
+        ('class="eb-cta" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Business"', 'class="eb-cta gk-i gk-i-rocket" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Business"'),
+        ('class="eb-cta" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Agency"', 'class="eb-cta gk-i gk-i-mail" href="mailto:kontakt@geld-kompass.com?subject=White-Label%20Agency"'),
+        ('<button type="button" data-wl-interval="month"', '<button type="button" class="gk-i gk-i-calendar" data-wl-interval="month"'),
+        ('<button type="button" data-wl-interval="year"', '<button type="button" class="gk-i gk-i-calendar" data-wl-interval="year"'),
+    ]
+    for old, new in rules:
+        assert html.count(old) == 1, ('Symbol-Regel greift nicht genau einmal', old, html.count(old))
+        html = html.replace(old, new)
+    old = 'class="eb-cta eb-wise" data-crypto-plan='
+    assert html.count(old) == 2, 'Krypto-Knöpfe'
+    return html.replace(old, 'class="eb-cta eb-wise gk-i gk-i-coins" data-crypto-plan=')
+
 def page(lang):
     t = T[lang]; en = lang == 'en'
     url = BASE + ('en/embed/' if en else 'einbinden/')
     opts = ''.join('<option value="%d">%s</option>' % (i, c[3] if en else c[1]) for i, c in enumerate(CALC))
     data = json.dumps([[c[0], c[1], c[2], c[3], c[4]] for c in CALC], ensure_ascii=False)
     lic = CONTENT[lang]['lic']
+    _pl = 'Become a partner &amp; earn commission' if en else 'Partner werden &amp; Provision verdienen'
+    assert lic.count('>' + _pl) == 1, 'Partner-Link im Lizenzkasten'
+    lic = re.sub(r'<a href="(/(?:en/)?partner/)">' + re.escape(_pl), r'<a class="gk-i gk-i-coins" href="\1">' + _pl, lic, count=1)
     faq = ''.join('<details><summary>%s</summary><p>%s</p></details>' % tuple(q) for q in t['faq'])
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": t['h1'], "url": url, "inLanguage": lang, "description": t['desc']}, ensure_ascii=False)
     js = """(function(){var C=%s,L='%s';var $=function(i){return document.getElementById(i);};
@@ -77,7 +103,7 @@ def page(lang):
  document.querySelectorAll('[data-ebmode]').forEach(function(b){b.addEventListener('click',function(){var wl=b.getAttribute('data-ebmode')==='wl';document.querySelectorAll('[data-ebmode]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});var box=$('ebPrevBox');if(box)box.classList.toggle('wl',wl);});});
  code();})();""" % (data, lang, t['copied'], t['copy'])
     og_img = BASE + ('screens/desktop-en.webp' if en else 'screens/desktop-de.webp')
-    tiers = CONTENT[lang]['tiers']
+    tiers = iconize(CONTENT[lang]['tiers'], en)
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){{var K='geld-kompass-lang',q=new URLSearchParams(location.search).get('lang'),w=q;if(q==='de'||q==='en'){{try{{localStorage.setItem(K,q);}}catch(e){{}}}}else{{try{{w=localStorage.getItem(K);}}catch(e){{}}}}if((w==='de'||w==='en')&&w!=='{lang}')location.replace('{'/einbinden/' if en else '/en/embed/'}'+location.search+location.hash);}})();</script>
@@ -85,7 +111,7 @@ def page(lang):
 <link rel="canonical" href="{url}"><link rel="alternate" hreflang="de" href="{BASE}einbinden/"><link rel="alternate" hreflang="en" href="{BASE}en/embed/"><link rel="alternate" hreflang="x-default" href="{BASE}einbinden/">
 <meta name="theme-color" content="#0E1730"><meta property="og:type" content="website"><meta property="og:title" content="{t['title']}"><meta property="og:description" content="{t['desc']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{og_img}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t['title']}"><meta name="twitter:description" content="{t['desc']}"><meta name="twitter:image" content="{og_img}">
-<link rel="stylesheet" href="/rechner/rechner.css"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/rechner/rechner.css"><link rel="stylesheet" href="/wl-icons.css?v20261212a"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <script type="application/ld+json">{ld}</script>
 <style>{CSS}</style>
@@ -101,7 +127,7 @@ def page(lang):
 <label>{t['cur']}<select id="ebCur"><option value="">{'Automatic' if en else 'Automatisch'}</option><option value="EUR"{'' if en else ' selected'}>EUR €</option><option value="USD"{' selected' if en else ''}>USD $</option><option value="GBP">GBP £</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option></select></label>
 <label>{'Design' if en else 'Farben'}<select id="ebTheme"><option value="light" selected>{'Light (white websites)' if en else 'Hell (für helle Websites)'}</option><option value="dark">{'Dark' if en else 'Dunkel'}</option><option value="">{'Follow visitor setting' if en else 'Wie Gerät des Besuchers'}</option></select></label>
 <label>{t['code']}<textarea id="ebCode" class="eb-code" readonly spellcheck="false"></textarea></label>
-<button type="button" class="eb-btn" id="ebCopy">{t['copy']}</button>
+<button type="button" class="eb-btn gk-i gk-i-copy" id="ebCopy">{t['copy']}</button>
 {lic}
 </div><div><h2 style="margin-top:0">{t['prev']}</h2><div class="eb-mode" role="group" aria-label="{'Preview style' if en else 'Vorschau-Ansicht'}"><button type="button" data-ebmode="std" aria-pressed="true">{'Free embed' if en else 'Kostenlos (Standard)'}</button><button type="button" data-ebmode="wl" aria-pressed="false">{'White-Label demo' if en else 'White-Label-Vorschau'}</button></div><div class="eb-prev" id="ebPrevBox"><div class="eb-wl"><b>{'Sample Advisory Ltd · Custom Brand' if en else 'Muster Finanzberatung · Dein Design'}</b><span>{'Branding example · standard calculator' if en else 'Markenbeispiel · Standardrechner'}</span></div><div class="eb-framebox"><iframe data-gk id="ebFrame" title="{t['prev']}"></iframe></div></div><p class="eb-demo-note">{'Design example only. The embed code remains the free standard version with attribution. White-label use requires a separate domain licence.' if en else 'Gestaltungsbeispiel. Der Einbettungscode bleibt die kostenlose Standardversion mit Anbieterhinweis. White-Label-Nutzung erfordert eine gesonderte Domainlizenz.'}</p></div></div></section>
 <h2>{t['how']}</h2><ol class="eb-steps">{''.join('<li>%s</li>' % s for s in t['steps'])}</ol>

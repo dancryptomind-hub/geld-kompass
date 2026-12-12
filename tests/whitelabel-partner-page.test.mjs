@@ -49,3 +49,17 @@ for(const [lang,file] of Object.entries(pages)){
 assert.match(readFileSync('einbinden/index.html','utf8'),/href="\/partner\/"/);
 assert.match(readFileSync('en/embed/index.html','utf8'),/href="\/en\/partner\/"/);
 console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Links DE/EN und Produktsprache stimmen mit dem Programm überein.');
+
+// Symbole: jede benutzte Klasse hat eine Zeichnung, und es gibt keine Emojis.
+{
+  const iconCss = readFileSync('wl-icons.css', 'utf8');
+  for (const f of ['einbinden/index.html', 'en/embed/index.html', 'partner/index.html', 'en/partner/index.html', 'app/index.html']) {
+    const html = readFileSync(f, 'utf8');
+    assert.ok(html.includes('/wl-icons.css'), f + ' lädt wl-icons.css');
+    const used = new Set([...html.matchAll(/gk-(?:i|chip)-([a-z]+)/g)].map((m) => m[1]));
+    assert.ok(used.size >= 2, f + ' nutzt Symbole');
+    for (const n of used) assert.ok(iconCss.includes('.gk-i-' + n + '{'), f + ': Symbol ' + n + ' fehlt in wl-icons.css');
+    if (f !== 'app/index.html') assert.ok(!/\p{Extended_Pictographic}/u.test(html.replace(/[©®™]/g, '')), f + ' ohne Emojis');
+  }
+  assert.ok(!/\p{Extended_Pictographic}/u.test(iconCss), 'wl-icons.css ohne Emojis');
+}

@@ -62,7 +62,7 @@ if(root){
  for(const v of [10,25,50,100,250]){const b=el('button','eb-pc-chip',String(v));b.type='button';b.addEventListener('click',()=>{state.n=v;sync();});chips.append(b);}
  const mixLab=el('div','eb-pc-q',T.mix);mixLab.id='pcMixLab';
  const seg=el('div','eb-pc-seg');seg.setAttribute('role','radiogroup');seg.setAttribute('aria-labelledby','pcMixLab');
- const bApp=el('button','eb-pc-segb',T.app),bWl=el('button','eb-pc-segb',T.wl);
+ const bApp=el('button','eb-pc-segb gk-i gk-i-phone',T.app),bWl=el('button','eb-pc-segb gk-i gk-i-shield',T.wl);
  for(const [b,v] of [[bApp,'app'],[bWl,'wl']]){b.type='button';b.setAttribute('role','radio');b.dataset.mix=v;b.addEventListener('click',()=>{if(b.disabled)return;state.mix=v;sync();});seg.append(b);}
  const lockNote=el('p','eb-pc-hint');lockNote.id='pcLock';lockNote.textContent=T.lock;
  const det=el('details','eb-pc-det');const sum=el('summary',null,T.assume);det.append(sum);
@@ -85,7 +85,7 @@ if(root){
   out.replaceChildren();
   out.dataset.totalMinor=String(r.total);out.dataset.monthlyMinor=String(Math.round(r.total/12));
   const head=el('div','eb-pc-result');
-  head.append(el('div','eb-pc-rl',T.big));
+  head.append(el('div','eb-pc-rl gk-i gk-i-coins',T.big));
   const tot=el('div','eb-pc-total',state.n?money(r.total):money(0));tot.id='pcTotal';tot.dataset.minor=String(r.total);head.append(tot);
   head.append(el('div','eb-pc-avg',state.n?T.avg.replace('{x}',money(Math.round(r.total/12))):T.zero));
   out.append(head);
