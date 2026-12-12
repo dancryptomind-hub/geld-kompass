@@ -22,6 +22,7 @@ import {
   type PayoutRecord,
   type ReferralRecord,
 } from "./whitelabel-partner.ts";
+import { bookCryptoPartnerPayment, cryptoPartnerParams, cryptoPartnerProduct, type CryptoPaymentRow } from "./crypto-partner.ts";
 
 class InMemoryPartnerStore implements PartnerStore {
   partners = new Map<string, PartnerRecord>();
@@ -1158,4 +1159,74 @@ Deno.test("White-Label-Sperre: unter Stufe 3 abgelehnt, mit Admin-Freischaltung 
   assertEquals((await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }))?.partnerCode, "partner-gamma");
   store.partners.get("partner-3")!.confirmedCustomersCount = 50;
   assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }), null);
+});
+
+const cryptoRow = (over: Partial<CryptoPaymentRow> = {}): CryptoPaymentRow => ({
+  reference: "GKC-TEST0001", user_id: "11111111-1111-4111-8111-111111111111", email: "kunde@privat.example", item: "plus_yearly", plan: null, interval: null,
+  amount_cents: 3900, asset: "BTC", rate_eur: 91234.5, tx_key: "tx_abc123", paid_at: "2026-12-12T10:00:00Z", partner_code: "partner-gamma", ...over,
+});
+
+Deno.test("Krypto: Plus-Jahr wird wie Kartenzahlung gebucht, mit Transaktion, Münze und Kurs; zweiter Lauf bucht nichts doppelt", async () => {
+  const { store } = setupLocked();
+  const r1 = await bookCryptoPartnerPayment(cryptoRow(), store);
+  assertEquals(r1.booked, true);
+  assertEquals(r1.entry?.commissionMinor, 390);
+  assertEquals(r1.entry?.netMinor, 3900);
+  assertEquals(r1.entry?.paymentProvider, "crypto");
+  assertEquals(r1.entry?.paymentRef, "tx_abc123");
+  assertEquals(r1.entry?.fxAsset, "BTC");
+  assertEquals(r1.entry?.fxRateEur, 91234.5);
+  assertEquals(r1.entry?.isTest, false);
+  assertEquals(r1.entry?.status, "pending");
+  const again = await bookCryptoPartnerPayment(cryptoRow(), store);
+  assertEquals(again.booked, false);
+  assertEquals(again.duplicate, true);
+  assertEquals([...store.ledger.values()].length, 1);
+});
+
+Deno.test("Krypto: nur Plus-Jahr und White-Label zählen; Pässe, Arbeitsbuch, fehlende Transaktion oder fehlender Code nicht", () => {
+  assertEquals(cryptoPartnerProduct({ item: "plus_5y", plan: null, interval: null }), null);
+  assertEquals(cryptoPartnerProduct({ item: "plus_10y", plan: null, interval: null }), null);
+  assertEquals(cryptoPartnerProduct({ item: "workbook", plan: null, interval: null }), null);
+  assertEquals(cryptoPartnerProduct({ item: "wl", plan: "business", interval: "year" }), { plan: "business", interval: "year" });
+  assertEquals(cryptoPartnerParams(cryptoRow({ item: "plus_5y" })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ tx_key: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ partner_code: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null })), null);
+});
+
+Deno.test("Krypto: Verlängerung derselben Monatslizenz zählt als nächste Zahlung (max. 3), Jahreslizenz nur die erste", async () => {
+  const { store } = setup();
+  const code = [...store.partners.values()].find((p) => p.status === "active" && p.whitelabelUnlocked)?.partnerCode || "partner-gamma";
+  const wl = (n: number, over: Partial<CryptoPaymentRow> = {}) => cryptoRow({ reference: "GKC-WL" + n, item: "wl", plan: "professional", interval: "month", amount_cents: 7900, tx_key: "tx_wl" + n, partner_code: code, ...over });
+  const res = [];
+  for (let n = 1; n <= 4; n++) res.push(await bookCryptoPartnerPayment(wl(n), store));
+  assertEquals(res.map((r) => r.booked), [true, true, true, false]);
+  assertEquals(res.slice(0, 3).map((r) => r.entry?.billingMonthIndex), [1, 2, 3]);
+  const y1 = await bookCryptoPartnerPayment(wl(5, { user_id: "22222222-2222-4222-8222-222222222222", interval: "year", amount_cents: 89900 }), store);
+  const y2 = await bookCryptoPartnerPayment(wl(6, { user_id: "22222222-2222-4222-8222-222222222222", interval: "year", amount_cents: 89900 }), store);
+  assertEquals([y1.booked, y2.booked], [true, false]);
+});
+
+Deno.test("Krypto: Erstattung bucht zurück und behält Herkunft; Betrag über der Zahlung ergibt nie mehr als die Provision", async () => {
+  const { store, engine } = setupLocked();
+  const b = await bookCryptoPartnerPayment(cryptoRow(), store);
+  const refund = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r1", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(refund.adjusted, true);
+  assertEquals(refund.entry?.commissionMinor, -(b.entry?.commissionMinor || 0));
+  assertEquals(refund.entry?.paymentProvider, "crypto");
+  assertEquals(refund.entry?.paymentRef, "tx_abc123");
+  const dup = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r1", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(dup.adjusted, false);
+  const over = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r2", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r2", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(over.adjusted, false);
 });
