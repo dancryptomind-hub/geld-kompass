@@ -2,13 +2,17 @@
 import { sql, refreshEntitlement, refreshWhiteLabelEntitlement } from "./billing.ts";
 import { matchTransfers, type Network, type OpenPayment, type Transfer, type Asset } from "./crypto.ts";
 import { btcTransfers, evmTransfers, solanaTransfers } from "./crypto-chain.ts";
+import { bookOpenCryptoPartnerPayments } from "./crypto-partner.ts";
+import { pgPartnerStore } from "./whitelabel-partner-db.ts";
 
 export async function processNetwork(network: Network) {
   // Offen = noch nicht bezahlt und nicht älter als 24 Stunden (späte Zahlungen werden noch zugeordnet).
   const rows = await sql()`select id,asset,amount_units,created_at,scan_from,status from billing.crypto_payments
     where network=${network} and (status in('pending','detected') or (status='expired' and created_at>now()-interval '26 hours'))
     and created_at>now()-interval '26 hours' order by created_at`;
-  if (!rows.length) return { network, open: 0, paid: 0, detected: 0 };
+  // Bezahlte Bestellungen mit Empfehlungscode nachbuchen (auch nach einem früheren Fehlschlag); darf die Freischaltung nie stören.
+  const book = async () => { try { await bookOpenCryptoPartnerPayments(pgPartnerStore()); } catch (e) { console.error("crypto_partner_sweep_failed", String((e as Error).message || e)); } };
+  if (!rows.length) { await book(); return { network, open: 0, paid: 0, detected: 0 }; }
   const open: OpenPayment[] = rows.map((r) => ({
     id: r.id as string, asset: r.asset as Asset, network, units: BigInt(String(r.amount_units)),
     created: new Date(r.created_at as string).getTime(), fromBlock: r.scan_from == null ? null : Number(r.scan_from),
@@ -38,5 +42,6 @@ export async function processNetwork(network: Network) {
     }
   }
   await sql()`update billing.crypto_payments set checked_at=now() where network=${network} and status in('pending','detected')`;
+  await book();
   return { network, open: open.length, paid, detected };
 }

@@ -91,7 +91,8 @@
 
     function create(c, n) {
       head(T('Zahlung wird vorbereitet', 'Preparing payment'), T('Einen Moment, der aktuelle Kurs wird geholt …', 'One moment, fetching the current rate …'));
-      var payload = Object.assign({}, order, { asset: c, network: n, lang: en ? 'en' : 'de' }, needEmail ? { email: email } : {});
+      var ref = null; try { ref = localStorage.getItem('gk-wl-partner-ref') || null; } catch (e) {}
+      var payload = Object.assign({}, order, { asset: c, network: n, lang: en ? 'en' : 'de' }, needEmail ? { email: email } : {}, ref ? { partner_ref: ref } : {});
       call('crypto-checkout', { method: 'POST', body: JSON.stringify(payload) }).then(function (j) {
         if (j.reference) return showPay(j, c);
         var msg = j.error === 'login_required' ? T('Bitte melde dich zuerst an und bestätige deine E-Mail-Adresse.', 'Please sign in and confirm your email address first.')

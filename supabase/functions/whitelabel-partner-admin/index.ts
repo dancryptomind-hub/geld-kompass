@@ -239,6 +239,30 @@ Deno.serve(handle(async (req) => {
     }
 
     // White-Label von Hand freischalten (zusätzlich zu Stufe 3): nur Admins, mit Begründung, im Prüfprotokoll.
+    // Krypto-Erstattung: es gibt keinen Anbieter, der sie meldet. Der Admin trägt sie ein, die Korrektur läuft wie bei Karte.
+    if (action === "record_crypto_refund") {
+      const reference = String(body.reference || "").trim();
+      const refundRef = String(body.refund_ref || "").trim();
+      const amountMinor = Math.round(Number(body.amount_minor));
+      if (!/^[A-Za-z0-9_-]{6,80}$/.test(reference)) throw new HttpError(400, "invalid_reference");
+      if (refundRef.length < 3 || refundRef.length > 80 || !/^[A-Za-z0-9_.:-]+$/.test(refundRef)) throw new HttpError(400, "invalid_refund_ref");
+      if (!Number.isFinite(amountMinor) || amountMinor <= 0) throw new HttpError(400, "invalid_amount");
+      const pay = await sql()`select amount_cents from billing.crypto_payments where reference=${reference} and status='paid' limit 1`;
+      if (!pay[0]) throw new HttpError(404, "crypto_payment_not_found");
+      if (amountMinor > Number(pay[0].amount_cents)) throw new HttpError(400, "amount_exceeds_payment");
+      const res = await engine.recordRefundOrChargeback({
+        stripeEventId: `crypto-refund:${reference}:${refundRef}`,
+        livemode: true,
+        kind: "refund",
+        stripeInvoiceId: `crypto:${reference}`,
+        stripeRefundId: `crypto-refund:${reference}:${refundRef}`,
+        refundDeltaGrossMinor: amountMinor,
+        reasonNote: typeof body.note === "string" ? body.note.slice(0, 200) : undefined,
+      });
+      await store.logAudit({ eventType: "admin_recorded_crypto_refund", actorUserId: user.id, details: { reference, refundRef, amountMinor, adjusted: res.adjusted, reason: res.reason || null } });
+      return json(req, { ok: true, ...res });
+    }
+
     if (action === "set_whitelabel_unlock") {
       const partnerId = String(body.partner_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
