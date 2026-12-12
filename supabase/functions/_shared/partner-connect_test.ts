@@ -16,6 +16,7 @@ Deno.test("Connect: Empfänger-Konto wird mit Express-Dashboard, Überweisungs-F
   assertEquals(b.dashboard, "express");
   assertEquals(b.identity, { country: "de", entity_type: "individual" });
   assertEquals(b.configuration.recipient.capabilities.stripe_balance.stripe_transfers.requested, true);
+  assertEquals(b.configuration.merchant.capabilities.card_payments.requested, true, "Stripe verlangt card_payments für Überweisungen");
   assertEquals(b.defaults.responsibilities, { fees_collector: "application", losses_collector: "application" });
   assertEquals(b.contact_email, "p@x.example");
   const firm = rec(); await createRecipientAccount(firm.f, { email: "f@x.example", name: "ACME", country: "GB", kind: "company", lang: "en", partnerId: "p2" });
@@ -27,6 +28,7 @@ Deno.test("Connect: Onboarding-Link führt zurück ins Konto in der Sprache des 
   assertEquals(await createOnboardingLink(f, "acct_1", "en"), "https://connect.stripe.com/setup/x");
   const b = calls[0].init.body as any;
   assertEquals(b.account, "acct_1"); assertEquals(b.use_case.type, "account_onboarding");
+  assertEquals(b.use_case.account_onboarding.configurations, ["merchant", "recipient"], "muss den angelegten Konfigurationen entsprechen");
   assert(b.use_case.account_onboarding.return_url.includes("lang=en"));
 });
 

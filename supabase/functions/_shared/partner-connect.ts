@@ -44,15 +44,16 @@ export async function createRecipientAccount(f: StripeFetch, p: { email: string;
   const j = must(await f("/v2/core/accounts", { method: "POST", idempotencyKey: `gk-connect-acct-${p.partnerId}`, body: {
     contact_email: p.email, display_name: p.name.slice(0, 100), dashboard: "express",
     identity: { country: p.country.toLowerCase(), entity_type: p.kind === "company" ? "company" : "individual" },
-    configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
+    // Stripe verlangt für Überweisungen an Konten mit voller Vereinbarung zusätzlich die Fähigkeit card_payments (Fehlermeldung der Sandbox).
+    configuration: { merchant: { capabilities: { card_payments: { requested: true } } }, recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
     defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" }, locales: [p.lang === "en" ? "en-GB" : "de-DE"] },
-    metadata: { gk_partner: p.partnerId }, include: ["configuration.recipient", "requirements"],
+    metadata: { gk_partner: p.partnerId }, include: ["configuration.recipient", "configuration.merchant", "requirements"],
   } }), "connect_account_create_failed");
   return String(j.id);
 }
 export async function createOnboardingLink(f: StripeFetch, accountId: string, lang: "de" | "en") {
   const back = `${SITE}/konto/?lang=${lang}`;
-  const j = must(await f("/v2/core/account_links", { method: "POST", body: { account: accountId, use_case: { type: "account_onboarding", account_onboarding: { configurations: ["recipient"], refresh_url: back + "&connect=refresh", return_url: back + "&connect=return" } } } }), "connect_link_failed");
+  const j = must(await f("/v2/core/account_links", { method: "POST", body: { account: accountId, use_case: { type: "account_onboarding", account_onboarding: { configurations: ["merchant", "recipient"], refresh_url: back + "&connect=refresh", return_url: back + "&connect=return" } } } }), "connect_link_failed");
   return String(j.url);
 }
 // Bereit = Überweisungen an das Konto und Auszahlung auf die Bank sind aktiv und es fehlt nichts mehr.
@@ -76,7 +77,7 @@ export async function refreshConnect(partnerId: string, f: StripeFetch = stripeV
 }
 
 // Beleg per Überweisung auszahlen. Gleicher Beleg = gleicher Schlüssel: ein Wiederholen erzeugt nie eine zweite Überweisung.
-export async function payStatementViaConnect(statementId: string, byUserId: string, deps: { f?: StripeFetch; balance?: () => Promise<Record<string, number>>; transfer?: (a: { amount: number; currency: string; destination: string; group: string; key: string; meta: Record<string, string> }) => Promise<string> } = {}) {
+export async function payStatementViaConnect(statementId: string, byUserId: string, deps: { f?: StripeFetch; balance?: () => Promise<Record<string, number>>; transfer?: (a: { amount: number; currency: string; destination: string; group: string; key: string; meta: Record<string, string> }) => Promise<string | { id: string; reversed?: boolean }> } = {}) {
   const f = deps.f || stripeV2Fetch;
   const rows = await sql()`select s.*, c.stripe_account_id, c.livemode as acct_live from billing.whitelabel_partner_statements s join billing.whitelabel_partner_connect c on c.partner_id=s.partner_id where s.id=${statementId}::uuid`;
   const s = rows[0];
@@ -94,12 +95,15 @@ export async function payStatementViaConnect(statementId: string, byUserId: stri
     await sql()`insert into billing.whitelabel_partner_audit_log(event_type,partner_id,actor_user_id,details) values('payout_held_insufficient_balance',${String(s.partner_id)}::uuid,${byUserId}::uuid,${JSON.stringify({ statement: s.statement_number, currency: s.currency, ...cov })}::jsonb)`;
     throw new ConnectError("insufficient_balance", "", { currency: s.currency, ...cov });
   }
-  const key = `gk-stmt-${statementId}`;
+  // Jeder Versuch hat seinen eigenen Schlüssel (Zähler wächst bei jeder Rückbuchung); derselbe Versuch bleibt wiederholbar, ohne doppelt zu zahlen.
+  const key = `gk-stmt-${statementId}-a${Number(s.payout_attempt) || 0}`;
   const create = deps.transfer || (async (a) => {
     const t = await stripe().transfers.create({ amount: a.amount, currency: a.currency.toLowerCase(), destination: a.destination, transfer_group: a.group, metadata: a.meta, description: `Provisionsabrechnung ${a.meta.statement_number}` }, { idempotencyKey: a.key });
-    return t.id;
+    return { id: t.id, reversed: t.reversed === true };
   });
-  const transferId = await create({ amount, currency: String(s.currency), destination: String(s.stripe_account_id), group: String(s.statement_number), key, meta: { statement_id: statementId, statement_number: String(s.statement_number) } });
+  const made = await create({ amount, currency: String(s.currency), destination: String(s.stripe_account_id), group: String(s.statement_number), key, meta: { statement_id: statementId, statement_number: String(s.statement_number) } });
+  const transferId = typeof made === "string" ? made : made.id;
+  if (typeof made !== "string" && made.reversed) throw new ConnectError("transfer_reversed");
   await sql()`select billing.mark_partner_statement_paid(${statementId}::uuid,'connect',${transferId},${byUserId}::uuid,${transferId})`;
   return { transferId };
 }

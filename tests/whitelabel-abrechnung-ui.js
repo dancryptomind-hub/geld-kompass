@@ -97,8 +97,8 @@ async function setup(ctx, user, recorded) {
         await p.locator('#gkStmtMonth').fill('2026-12');
         await p.locator('#gkStmtIssue').click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /1 / }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'issue_statements').pop().body.period_month, '2026-12');
-        assert.ok(/fehlen|missing/.test(await p.locator('#gkConnectBalance').textContent()), 'Hinweis Guthaben auffüllen');
-        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /auffüllen|top up/ }).waitFor();
+        assert.ok(/fehlen|missing/.test(await p.locator('#gkConnectBalance').textContent()) && /nicht möglich|not possible/.test(await p.locator('#gkConnectBalance').textContent()), 'Hinweis: EUR nicht aufladbar');
+        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /EUR.*nicht möglich|EUR is not possible/ }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'pay_statement_connect').pop().body.statement_id, STMT.id);
         const before = rec.filter((r) => r.body?.action === 'mark_statement_paid').length;
         await p.locator('#gkAdminBilling button', { hasText: /Bezahlt|Mark paid/ }).click();
