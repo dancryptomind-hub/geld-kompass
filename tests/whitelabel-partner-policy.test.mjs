@@ -117,7 +117,7 @@ assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12-b');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-c');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
@@ -184,4 +184,18 @@ console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt 
   assert.throws(() => partnerCampaignLink('beratung-nord', 'plus', 'bad name'), /invalid_campaign/);
   assert.throws(() => partnerCampaignLink('<x>', 'plus', 'a'), /invalid_partner_code/);
   console.log('Kampagnen-Links: Namen geprüft, Links für App und White-Label, DE/EN.');
+}
+
+// Auszahlungswährungen und -länder
+{
+  const { PAYOUT_CURRENCIES, CONNECT_COUNTRIES, payoutRoute } = await import('../whitelabel-partner-policy.mjs');
+  assert.deepEqual([...PAYOUT_CURRENCIES], ['EUR', 'GBP', 'USD']);
+  const sql = fs.readFileSync('supabase/migrations/20261217_partner_payout_currencies.sql', 'utf8');
+  assert.ok(sql.includes("array['EUR','GBP','USD']"), 'Datenbank-Standard = Programm-Liste');
+  for (const c of ['US', 'CA', 'GB', 'CH', 'DE', 'AT', 'FR', 'NO', 'LI', 'IS']) assert.equal(payoutRoute(c), 'connect', c);
+  for (const c of ['RU', 'AU', 'JP', 'SG', 'AE', 'TH', 'MX', 'HK', 'NZ', 'GI', '', null, undefined, 'XX']) assert.equal(payoutRoute(c), 'manual', String(c));
+  assert.equal(payoutRoute(' de '), 'connect');
+  assert.equal(new Set(CONNECT_COUNTRIES).size, CONNECT_COUNTRIES.length, 'keine Doppelten');
+  assert.equal(CONNECT_COUNTRIES.length, 34, 'US, CA, GB, CH + 27 EU + IS, LI, NO');
+  console.log('Auszahlung: nur EUR/GBP/USD, Stripe-Länder US/CA/GB/CH/EWR, sonst manuell auf Anfrage.');
 }
