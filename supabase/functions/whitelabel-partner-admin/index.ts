@@ -20,6 +20,8 @@ import {
   isPartnerSandboxAllowed,
   summarizeBalancesByCurrency,
 } from "../_shared/whitelabel-partner.ts";
+import { statementPdf, monthSummaryPdf, statementsCsv } from "../_shared/partner-docs.ts";
+import { b64, toDoc } from "../_shared/partner-statements.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function dispatchPartnerInviteMail(params: {
@@ -239,6 +241,60 @@ Deno.serve(handle(async (req) => {
     }
 
     // White-Label von Hand freischalten (zusätzlich zu Stufe 3): nur Admins, mit Begründung, im Prüfprotokoll.
+    // Abrechnung: erstellen, ansehen, als bezahlt markieren, fürs Steuerbüro exportieren.
+    if (action === "issue_statements") {
+      const period = String(body.period_month || "");
+      if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(period)) throw new HttpError(400, "invalid_period_month");
+      const only = body.partner_id ? String(body.partner_id) : null;
+      if (only && !/^[0-9a-f-]{36}$/i.test(only)) throw new HttpError(400, "invalid_partner_id");
+      const pairs = await db`select distinct partner_id, currency from billing.whitelabel_partner_ledger
+        where status='approved' and payout_id is null and statement_id is null and (${includeTest} or is_test=false) and (${only}::uuid is null or partner_id=${only}::uuid)`;
+      const results: Record<string, unknown>[] = [];
+      for (const pr of pairs) {
+        const r = await db`select billing.issue_partner_statement(${pr.partner_id as string}::uuid,${period},${pr.currency as string},${includeTest},${user.id}::uuid) as r`;
+        results.push({ partner_id: pr.partner_id, currency: pr.currency, ...(r[0].r as Record<string, unknown>) });
+      }
+      await db`select billing.queue_partner_approved_notices()`;
+      return json(req, { ok: true, results });
+    }
+    if (action === "list_statements") {
+      const period = body.period_month ? String(body.period_month) : null;
+      const rows = await db`select s.id,s.statement_number,s.period_month,s.currency,s.total_minor,s.entry_count,s.status,s.payout_status,s.payout_method,s.issued_at,s.paid_at,s.is_test,
+          s.partner_snapshot->>'legal_name' as legal_name, s.partner_snapshot->>'partner_code' as partner_code
+        from billing.whitelabel_partner_statements s where (${period}::text is null or s.period_month=${period}) and (${includeTest} or s.is_test=false) order by s.issued_at desc limit 300`;
+      return json(req, { statements: rows });
+    }
+    if (action === "statement_pdf") {
+      const id = String(body.statement_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "invalid_statement_id");
+      const r = await db`select * from billing.whitelabel_partner_statements where id=${id}::uuid`;
+      if (!r[0]) throw new HttpError(404, "statement_not_found");
+      const doc = toDoc(r[0] as Record<string, unknown>);
+      return json(req, { filename: `${doc.statement_number}.pdf`, pdf_base64: b64(await statementPdf(doc)) });
+    }
+    if (action === "export_statements") {
+      const period = String(body.period_month || "");
+      if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(period)) throw new HttpError(400, "invalid_period_month");
+      const rows = await db`select * from billing.whitelabel_partner_statements where period_month=${period} and (${includeTest} or is_test=false) order by statement_number`;
+      const docs = rows.map((r) => toDoc(r as Record<string, unknown>));
+      const summary = await monthSummaryPdf(period, docs.map((d) => ({ statement_number: d.statement_number, legal_name: d.partner_snapshot.legal_name, country: d.partner_snapshot.country, currency: d.currency, total_minor: d.total_minor, payout_status: d.payout_status, is_test: d.is_test })));
+      return json(req, { csv: statementsCsv(docs), csv_filename: `provisionsabrechnungen-${period}.csv`, summary_pdf_base64: b64(summary), summary_filename: `uebersicht-${period}.pdf`, count: docs.length });
+    }
+    if (action === "mark_statement_paid") {
+      const id = String(body.statement_id || ""), reference = String(body.payment_reference || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "invalid_statement_id");
+      if (reference.length < 3 || reference.length > 140) throw new HttpError(400, "invalid_payment_reference");
+      try {
+        const r = await db`select billing.mark_partner_statement_paid(${id}::uuid,'manual',${reference},${user.id}::uuid,null) as id`;
+        return json(req, { ok: true, payout_id: r[0].id });
+      } catch (e) {
+        const m = String((e as Error)?.message || "");
+        if (m.includes("statement_not_open")) throw new HttpError(409, "statement_not_open");
+        if (m.includes("statement_not_found")) throw new HttpError(404, "statement_not_found");
+        if (m.includes("duplicate key")) throw new HttpError(409, "duplicate_payout_reference");
+        throw e;
+      }
+    }
     // Krypto-Erstattung: es gibt keinen Anbieter, der sie meldet. Der Admin trägt sie ein, die Korrektur läuft wie bei Karte.
     if (action === "record_crypto_refund") {
       const reference = String(body.reference || "").trim();
