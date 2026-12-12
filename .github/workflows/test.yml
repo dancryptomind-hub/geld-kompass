@@ -22,7 +22,7 @@ jobs:
       - name: Generierte Browser-Sicherheitsregeln prüfen
         run: python3 scripts/csp.py --check
       - name: Sicherheitstests Server (Supabase Edge Functions)
-        run: npx -y deno@2.9.6 test --allow-env supabase/functions/_shared/billing_test.ts
+        run: npx -y deno@2.9.6 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/
 
   browser:
     name: ${{ matrix.name }}
@@ -110,6 +110,7 @@ jobs:
           node tests/ux-mode-lang.js
           node tests/mobile-ux.js
           node tests/billing-ui.js
+          node tests/whitelabel-partner-ui.js
           node tests/freedom-report.js
           node tests/month-gap.js
           node tests/persona-numbers.js

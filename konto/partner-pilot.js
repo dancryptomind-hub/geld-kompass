@@ -823,13 +823,17 @@
     pEv.append(cronBanner);
 
     // Webhook-, Outbox- und Partner-Audit-Gesundheitskarte (24h)
-    if (data.health) {
-      var h = data.health;
+    {
+      var rawHealth = data.health;
+      var healthAvailable = rawHealth && ['pendingWebhooks', 'webhooksTotal', 'webhooksProcessed', 'partnerAuditAlerts', 'pendingOutboxEmails', 'missingPaidLicenses'].every(function (key) { return Number.isInteger(rawHealth[key]) && rawHealth[key] >= 0; })
+        && ['cronStale', 'healthSchedulerConfigured', 'healthSchedulerStale'].every(function (key) { return typeof rawHealth[key] === 'boolean'; });
+      var h = healthAvailable ? rawHealth : Object.assign({}, rawHealth, { status: 'unavailable' });
+      var healthCount = function (key) { return healthAvailable ? String(h[key]) : '—'; };
       var hBox = el('div', 'pilot-demo');
       hBox.id = 'gkHealthMonitorBox';
       var hTop = el('div', 'pilot-demo-top');
-      var hPillCls = h.status === 'alert' ? 'pilot-pill bad' : (h.status === 'warning' ? 'pilot-pill' : 'pilot-pill ok');
-      var hPillTxt = h.status === 'alert'
+      var hPillCls = !['ok', 'warning'].includes(h.status) ? 'pilot-pill bad' : (h.status === 'warning' ? 'pilot-pill' : 'pilot-pill ok');
+      var hPillTxt = !['ok', 'warning'].includes(h.status)
         ? T('Warnung · Prüfung nötig', 'Alert · Action needed')
         : (h.status === 'warning' ? T('Hinweis · Audit-Einträge', 'Notice · Audit entries') : T('Gesund · 0 Fehler', 'Healthy · 0 issues'));
       hTop.append(
@@ -841,22 +845,31 @@
       var hk1 = el('div', 'pilot-kpi');
       hk1.append(
         el('span', null, T('Offene Stripe-Webhooks (>5 Min.)', 'Stuck Stripe webhooks (>5 min)')),
-        el('b', (h.pendingWebhooks || 0) > 0 ? 'bad' : 'good', String(h.pendingWebhooks || 0)),
-        el('small', null, T('24h verarbeitet: ', '24h processed: ') + String(h.webhooksProcessed || 0) + '/' + String(h.webhooksTotal || 0))
+        el('b', !healthAvailable ? 'muted' : h.pendingWebhooks > 0 ? 'bad' : 'good', healthCount('pendingWebhooks')),
+        el('small', null, T('24h verarbeitet: ', '24h processed: ') + healthCount('webhooksProcessed') + '/' + healthCount('webhooksTotal'))
       );
       var hk2 = el('div', 'pilot-kpi');
       hk2.append(
         el('span', null, T('Partner-Audit-Hinweise (24h)', 'Partner audit alerts (24h)')),
-        el('b', (h.partnerAuditAlerts || 0) > 0 ? 'gold' : 'good', String(h.partnerAuditAlerts || 0)),
+        el('b', !healthAvailable ? 'muted' : h.partnerAuditAlerts > 0 ? 'gold' : 'good', healthCount('partnerAuditAlerts')),
         el('small', null, T('Ablehnungen, Chargebacks, Mail-Fehler', 'Rejections, chargebacks, mail errors'))
       );
       var hk3 = el('div', 'pilot-kpi');
       hk3.append(
         el('span', null, T('Offene E-Mail-Outbox (>15 Min.)', 'Pending email outbox (>15 min)')),
-        el('b', (h.pendingOutboxEmails || 0) > 0 ? 'bad' : 'good', String(h.pendingOutboxEmails || 0)),
-        el('small', null, h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
+        el('b', !healthAvailable ? 'muted' : h.pendingOutboxEmails > 0 ? 'bad' : 'good', healthCount('pendingOutboxEmails')),
+        el('small', null, !healthAvailable ? T('Prüfstatus unbekannt', 'Check status unknown') : h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
       );
-      hKpis.append(hk1, hk2, hk3);
+      var hk4 = el('div', 'pilot-kpi');
+      hk4.append(
+        el('span', null, T('Bezahlte Käufe ohne Lizenz (>5 Min.)', 'Paid purchases without a license (>5 min)')),
+        el('b', !healthAvailable ? 'muted' : h.missingPaidLicenses > 0 ? 'bad' : 'good', healthCount('missingPaidLicenses')),
+        el('small', null, T('Auch Gastkäufe vor der Kontoerstellung', 'Includes guest purchases before account creation'))
+      );
+      hKpis.append(hk1, hk2, hk3, hk4);
+      if (h.status === 'unavailable') hBox.append(el('p', 'pilot-note', T('Überwachung nicht verfügbar. Prüfung erforderlich.', 'Monitoring unavailable. Check required.')));
+      if (h.healthSchedulerStale === true) hBox.append(el('p', 'pilot-note', T('Automatische Kaufprüfung ausgeblieben (>15 Min.).', 'Automatic purchase check overdue (>15 min).')));
+      if (h.healthSchedulerConfigured === false) hBox.append(el('p', 'pilot-note', T('Automatische Kaufprüfung noch nicht eingerichtet.', 'Automatic purchase checks are not configured yet.')));
       hBox.append(hKpis);
       if (Array.isArray(h.stuckWebhooks) && h.stuckWebhooks.length) {
         hBox.append(el('p', 'pilot-note', T('Hängende Webhooks: ', 'Stuck webhooks: ') + h.stuckWebhooks.map(function (w) { return w.type + ' (' + w.id + ')'; }).join(', ')));

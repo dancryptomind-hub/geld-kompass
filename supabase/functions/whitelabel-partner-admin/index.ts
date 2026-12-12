@@ -251,7 +251,8 @@ Deno.serve(handle(async (req) => {
     limit 1
   `.catch(() => []);
   const cronRow = cfgRows[0] as Record<string, unknown> | undefined;
-  const healthRows = await db`select billing.get_billing_health_summary(24) as health`.catch(() => []);
+  const healthRows = await db`select billing.get_billing_health_summary(24) as health`;
+  if (!healthRows[0]?.health) throw new HttpError(503, "billing_health_unavailable");
   const health = (healthRows[0]?.health as Record<string, unknown> | undefined) || null;
   const partnerRows = await db`select * from billing.whitelabel_partners order by created_at desc`;
   const refRows = await db`

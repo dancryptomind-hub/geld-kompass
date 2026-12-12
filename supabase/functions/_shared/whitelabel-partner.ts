@@ -207,6 +207,10 @@ export async function deriveCompanyKey(params: {
   throw new Error("missing_company_identity");
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string })?.code === "23505" || /duplicate (key|company_key|idempotency_key)/i.test(String((error as Error)?.message || ""));
+}
+
 export class PartnerPilotEngine {
   constructor(private store: PartnerStore, private allowSandbox = false) {}
 
@@ -324,6 +328,9 @@ export class PartnerPilotEngine {
     const existingByCompany =
       (await this.store.findReferralByCompanyKey(companyKey)) ||
       (await this.store.findReferralByStripeCustomer(params.stripeCustomerId));
+    if (existingByCompany?.stripeSubscriptionId === params.stripeSubscriptionId) {
+      return { referral: existingByCompany };
+    }
     if (existingByCompany) {
       await this.store.logAudit({
         eventType: "competing_referral_rejected",
@@ -378,31 +385,48 @@ export class PartnerPilotEngine {
     const normEmail = normalizeEmail(params.customerEmail);
     const emailHash = await sha256Hex(normEmail || params.stripeCustomerId);
     const cur = String(params.currency || "EUR").toUpperCase();
-    const referral = await this.store.createReferral({
-      partnerId: partner.id,
-      partnerCode: partner.partnerCode,
-      companyKey,
-      stripeCustomerId: params.stripeCustomerId,
-      stripeSubscriptionId: params.stripeSubscriptionId,
-      checkoutSessionId: params.checkoutSessionId || null,
-      customerUserId: params.customerUserId || null,
-      customerEmailHash: emailHash,
-      companyLabel: params.companyLabel || params.stripeCustomerId,
-      plan: params.plan,
-      currency: PARTNER_POLICY.allowedCurrencies.includes(cur) ? cur : "EUR",
-      isTest: !params.livemode,
-      licenseId: null,
-      licenseConfirmed: false,
-      licenseConfirmedAt: null,
-      paymentConfirmed: false,
-      firstPaidAt: null,
-      reviewEligibleAt: null,
-      status: "pending_review",
-      confirmedCustomerRank: null,
-      lockedRateBps: null,
-      confirmedAt: null,
-      paidMonthsCounted: 0,
-    });
+    let referral: ReferralRecord;
+    try {
+      referral = await this.store.createReferral({
+        partnerId: partner.id,
+        partnerCode: partner.partnerCode,
+        companyKey,
+        stripeCustomerId: params.stripeCustomerId,
+        stripeSubscriptionId: params.stripeSubscriptionId,
+        checkoutSessionId: params.checkoutSessionId || null,
+        customerUserId: params.customerUserId || null,
+        customerEmailHash: emailHash,
+        companyLabel: params.companyLabel || params.stripeCustomerId,
+        plan: params.plan,
+        currency: PARTNER_POLICY.allowedCurrencies.includes(cur) ? cur : "EUR",
+        isTest: !params.livemode,
+        licenseId: null,
+        licenseConfirmed: false,
+        licenseConfirmedAt: null,
+        paymentConfirmed: false,
+        firstPaidAt: null,
+        reviewEligibleAt: null,
+        status: "pending_review",
+        confirmedCustomerRank: null,
+        lockedRateBps: null,
+        confirmedAt: null,
+        paidMonthsCounted: 0,
+      });
+    } catch (error) {
+      // A second webhook can insert between the lookups and the insert.
+      if (!isUniqueViolation(error)) throw error;
+      const winner = (await this.store.findReferralBySubscription(params.stripeSubscriptionId)) ||
+        (await this.store.findReferralByCompanyKey(companyKey)) ||
+        (await this.store.findReferralByStripeCustomer(params.stripeCustomerId));
+      if (!winner) throw error;
+      if (winner.stripeSubscriptionId === params.stripeSubscriptionId) return { referral: winner };
+      await this.store.logAudit({
+        eventType: "competing_referral_rejected", partnerId: partner.id, referralId: winner.id,
+        stripeEventId: params.stripeEventId,
+        details: { existingCode: winner.partnerCode, competingCode: partner.partnerCode, companyKey, race: true },
+      });
+      return { referral: null, reason: "competing_referral" };
+    }
 
     await this.store.logAudit({
       eventType: "referral_attributed",
@@ -581,31 +605,40 @@ export class PartnerPilotEngine {
     if (commissionMinor <= 0) return { booked: false, reason: "zero_commission" };
 
     const entryStatus: "pending" | "approved" = ref.status === "confirmed" ? "approved" : "pending";
-    const entry = await this.store.insertLedgerEntry({
-      partnerId: ref.partnerId,
-      referralId: ref.id,
-      entryType: "invoice_commission",
-      idempotencyKey,
-      stripeEventId: params.stripeEventId,
-      stripeInvoiceId: params.invoice.id,
-      stripeChargeId: params.invoice.charge || null,
-      stripeRefundId: null,
-      stripeDisputeId: null,
-      billingMonthIndex: nextMonthIndex,
-      currency,
-      grossMinor: netInfo.grossMinor,
-      taxMinor: netInfo.taxMinor,
-      netMinor: netInfo.netMinor,
-      rateBps,
-      commissionMinor,
-      status: entryStatus,
-      sourceEntryId: null,
-      payoutId: null,
-      isTest: !params.livemode,
-      note: `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidBillingMonths}`,
-      approvedAt: entryStatus === "approved" ? paidAtIso : null,
-      paidAt: null,
-    });
+    let entry: LedgerEntryRecord;
+    try {
+      entry = await this.store.insertLedgerEntry({
+        partnerId: ref.partnerId,
+        referralId: ref.id,
+        entryType: "invoice_commission",
+        idempotencyKey,
+        stripeEventId: params.stripeEventId,
+        stripeInvoiceId: params.invoice.id,
+        stripeChargeId: params.invoice.charge || null,
+        stripeRefundId: null,
+        stripeDisputeId: null,
+        billingMonthIndex: nextMonthIndex,
+        currency,
+        grossMinor: netInfo.grossMinor,
+        taxMinor: netInfo.taxMinor,
+        netMinor: netInfo.netMinor,
+        rateBps,
+        commissionMinor,
+        status: entryStatus,
+        sourceEntryId: null,
+        payoutId: null,
+        isTest: !params.livemode,
+        note: `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidBillingMonths}`,
+        approvedAt: entryStatus === "approved" ? paidAtIso : null,
+        paidAt: null,
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const winner = (await this.store.findLedgerByIdempotencyKey(idempotencyKey)) ||
+        (await this.store.findInvoiceCommissionEntry(params.invoice.id));
+      if (!winner) throw error;
+      return { booked: false, duplicate: true, reason: "duplicate_invoice", entry: winner };
+    }
 
     const refPatch: Partial<ReferralRecord> = {
       paidMonthsCounted: nextMonthIndex,

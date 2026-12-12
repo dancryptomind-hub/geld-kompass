@@ -1,0 +1,30 @@
+(node:8368) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+{
+  severity_local: "NOTICE",
+  severity: "NOTICE",
+  code: "00000",
+  message: "Billing health NOT scheduled: pg_cron is unavailable",
+  where: "PL/pgSQL function inline_code_block line 7 at RAISE",
+  file: "pl_exec.c",
+  line: "3913",
+  routine: "exec_stmt_raise"
+}
+{
+  "health": {
+    "paidWithoutLicenseDetected": true,
+    "guestLicenseSuppressesAlert": true,
+    "failedPaymentIgnored": true,
+    "stuckWebhookDetected": true,
+    "snapshotWritten": true,
+    "staleScheduleDetected": true,
+    "publicAccessDenied": true,
+    "schedulerConfigured": false
+  },
+  "concurrentRealPostgres": {
+    "bothSucceeded": true,
+    "referrals": 1,
+    "commissions": 1,
+    "bothConfirmed": true,
+    "replaysHarmless": true
+  }
+}

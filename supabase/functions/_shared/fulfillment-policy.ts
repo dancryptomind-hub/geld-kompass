@@ -6,6 +6,15 @@ export function purchaseProduct(s: Session): string | null {
   return null;
 }
 
+// Only a paid White-Label subscription checkout can establish the payment marker.
+export function paidWhiteLabelCheckout(s: Session & {subscription?: string | {id: string} | null}) {
+ const intentId=s.metadata?.gk_wl_intent;
+ const subscriptionId=typeof s.subscription==='string'?s.subscription:s.subscription?.id;
+ if(s.mode!=='subscription'||s.payment_status!=='paid'||!subscriptionId||!intentId||
+   !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(intentId))return null;
+ return {intentId,subscriptionId};
+}
+
 type WhiteLabelSubscriptionInput = {
  status?: string; cancel_at_period_end?: boolean; metadata?: Record<string,string | undefined> | null;
  items?: {data?: Array<{current_period_end?: number;price?: {currency?: string;lookup_key?: string|null;product?: string|{id?:string}}}>};

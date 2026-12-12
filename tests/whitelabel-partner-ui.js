@@ -51,6 +51,9 @@ const ADMIN_FIXTURE = {
   policy: PARTNER_FIXTURE.policy,
   health: {
     status: 'ok',
+    missingPaidLicenses: 0,
+    healthSchedulerConfigured: true,
+    healthSchedulerStale: false,
     windowHours: 24,
     pendingWebhooks: 0,
     stuckWebhooks: [],
@@ -72,7 +75,7 @@ function makeJwt(sub) {
   return ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url'), 'fixture'].join('.');
 }
 
-async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partnerFixture = null, recorded }) {
+async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partnerFixture = null, adminFixture = ADMIN_FIXTURE, recorded }) {
   const token = user ? makeJwt(user.id) : null;
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   if (user) {
@@ -114,7 +117,7 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       if (pathname.endsWith('/functions/v1/whitelabel-partner-admin')) {
         if (postBody?.action === 'run_review_confirmation') return r.fulfill({ headers: cors, json: { ok: true, confirmed: 1 } });
         if (postBody?.action === 'record_manual_payout') return r.fulfill({ headers: cors, json: { ok: true, payout_id: 'po-2' } });
-        return r.fulfill({ headers: cors, json: ADMIN_FIXTURE });
+        return r.fulfill({ headers: cors, json: adminFixture });
       }
       if (pathname.endsWith('/functions/v1/whitelabel-checkout')) return r.fulfill({ headers: cors, json: { url: 'https://checkout.stripe.com/c/pay/cs_test' } });
       return r.fulfill({ headers: cors, json: {} });
@@ -172,6 +175,7 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       assert.equal(await p.locator('#gkPartnerSection').isVisible(), false);
       assert.equal(await p.locator('#gkCronStatusBanner').isVisible(), true);
       assert.equal(await p.locator('#gkHealthMonitorBox').isVisible(), true);
+      assert.match(await p.locator('#gkHealthMonitorBox').innerText(), /Gesund/);
       await p.locator('#gkAdminTab-evidence').focus();
       await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('#gkAdminPanel-payouts').isVisible(), true);
@@ -181,6 +185,33 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       assert.equal(await p.locator('#gkInviteLang').isVisible(), true);
       assert.equal(await p.locator('#gkInviteSendMail').isChecked(), true);
       assert.deepEqual(errors, []);
+      await c.close();
+    }
+
+    // Missing health data must never appear healthy; paid-but-unlicensed purchases are visible.
+    for (const health of [null, { ...ADMIN_FIXTURE.health, missingPaidLicenses: undefined }, { ...ADMIN_FIXTURE.health, status: 'alert', missingPaidLicenses: 2, healthSchedulerConfigured: false, healthSchedulerStale: false }]) {
+      const recorded = [];
+      const user = { id: 'adm-1', email: 'qa@example.test', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { gk_admin: true }, user_metadata: {} };
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      await routeContext(c, { flagEnabled: true, user, adminFixture: { ...ADMIN_FIXTURE, health }, recorded });
+      const p = await c.newPage();
+      await p.goto(`${BASE}/konto/?lang=de`);
+      const monitor = p.locator('#gkHealthMonitorBox');
+      await monitor.waitFor({ state: 'visible' });
+      assert.match(await monitor.innerText(), /Warnung/);
+      assert.doesNotMatch(await monitor.innerText(), /Gesund/);
+      if (health?.missingPaidLicenses === 2) {
+        assert.match(await monitor.innerText(), /Bezahlte Käufe ohne Lizenz/);
+        assert.match(await monitor.innerText(), /Automatische Kaufprüfung noch nicht eingerichtet/);
+      } else {
+        assert.match(await monitor.innerText(), /Überwachung nicht verfügbar/);
+        assert.match(await monitor.innerText(), /Prüfstatus unbekannt/);
+        assert.equal(await monitor.locator('b.good').count(), 0);
+      }
+      if (process.env.GK_QA_OUT) {
+        fs.mkdirSync(process.env.GK_QA_OUT, { recursive: true });
+        await monitor.screenshot({ path: path.join(process.env.GK_QA_OUT, health?.missingPaidLicenses === 2 ? 'missing-license-alert.png' : health ? 'monitor-incomplete.png' : 'monitor-unavailable.png') });
+      }
       await c.close();
     }
 
