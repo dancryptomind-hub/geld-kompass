@@ -9,7 +9,7 @@ Zwei gleichzeitige Meldungen (Lizenz aktiviert und Rechnung bezahlt) konnten bei
 
 Der signierte, bezahlte White-Label-Abo-Checkout setzt vor der Lizenzverarbeitung einen Zahlungsmarker. Zuordnung nur über gültige Kauf-ID, Anbieter und exakt gespeicherte Checkout-Session. Offene/fehlgeschlagene Zahlungen, Plus-Käufe und fremde Kaufarten setzen keinen Marker.
 
-Die private Überwachung erkennt bezahlte Käufe ohne Lizenz nach fünf Minuten, hängende Webhooks, offene E-Mails und fehlende/überfällige Prüfläufe. Eine bereits vorhandene Gastlizenz genügt auch ohne Kundenkonto. Eine fehlende Überwachung führt zu einer Warnung, niemals zu einer grünen Anzeige. Bei vorhandenem pg_cron wird alle fünf Minuten geprüft und genau ein privater Statusdatensatz aktualisiert. Es wurde kein externer E-Mail-/Alarmversand eingerichtet.
+Die private Überwachung erkennt bezahlte Käufe ohne Lizenz nach fünf Minuten, hängende Webhooks, offene E-Mails und fehlende/überfällige Prüfläufe. Eine bereits vorhandene Gastlizenz genügt auch ohne Kundenkonto. Eine fehlende oder unvollständige Überwachung führt zu einer Warnung, niemals zu einer grünen Anzeige. Unbekannte Messwerte werden als Gedankenstrich statt als grüne Null angezeigt. Eine zusätzliche Browser-Gegenprobe zeigte vor dieser Absicherung bei einer älteren Serverantwort fälschlich „Gesund · 0 Fehler“ und schlägt nach der Korrektur nicht mehr fehl. Bei vorhandenem pg_cron wird alle fünf Minuten geprüft und genau ein privater Statusdatensatz aktualisiert. Es wurde kein externer E-Mail-/Alarmversand eingerichtet.
 
 ## Eigene Nachweise
 
@@ -24,7 +24,7 @@ Nur künstliche Daten, ausschließlich lokale Datenbank `127.0.0.1:54322`. Keine
 | `BASE=http://localhost:8768 node tests/whitelabel-partner-ui.js` | bestanden mit lokal installiertem Chrome; DE/EN, hell/dunkel, Rollen, Bedingungen, Admin; zusätzliche Warnfälle mobil |
 | `python3 scripts/csp.py --check` | bestanden |
 
-Die Browserprüfung verwendete Playwright aus der bestehenden lokalen Testumgebung und Chrome über deren lokalen Startadapter. Zwei geprüfte Ausschnitte enthalten keine Personendaten: [fehlende Lizenz](missing-license-alert.png), [Überwachung nicht verfügbar](monitor-unavailable.png).
+Die Browserprüfung verwendete Playwright aus der bestehenden lokalen Testumgebung und Chrome über deren lokalen Startadapter. Drei geprüfte Ausschnitte enthalten keine Personendaten: [fehlende Lizenz](missing-license-alert.png), [Überwachung nicht verfügbar](monitor-unavailable.png), [ältere unvollständige Antwort](monitor-incomplete.png).
 
 **Grenze:** Lokal fehlt pg_cron. Der Code zeigt dies korrekt als nicht eingerichtet an. Ein tatsächlich selbstständig ausgeführter Fünf-Minuten-Lauf ist noch nicht belegt. Der neue Zahlungsmarker erfasst zukünftige signierte Checkout-Ereignisse; historische Käufe wurden nicht rückwirkend als vollständig geprüft behauptet.
 

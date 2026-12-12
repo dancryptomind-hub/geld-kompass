@@ -51,6 +51,9 @@ const ADMIN_FIXTURE = {
   policy: PARTNER_FIXTURE.policy,
   health: {
     status: 'ok',
+    missingPaidLicenses: 0,
+    healthSchedulerConfigured: true,
+    healthSchedulerStale: false,
     windowHours: 24,
     pendingWebhooks: 0,
     stuckWebhooks: [],
@@ -172,6 +175,7 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       assert.equal(await p.locator('#gkPartnerSection').isVisible(), false);
       assert.equal(await p.locator('#gkCronStatusBanner').isVisible(), true);
       assert.equal(await p.locator('#gkHealthMonitorBox').isVisible(), true);
+      assert.match(await p.locator('#gkHealthMonitorBox').innerText(), /Gesund/);
       await p.locator('#gkAdminTab-evidence').focus();
       await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('#gkAdminPanel-payouts').isVisible(), true);
@@ -185,7 +189,7 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
     }
 
     // Missing health data must never appear healthy; paid-but-unlicensed purchases are visible.
-    for (const health of [null, { ...ADMIN_FIXTURE.health, status: 'alert', missingPaidLicenses: 2, healthSchedulerConfigured: false }]) {
+    for (const health of [null, { ...ADMIN_FIXTURE.health, missingPaidLicenses: undefined }, { ...ADMIN_FIXTURE.health, status: 'alert', missingPaidLicenses: 2, healthSchedulerConfigured: false, healthSchedulerStale: false }]) {
       const recorded = [];
       const user = { id: 'adm-1', email: 'qa@example.test', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { gk_admin: true }, user_metadata: {} };
       const c = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
@@ -196,13 +200,17 @@ async function routeContext(ctx, { flagEnabled, user, partnerStatus = 200, partn
       await monitor.waitFor({ state: 'visible' });
       assert.match(await monitor.innerText(), /Warnung/);
       assert.doesNotMatch(await monitor.innerText(), /Gesund/);
-      if (health) {
+      if (health?.missingPaidLicenses === 2) {
         assert.match(await monitor.innerText(), /Bezahlte Käufe ohne Lizenz/);
         assert.match(await monitor.innerText(), /Automatische Kaufprüfung noch nicht eingerichtet/);
-      } else assert.match(await monitor.innerText(), /Überwachung nicht verfügbar/);
+      } else {
+        assert.match(await monitor.innerText(), /Überwachung nicht verfügbar/);
+        assert.match(await monitor.innerText(), /Prüfstatus unbekannt/);
+        assert.equal(await monitor.locator('b.good').count(), 0);
+      }
       if (process.env.GK_QA_OUT) {
         fs.mkdirSync(process.env.GK_QA_OUT, { recursive: true });
-        await monitor.screenshot({ path: path.join(process.env.GK_QA_OUT, health ? 'missing-license-alert.png' : 'monitor-unavailable.png') });
+        await monitor.screenshot({ path: path.join(process.env.GK_QA_OUT, health?.missingPaidLicenses === 2 ? 'missing-license-alert.png' : health ? 'monitor-incomplete.png' : 'monitor-unavailable.png') });
       }
       await c.close();
     }

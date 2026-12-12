@@ -824,7 +824,11 @@
 
     // Webhook-, Outbox- und Partner-Audit-Gesundheitskarte (24h)
     {
-      var h = data.health || { status: "unavailable" };
+      var rawHealth = data.health;
+      var healthAvailable = rawHealth && ['pendingWebhooks', 'webhooksTotal', 'webhooksProcessed', 'partnerAuditAlerts', 'pendingOutboxEmails', 'missingPaidLicenses'].every(function (key) { return Number.isInteger(rawHealth[key]) && rawHealth[key] >= 0; })
+        && ['cronStale', 'healthSchedulerConfigured', 'healthSchedulerStale'].every(function (key) { return typeof rawHealth[key] === 'boolean'; });
+      var h = healthAvailable ? rawHealth : Object.assign({}, rawHealth, { status: 'unavailable' });
+      var healthCount = function (key) { return healthAvailable ? String(h[key]) : '—'; };
       var hBox = el('div', 'pilot-demo');
       hBox.id = 'gkHealthMonitorBox';
       var hTop = el('div', 'pilot-demo-top');
@@ -841,25 +845,25 @@
       var hk1 = el('div', 'pilot-kpi');
       hk1.append(
         el('span', null, T('Offene Stripe-Webhooks (>5 Min.)', 'Stuck Stripe webhooks (>5 min)')),
-        el('b', (h.pendingWebhooks || 0) > 0 ? 'bad' : 'good', String(h.pendingWebhooks || 0)),
-        el('small', null, T('24h verarbeitet: ', '24h processed: ') + String(h.webhooksProcessed || 0) + '/' + String(h.webhooksTotal || 0))
+        el('b', !healthAvailable ? 'muted' : h.pendingWebhooks > 0 ? 'bad' : 'good', healthCount('pendingWebhooks')),
+        el('small', null, T('24h verarbeitet: ', '24h processed: ') + healthCount('webhooksProcessed') + '/' + healthCount('webhooksTotal'))
       );
       var hk2 = el('div', 'pilot-kpi');
       hk2.append(
         el('span', null, T('Partner-Audit-Hinweise (24h)', 'Partner audit alerts (24h)')),
-        el('b', (h.partnerAuditAlerts || 0) > 0 ? 'gold' : 'good', String(h.partnerAuditAlerts || 0)),
+        el('b', !healthAvailable ? 'muted' : h.partnerAuditAlerts > 0 ? 'gold' : 'good', healthCount('partnerAuditAlerts')),
         el('small', null, T('Ablehnungen, Chargebacks, Mail-Fehler', 'Rejections, chargebacks, mail errors'))
       );
       var hk3 = el('div', 'pilot-kpi');
       hk3.append(
         el('span', null, T('Offene E-Mail-Outbox (>15 Min.)', 'Pending email outbox (>15 min)')),
-        el('b', (h.pendingOutboxEmails || 0) > 0 ? 'bad' : 'good', String(h.pendingOutboxEmails || 0)),
-        el('small', null, h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
+        el('b', !healthAvailable ? 'muted' : h.pendingOutboxEmails > 0 ? 'bad' : 'good', healthCount('pendingOutboxEmails')),
+        el('small', null, !healthAvailable ? T('Prüfstatus unbekannt', 'Check status unknown') : h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
       );
       var hk4 = el('div', 'pilot-kpi');
       hk4.append(
         el('span', null, T('Bezahlte Käufe ohne Lizenz (>5 Min.)', 'Paid purchases without a license (>5 min)')),
-        el('b', (h.missingPaidLicenses || 0) > 0 ? 'bad' : 'good', h.status === 'unavailable' ? '—' : String(h.missingPaidLicenses || 0)),
+        el('b', !healthAvailable ? 'muted' : h.missingPaidLicenses > 0 ? 'bad' : 'good', healthCount('missingPaidLicenses')),
         el('small', null, T('Auch Gastkäufe vor der Kontoerstellung', 'Includes guest purchases before account creation'))
       );
       hKpis.append(hk1, hk2, hk3, hk4);
