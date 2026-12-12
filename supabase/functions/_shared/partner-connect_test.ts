@@ -58,3 +58,18 @@ Deno.test("Connect: Deckung je Währung – genug, zu wenig, andere Währung zä
   assertEquals(coverage({ eur: -500 }, "EUR", 100).covered, false);
   assertEquals(coverage({}, "EUR", 1).covered, false);
 });
+
+import { convertMinor, fxRate } from "./partner-connect.ts";
+Deno.test("Kurs: fester Kurs geht vor, gleiche Währung = 1, Online-Kurs wird gelesen, Fehler → klarer Code (kein stiller Kurs)", async () => {
+  assertEquals(await fxRate("EUR", "EUR"), 1);
+  assertEquals(await fxRate("EUR", "USD", { EURUSD: 1.1 }, () => { throw new Error("darf nicht aufgerufen werden"); }), 1.1);
+  const ok = (() => Promise.resolve(new Response(JSON.stringify({ rates: { USD: 1.0834 } })))) as unknown as typeof fetch;
+  assertEquals(await fxRate("EUR", "USD", {}, ok), 1.0834);
+  const bad = (() => Promise.resolve(new Response("{}", { status: 500 }))) as unknown as typeof fetch;
+  const e = await assertRejects(() => fxRate("GBP", "USD", {}, bad), ConnectError); assertEquals((e as ConnectError).code, "fx_unavailable");
+  const none = (() => Promise.resolve(new Response(JSON.stringify({ rates: {} })))) as unknown as typeof fetch;
+  await assertRejects(() => fxRate("GBP", "USD", { GBPUSD: 0 }, none), ConnectError);
+});
+Deno.test("Umrechnung: kaufmännisch gerundet, ganze Cent", () => {
+  assertEquals(convertMinor(3000, 1.0834), 3250); assertEquals(convertMinor(2500, 1.2699), 3175); assertEquals(convertMinor(1, 0.49), 0); assertEquals(convertMinor(1, 0.5), 1);
+});

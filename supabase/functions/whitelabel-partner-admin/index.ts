@@ -24,7 +24,7 @@ import { statementPdf, monthSummaryPdf, statementsCsv } from "../_shared/partner
 import { b64, toDoc } from "../_shared/partner-statements.ts";
 import { applicantMail, partnerCodeFromName } from "../_shared/partner-application.ts";
 import { payoutRoute } from "../../../whitelabel-partner-policy.mjs";
-import { ConnectError, connectActive, coverage, payStatementViaConnect, stripeAvailableBalance } from "../_shared/partner-connect.ts";
+import { ConnectError, connectActive, convertMinor, coverage, fxRate, payStatementViaConnect, stripeAvailableBalance } from "../_shared/partner-connect.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function dispatchPartnerInviteMail(params: {
@@ -337,7 +337,16 @@ Deno.serve(handle(async (req) => {
       if (!await connectActive()) return json(req, { enabled: false });
       const avail = await stripeAvailableBalance().catch(() => null);
       const due = await db`select currency, sum(total_minor)::int as total from billing.whitelabel_partner_statements where status='issued' and (${includeTest} or is_test=false) group by currency`;
-      return json(req, { enabled: true, available: avail, due: due.map((d) => ({ currency: d.currency, due_minor: Number(d.total), ...(avail ? coverage(avail, String(d.currency), Number(d.total)) : {}) })) });
+      const cfg = (await db`select payout_currency_mode, payout_fx_rates from billing.whitelabel_partner_config where id='default'`)[0] || {};
+      if (cfg.payout_currency_mode === "local") {
+        return json(req, { enabled: true, mode: "local", available: avail, due: due.map((d) => ({ currency: d.currency, due_minor: Number(d.total), ...(avail ? coverage(avail, String(d.currency), Number(d.total)) : {}) })) });
+      }
+      // Variante A: alles wird in USD überwiesen; offene Belege werden mit dem aktuellen Kurs in USD umgerechnet.
+      let usdTotal = 0, fxOk = true;
+      for (const d of due) {
+        try { usdTotal += convertMinor(Number(d.total), await fxRate(String(d.currency), "USD", (cfg.payout_fx_rates || {}) as Record<string, unknown>)); } catch { fxOk = false; }
+      }
+      return json(req, { enabled: true, mode: "usd", available: avail, due: due.length ? [{ currency: "USD", due_minor: usdTotal, fx_ok: fxOk, ...(avail && fxOk ? coverage(avail, "USD", usdTotal) : {}) }] : [] });
     }
     if (action === "pay_statement_connect") {
       const id = String(body.statement_id || "");
