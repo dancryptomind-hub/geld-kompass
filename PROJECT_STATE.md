@@ -92,3 +92,20 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 
 - Branch `dot/ci-isolate-browser-suites-dec09`, Basis `9214bde`, Workflow-Commit `4e103f1`. Alle 67 bisherigen JS-Testbefehle sowie CSP- und Deno-Sicherheitsprüfung bleiben erhalten. Statt einer seriellen Runner-Kette laufen Layout, App und serverseitige Sicherheit unabhängig; die Browser-Jobs haben je einen eigenen, geprüften und am Ende aufgeräumten localhost-Server. Der Job `smoke` bestätigt nur vollständig grüne Teilprüfungen. Kein Produkt-/Zahlungs- oder Deployment-Code geändert.
 - Lokal bestätigt: YAML und Shell-Blöcke syntaktisch gültig; die 67 Testbefehle sind unverändert und jeweils genau einmal enthalten. Der vollständige GitHub-Lauf muss auf der isolierten PR grün werden; kein Merge oder Deploy durch Dot.
+
+## 2026-12-10 · White-Label Stripe Checkout und Rückkehr (Dot, noch nicht live)
+- Branch `dot/white-label-checkout-return-20261210`, Basis `1350c23`. Professional/Business sind echte Checkout-Buttons (Agency bleibt Anfrage). Der Status-Endpunkt erkennt White Label getrennt von Plus; nur `complete` **und** `payment_status=paid` führen Gäste in DE/EN direkt zur Registrierung. Unbezahlte / offene Sessions lösen keine Zuordnung aus. Bestandskonten warten auf die bereits vom Webhook erzeugte Lizenz. Der bestehende Kaufnachweis bleibt geschützt; keine Änderungen an Wise, Stripe-Preisen, Steuereinstellungen oder Produktionsdaten.
+- Lokal: DE/EN-Playwright mit Testdoubles, generierte Seiten und CSP geprüft. Eine getrennte echte Stripe-Sandbox hat wiederkehrende Test-Checkout-Sessions für EUR und GBP erstellt. Bezahlter Stripe-Rundlauf, produktionsähnliche isolierte Datenbank und mobile Abnahme sind Freigabekriterien, kein Produktionsdeploy. Testmodus im Status-Endpunkt nur mit gesetztem Sandbox-Schalter, Testschlüssel und isoliertem Supabase; nie in Produktion setzen.
+- Nächster Schritt: Sandbox-Testkarte mit tatsächlich signiertem Stripe-Webhook, Bestandskonto sowie neuer bestätigter Gast-Identität prüfen; nach Review Backend zuerst deployen, dann Webseiten. Veröffentlichung erst nach dieser Abnahme.
+
+Ergänzung 2026-12-11 · White-Label-Checkout Abnahme (Claude): Branch claude/wl-checkout-reconcile = origin/main (f8c9ffc) + PR #63 (6fc5b35), Konflikte in konto/index.html und konto/konto.js gelöst (Partner-Pilot-Skript und Rückkehr-Weiterleitung `gk-wl-return` beide erhalten; whitelabel-pricing.js automatisch sauber). Grün: 6 Node-Tests whitelabel-*.test.mjs, UI-Tests guest/embed/offer/partner/wise (Playwright lokal), csp --check. NICHT geprüft: echte Stripe-Sandbox-Zahlungen EUR-Gast und GBP-Bestandskonto, signierter Webhook, Abbruch, Webhook-Wiederholung — BLOCKIERT, weil kein Stripe-Testkonto und keine getrennte Test-Datenbank erreichbar sind (verbundenes Stripe-Konto ist live, einziges Supabase-Projekt für den Checkout ist Produktion). Kein Deploy, kein Merge nach main.
+
+## 2026-12-12 · PR65 Browser-Abnahme (Codex)
+
+Dan hat Übernahme/Schreibzugriff direkt freigegeben. Isolierter Checkout
+`~/Developer/gk-wl-abnahme`, Branch `claude/wl-checkout-reconcile`.
+EUR-Gast durch Testzahlung, Registrierung, Mailbestätigung und sichtbare Lizenz;
+GBP-Lizenz am bestehenden Testkonto sichtbar. Dabei fehlende Währungsanzeige
+minimal korrigiert und DE/EN-Regressionsprüfung erweitert. 6 Node-Tests,
+5 UI-Gruppen und CSP bestanden. Belege und Einschränkungen:
+`docs/qa/whitelabel-2026-12-12/README.md`. Noch kein Deploy/Merge.
