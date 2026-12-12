@@ -20,6 +20,50 @@
   function field(H, label, input) { var l = H.el('label', null, label); l.append(input); return l; }
   function input(type, id, val, max) { var i = document.createElement('input'); i.type = type; i.id = id; i.value = val || ''; if (max) i.maxLength = max; i.autocomplete = 'off'; return i; }
 
+  function linksPart(box, token, H) {
+    var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkPartnerLinks';
+    card.append(H.el('h3', null, T('Deine Links', 'Your links')));
+    card.append(H.el('p', 'pilot-note', T('Lege für jede Aktion einen eigenen Link an (z. B. Instagram, Blog, Newsletter). So siehst du, was wo funktioniert. Gezählt werden Klicks und Käufe, nie einzelne Besucher.', 'Create a separate link for each channel (e.g. Instagram, blog, newsletter) to see what works where. We count clicks and purchases, never individual visitors.')));
+    var msg = H.el('p', 'pilot-msg'); msg.setAttribute('aria-live', 'polite');
+    var listBox = H.el('div'); var form = H.el('div', 'pilot-form-grid');
+    var name = input('text', 'gkLinkName', '', 32); name.placeholder = T('z. B. instagram', 'e.g. instagram');
+    var prod = document.createElement('select'); prod.id = 'gkLinkProduct';
+    function setProducts(wl) { prod.replaceChildren(); [['plus', T('App-Abo Plus', 'App plan Plus')]].concat(wl ? [['whitelabel', 'White-Label']] : []).forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; prod.append(op); }); }
+    setProducts(false);
+    var add = H.el('button', 'btn pri', T('Link anlegen', 'Create link')); add.type = 'button'; add.id = 'gkLinkAdd';
+    form.append(field(H, T('Name der Aktion (Buchstaben, Zahlen, - und _)', 'Name of the campaign (letters, numbers, - and _)'), name), field(H, T('Produkt', 'Product'), prod));
+    var acts = H.el('div', 'pilot-actions'); acts.append(add);
+    card.append(listBox, form, acts, msg); box.append(card);
+    function copy(text, btn) { var done = function () { btn.textContent = T('Kopiert', 'Copied'); setTimeout(function () { btn.textContent = T('Kopieren', 'Copy'); }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {}); }
+    function load() {
+      H.apiCall('whitelabel-partner-billing', token, { action: 'list_links' }).then(function (r) {
+        if (!r.ok || !r.data) return; var d = r.data; setProducts(d.whitelabel_allowed === true); listBox.replaceChildren();
+        var wrap = H.el('div', 'pilot-tbl-wrap'), tbl = H.el('table', 'pilot-tbl'), thead = document.createElement('thead'), trh = document.createElement('tr');
+        [T('Aktion', 'Campaign'), T('Link', 'Link'), T('Klicks (30 Tage)', 'Clicks (30 days)'), T('Käufe', 'Purchases'), T('Provision', 'Commission'), ''].forEach(function (h) { trh.append(H.el('th', null, h)); });
+        thead.append(trh); tbl.append(thead); var tb = document.createElement('tbody');
+        [d.base].concat(d.links || []).forEach(function (l) {
+          var tr = document.createElement('tr'), url = H.en ? l.link_en : l.link;
+          tr.append(H.el('td', null, l.id ? (l.label + ' · ' + (l.product === 'whitelabel' ? 'White-Label' : 'Plus')) : T('Allgemeiner Link (App-Abo Plus)', 'General link (App plan Plus)')));
+          var tdU = document.createElement('td'), code = H.el('code', null, url); tdU.append(code); tr.append(tdU);
+          tr.append(H.el('td', 'num', l.clicks_30d + ' (' + l.clicks_total + ' ' + T('gesamt', 'total') + ')'), H.el('td', 'num', l.customers), H.el('td', 'num', H.fmtMoney(l.commission_eur_minor, 'EUR')));
+          var tdB = document.createElement('td'), cp = H.el('button', 'btn sec', T('Kopieren', 'Copy')); cp.type = 'button'; cp.addEventListener('click', function () { copy(url, cp); }); tdB.append(cp);
+          if (l.id) { var ar = H.el('button', 'btn sec', T('Entfernen', 'Remove')); ar.type = 'button'; ar.addEventListener('click', async function () { ar.disabled = true; await H.apiCall('whitelabel-partner-billing', token, { action: 'archive_link', link_id: l.id }).catch(function () {}); load(); }); tdB.append(ar); }
+          tr.append(tdB); tb.append(tr);
+        });
+        tbl.append(tb); wrap.append(tbl); listBox.append(wrap);
+      }).catch(function () {});
+    }
+    add.addEventListener('click', async function () {
+      add.disabled = true; msg.textContent = '';
+      var r = await H.apiCall('whitelabel-partner-billing', token, { action: 'create_link', campaign: name.value, label: name.value, product: prod.value }).catch(function () { return { ok: false, data: {} }; }); add.disabled = false;
+      var errs = { invalid_campaign: T('Bitte nur Buchstaben, Zahlen, - und _ (höchstens 32 Zeichen).', 'Please use only letters, numbers, - and _ (max. 32 characters).'), campaign_exists: T('Diesen Namen gibt es schon.', 'This name already exists.'),
+        link_limit_reached: T('Du hast die höchstmögliche Zahl an Links erreicht. Entferne einen alten.', 'You have reached the maximum number of links. Remove an old one.'), whitelabel_locked: T('White-Label-Links sind ab Stufe 3 freigeschaltet.', 'White-Label links unlock at tier 3.') };
+      msg.textContent = r.ok ? T('Link angelegt.', 'Link created.') : (errs[r.data && r.data.error] || T('Das hat nicht geklappt. Bitte versuche es gleich noch einmal.', 'That did not work. Please try again.'));
+      if (r.ok) { name.value = ''; load(); }
+    });
+    load();
+  }
+
   function partnerPart(box, token, H) {
     var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkPartnerBilling';
     card.append(H.el('h3', null, T('Abrechnung & Auszahlung', 'Statements & payout')));
@@ -135,5 +179,5 @@
     });
     load();
   }
-  window.GKPartnerExt.push({ partner: partnerPart, admin: adminPart });
+  window.GKPartnerExt.push({ partner: function (b, t, H) { linksPart(b, t, H); partnerPart(b, t, H); }, admin: adminPart });
 })();

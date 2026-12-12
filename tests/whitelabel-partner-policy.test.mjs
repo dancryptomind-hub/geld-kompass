@@ -172,3 +172,16 @@ assert.equal(canReferWhiteLabel({}), false);
 assert.deepEqual([...PARTNER_POLICY.allowedPlans], ['plus', 'professional', 'business']);
 assert.equal(WHITELABEL_MIN_TIER_INDEX, 3);
 console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt die Stufe.');
+
+// Kampagnen-Links
+{
+  const { normalizeCampaign, partnerCampaignLink } = await import('../whitelabel-partner-policy.mjs');
+  assert.equal(normalizeCampaign(' Instagram '), 'instagram');
+  for (const bad of ['', '-x', 'a b', 'a'.repeat(33), '<s>', null, undefined, 'ä']) assert.equal(normalizeCampaign(bad), null, String(bad));
+  assert.equal(partnerCampaignLink('beratung-nord', 'plus', 'insta'), 'https://geld-kompass.com/app/?ref=beratung-nord&c=insta');
+  assert.equal(partnerCampaignLink('beratung-nord', 'plus', null, 'en'), 'https://geld-kompass.com/app/?lang=en&ref=beratung-nord');
+  assert.equal(partnerCampaignLink('beratung-nord', 'whitelabel', 'blog', 'en'), 'https://geld-kompass.com/en/embed/?ref=beratung-nord&c=blog');
+  assert.throws(() => partnerCampaignLink('beratung-nord', 'plus', 'bad name'), /invalid_campaign/);
+  assert.throws(() => partnerCampaignLink('<x>', 'plus', 'a'), /invalid_partner_code/);
+  console.log('Kampagnen-Links: Namen geprüft, Links für App und White-Label, DE/EN.');
+}

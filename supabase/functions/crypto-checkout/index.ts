@@ -1,6 +1,7 @@
 // POST { item: "workbook"|"report"|"plus_yearly"|"plus_5y"|"plus_10y" | plan:"professional"|"business", interval:"month"|"year",
 //        asset:"BTC"|"USDT"|"USDC", network, lang?, email? }
 // → Bestellung mit exaktem Betrag, Adresse, QR-Code und Ablaufzeit. Freischaltung erst nach bestätigtem Eingang (crypto-watch / crypto-status).
+import { normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import QRCode from "npm:qrcode@1.5.4";
 import { handle, json, HttpError, readJson, rateLimit, sql, userFrom, CATALOG } from "../_shared/billing.ts";
 import { whiteLabelWiseItem } from "../_shared/wise.ts";
@@ -90,8 +91,8 @@ Deno.serve(handle(async (req) => {
     const units = quoteUnits(asset, decimals, amountCents, rate, tag);
     const amountText = formatUnits(units, decimals);
     try {
-      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at,partner_code)
-        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires},${partnerCode})`;
+      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at,partner_code,partner_campaign)
+        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires},${partnerCode},${partnerCode ? normalizeCampaign(body.partner_campaign) : null})`;
     } catch (e) {
       if (String((e as Error).message).includes("crypto_payments_open_amount_idx")) continue;
       throw e;
