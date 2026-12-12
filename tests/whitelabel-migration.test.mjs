@@ -40,7 +40,7 @@ console.log('White-label migration: limits, 24-hour grace, automatic suspension,
 // Abrechnung und Krypto-Beleg: nur ergänzen, nie löschen; Mindestbetrag und Belegnummern sind Pflicht.
 {
   const fs2 = await import('node:fs');
-  for (const f of ['supabase/migrations/20261213_partner_crypto.sql', 'supabase/migrations/20261214_partner_abrechnung.sql', 'supabase/migrations/20261221_partner_onetime_and_local.sql', 'supabase/migrations/20261222_partner_wise.sql']) {
+  for (const f of ['supabase/migrations/20261213_partner_crypto.sql', 'supabase/migrations/20261214_partner_abrechnung.sql', 'supabase/migrations/20261221_partner_onetime_and_local.sql', 'supabase/migrations/20261222_partner_wise.sql', 'supabase/migrations/20261223_partner_tier_countsfor.sql']) {
     const sqlText = fs2.readFileSync(f, 'utf8');
     assert.ok(!/\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i.test(sqlText), f + ' löscht nichts');
   }

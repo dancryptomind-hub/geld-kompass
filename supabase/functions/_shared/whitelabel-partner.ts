@@ -108,6 +108,7 @@ export interface ReferralRecord {
   paidMonthsCounted: number;
   campaign?: string | null;
   billingInterval?: "month" | "year" | "once";
+  countsForTier?: boolean; // false: Zusatzprodukt (Arbeitsbuch/Report) gibt nur Provision, nie Stufenpunkte
   createdAt: string;
 }
 
@@ -315,6 +316,7 @@ export class PartnerPilotEngine {
     stripeEventId: string;
     ignoreLicensesCreatedAfter?: string | null;
     campaign?: string | null;
+    countsForTier?: boolean;
   }): Promise<{ referral: ReferralRecord | null; reason?: string }> {
     const existingBySub = await this.store.findReferralBySubscription(params.stripeSubscriptionId);
     const incomingCode = normalizePartnerCode(params.partnerCodeRaw);
@@ -461,6 +463,7 @@ export class PartnerPilotEngine {
         confirmedAt: null,
         paidMonthsCounted: 0,
         campaign: normalizeCampaign(params.campaign),
+        countsForTier: params.countsForTier !== false,
       });
     } catch (e) {
       // Checkout-Abschluss und bezahlte Rechnung treffen fast gleichzeitig ein: Wer zuerst speichert, gewinnt, der zweite liest dessen Zeile.
@@ -514,6 +517,7 @@ export class PartnerPilotEngine {
     livemode: boolean;
     stripeEventId: string;
     campaign?: string | null;
+    countsForTier?: boolean;
     nowIso?: string;
   }): Promise<{ confirmed: boolean; referralId: string | null; reason?: string }> {
     const ensured = await this.ensureReferral(params);
@@ -574,6 +578,7 @@ export class PartnerPilotEngine {
     ignoreLicensesCreatedAfter?: string | null;
     campaign?: string | null;
     onceNote?: string | null; // Vermerk der Einmalbuchung (z. B. Arbeitsbuch); Standard "Einmalpaket"
+    countsForTier?: boolean; // false: Arbeitsbuch/Report, nur Provision, keine Stufenpunkte
     payment?: { provider: "stripe" | "crypto" | "wise"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
   }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
@@ -612,6 +617,7 @@ export class PartnerPilotEngine {
       stripeEventId: params.stripeEventId,
       ignoreLicensesCreatedAfter: params.ignoreLicensesCreatedAfter || null,
       campaign: params.campaign || null,
+      countsForTier: params.countsForTier,
     });
     if (!ensured.referral) return { booked: false, reason: ensured.reason };
     const ref = ensured.referral;
@@ -666,7 +672,7 @@ export class PartnerPilotEngine {
       ref.status === "confirmed" && ref.lockedRateBps
         ? ref.lockedRateBps
         : effectiveTierForPartnerDeal({
-            customerRank: partner.confirmedCustomersCount + 1,
+            customerRank: ref.countsForTier === false ? Math.max(1, partner.confirmedCustomersCount) : partner.confirmedCustomersCount + 1,
             qualifiedRecruitedPartners: recruited.qualified,
             tiers,
             unlockPolicy: unlockCfg,

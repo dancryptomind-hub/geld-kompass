@@ -115,3 +115,15 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
   }
   assertM.match(readFileSync('app/index.html', 'utf8'), /item:"report"[^}]*\},\(function\(\)\{try\{var v=String\(localStorage\.getItem\("gk-wl-partner-ref"\)/, 'App: Report-Kauf schickt partner_ref');
 }
+
+// Dan 13.12.2026 (Korrektur): Arbeitsbuch und Report zählen nicht für die Stufe.
+{
+  const { readFileSync } = await import('node:fs');
+  const assertM = (await import('node:assert/strict')).default;
+  const terms = readFileSync('partner-bedingungen/index.html', 'utf8');
+  assertM.match(terms, /zählen aber nicht für die Stufe/, 'Bedingungen DE: kein Stufenpunkt für Arbeitsbuch/Report');
+  assertM.match(terms, /do not count towards the tier/, 'Bedingungen EN: kein Stufenpunkt für Arbeitsbuch/Report');
+  assertM.doesNotMatch(terms, /Verkäufe aller Produkte zählen zusammen|all products together/, 'alte Zählregel darf nicht mehr stehen');
+  const { countsForTier } = await import('../whitelabel-partner-policy.mjs');
+  assertM.deepEqual(['workbook', 'report', 'plus_5y', 'plus_10y', 'plus_yearly'].map(countsForTier), [false, false, true, true, true]);
+}

@@ -1,7 +1,7 @@
 // Krypto-Zahlung → Partnerbuchung. Gleiche Regeln wie bei Kartenzahlung (Satz, Zahlungsnummer, 30-Tage-Prüfung, Nettobetrag);
 // nur die Kennungen sind eigene: Rechnung = "crypto:<Bestellung>", Abo = "crypto-sub:<Nutzer>:<Tarif>" (bleibt bei Verlängerung gleich).
 import { sql } from "./billing.ts";
-import { oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
+import { oneTimeNote, countsForTier } from "../../../whitelabel-partner-policy.mjs";
 import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./whitelabel-partner.ts";
 
 export type CryptoPaymentRow = {
@@ -36,6 +36,7 @@ export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
     stripeEventId: `crypto:${row.reference}`,
     campaign: row.partner_campaign || null,
     onceNote: oneTimeNote(row.item),
+    countsForTier: countsForTier(row.item),
   };
   return {
     base,
@@ -58,7 +59,7 @@ export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: Par
   await engine.confirmLicenseActivation({
     partnerCodeRaw: p.base.partnerCodeRaw, stripeSubscriptionId: p.base.stripeSubscriptionId, stripeCustomerId: p.base.stripeCustomerId,
     licenseId: null, campaign: p.base.campaign, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
-    companyLabel: p.base.companyLabel, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
+    companyLabel: p.base.companyLabel, countsForTier: p.base.countsForTier, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
   });
   return res;
 }
