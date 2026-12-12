@@ -823,13 +823,13 @@
     pEv.append(cronBanner);
 
     // Webhook-, Outbox- und Partner-Audit-Gesundheitskarte (24h)
-    if (data.health) {
-      var h = data.health;
+    {
+      var h = data.health || { status: "unavailable" };
       var hBox = el('div', 'pilot-demo');
       hBox.id = 'gkHealthMonitorBox';
       var hTop = el('div', 'pilot-demo-top');
-      var hPillCls = h.status === 'alert' ? 'pilot-pill bad' : (h.status === 'warning' ? 'pilot-pill' : 'pilot-pill ok');
-      var hPillTxt = h.status === 'alert'
+      var hPillCls = !['ok', 'warning'].includes(h.status) ? 'pilot-pill bad' : (h.status === 'warning' ? 'pilot-pill' : 'pilot-pill ok');
+      var hPillTxt = !['ok', 'warning'].includes(h.status)
         ? T('Warnung · Prüfung nötig', 'Alert · Action needed')
         : (h.status === 'warning' ? T('Hinweis · Audit-Einträge', 'Notice · Audit entries') : T('Gesund · 0 Fehler', 'Healthy · 0 issues'));
       hTop.append(
@@ -856,7 +856,16 @@
         el('b', (h.pendingOutboxEmails || 0) > 0 ? 'bad' : 'good', String(h.pendingOutboxEmails || 0)),
         el('small', null, h.cronStale ? T('Cron-Prüflauf überfällig (>30h)', 'Cron review overdue (>30h)') : T('Cron-Prüflauf im Takt', 'Cron review on schedule'))
       );
-      hKpis.append(hk1, hk2, hk3);
+      var hk4 = el('div', 'pilot-kpi');
+      hk4.append(
+        el('span', null, T('Bezahlte Käufe ohne Lizenz (>5 Min.)', 'Paid purchases without a license (>5 min)')),
+        el('b', (h.missingPaidLicenses || 0) > 0 ? 'bad' : 'good', h.status === 'unavailable' ? '—' : String(h.missingPaidLicenses || 0)),
+        el('small', null, T('Auch Gastkäufe vor der Kontoerstellung', 'Includes guest purchases before account creation'))
+      );
+      hKpis.append(hk1, hk2, hk3, hk4);
+      if (h.status === 'unavailable') hBox.append(el('p', 'pilot-note', T('Überwachung nicht verfügbar. Prüfung erforderlich.', 'Monitoring unavailable. Check required.')));
+      if (h.healthSchedulerStale === true) hBox.append(el('p', 'pilot-note', T('Automatische Kaufprüfung ausgeblieben (>15 Min.).', 'Automatic purchase check overdue (>15 min).')));
+      if (h.healthSchedulerConfigured === false) hBox.append(el('p', 'pilot-note', T('Automatische Kaufprüfung noch nicht eingerichtet.', 'Automatic purchase checks are not configured yet.')));
       hBox.append(hKpis);
       if (Array.isArray(h.stuckWebhooks) && h.stuckWebhooks.length) {
         hBox.append(el('p', 'pilot-note', T('Hängende Webhooks: ', 'Stuck webhooks: ') + h.stuckWebhooks.map(function (w) { return w.type + ' (' + w.id + ')'; }).join(', ')));

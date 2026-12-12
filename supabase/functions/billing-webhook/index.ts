@@ -1,7 +1,7 @@
 // Stripe-Webhook: einzige Quelle der Wahrheit für Freischaltung, Verlängerung, Kündigung, Erstattung, Streitfall und Betrugswarnung.
 // Signatur wird geprüft, jedes Ereignis nur einmal verarbeitet (billing.webhook_events).
 import type Stripe from "npm:stripe@23.1.0";
-import { purchaseProduct, whiteLabelSubscription } from "../_shared/fulfillment-policy.ts";
+import { purchaseProduct, whiteLabelSubscription, paidWhiteLabelCheckout } from "../_shared/fulfillment-policy.ts";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
@@ -17,6 +17,12 @@ async function fulfill(s: Stripe.Checkout.Session) {
   if (s.mode === "subscription") {
     const sub = typeof s.subscription === "string" ? s.subscription : s.subscription?.id;
     if (sub) {
+      // Record the signed payment before fulfillment, so a failure cannot hide a paid purchase.
+      const paidCheckout=paidWhiteLabelCheckout(s);
+      if (paidCheckout) {
+        await sql()`update billing.whitelabel_checkouts set stripe_paid_at=coalesce(stripe_paid_at,now()),provider_reference=${sub}
+          where id=${paidCheckout.intentId}::uuid and provider='stripe' and checkout_session_id=${s.id}`;
+      }
       if(!await syncWhiteLabelSubscription(sub))await syncSubscription(sub);
       if (intent && /^[0-9a-f-]{36}$/.test(intent)) {
         await sql()`update billing.plus_checkouts set state = 'complete', checkout_session_id = ${s.id} where id = ${intent}::uuid and item in ('plus_monthly','plus_yearly')`;

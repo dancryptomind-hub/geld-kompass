@@ -2,6 +2,13 @@
 
 > Zuletzt aktualisiert: 2026-11-28 (OmniRoute-OAuth abgeschlossen, Checkout nach `~/Developer/geld-kompass` verlagert, Wise-Business-Integration neben Stripe umgesetzt & getestet)
 
+## Aktueller Zusatzstand — 2026-12-12 (Codex)
+
+- Checkout PR #65 auf main `86d0a4d` abgenommen und live; bestehende Nachweise im PR.
+- Folgearbeit `codex/payment-safety-dec12`: gleichzeitige Partner-Meldungen abgesichert, Zahlungsmarker und private Kaufüberwachung ergänzt. 62 Serverprüfungen, echte lokale PostgreSQL-Parallelität/Gegenproben und Browserprüfung bestanden. Belege: `docs/qa/payment-safety-2026-12-12/README.md`.
+- Live-Zugriff und Veröffentlichung dieser Folgearbeit noch gesperrt: automatische Freigabeprüfung lehnt Produktionsdatenbank wegen ursprünglicher Einschränkung ab. Vor Live-Migration/Deployment ausdrückliche Freigabe nötig; CI vor Veröffentlichung abwarten.
+- Partner-Entwürfe #68–#75 separat read-only geprüft (100 Serverprüfungen, Oberfläche und lokale Abrechnung bestanden). Nicht mit dieser Korrektur zusammenführen: zusätzliche Preise/Laufzeiten und Zahlungswege sowie offene Onboarding-/Auszahlungsnachweise.
+
 ## 1. Projektziel
 
 Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`) ist die deutsch-/englischsprachige Finanz-, Rechner-, Tracker- und White-Label-Plattform von Dan (`FreedomByDan LLC`).

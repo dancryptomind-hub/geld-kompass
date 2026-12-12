@@ -932,3 +932,60 @@ Deno.test("Option B: 20-%-Freischaltung über qualifizierten geworbenen Partner 
   assertEquals(raw.includes("beta-client"), false);
   assertEquals(raw.includes("alpha-deal2"), false);
 });
+
+Deno.test("Gleichzeitiger Checkout und Rechnung: eine Empfehlung, beide Bestätigungen, keine Fehlermeldung", async () => {
+  const { store, engine } = setup();
+  const common = {
+    partnerCodeRaw: "partner-alpha", stripeSubscriptionId: "sub_race", stripeCustomerId: "cus_race",
+    customerEmail: "race@example.test", plan: "professional" as const, currency: "EUR", livemode: false,
+  };
+  const results = await Promise.all([
+    engine.confirmLicenseActivation({ ...common, stripeEventId: "evt_checkout", licenseId: "lic_race", licenseActive: true }),
+    engine.recordInvoicePaid({ ...common, stripeEventId: "evt_invoice", invoice: { id: "in_race", status: "paid", currency: "eur", amount_paid: 7900 } }),
+  ]);
+  assertEquals(results[0].confirmed, true);
+  assertEquals(results[1].booked, true);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.ledger.length, 1);
+  const ref = [...store.referrals.values()][0];
+  assertEquals(ref.paymentConfirmed, true);
+  assertEquals(ref.licenseConfirmed, true);
+  assertEquals(ref.paidMonthsCounted, 1);
+  assertEquals(store.audit.filter(a => a.eventType === "competing_referral_rejected").length, 0);
+});
+
+Deno.test("Gleichzeitige Wiederholung einer Rechnung: genau eine Provision, kein Fehler", async () => {
+  const { store, engine } = setup();
+  const params = {
+    partnerCodeRaw: "partner-alpha", stripeSubscriptionId: "sub_repeat", stripeCustomerId: "cus_repeat",
+    plan: "professional" as const, livemode: false, invoice: { id: "in_repeat", status: "paid", currency: "eur", amount_paid: 7900 },
+  };
+  const results = await Promise.all(["evt_a", "evt_b"].map(stripeEventId => engine.recordInvoicePaid({ ...params, stripeEventId })));
+  assertEquals(results.filter(r => r.booked).length, 1);
+  assertEquals(results.filter(r => r.duplicate).length, 1);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.ledger.length, 1);
+});
+
+Deno.test("Gleichzeitige konkurrierende Firmenempfehlungen überschreiben die erste Zuordnung nicht", async () => {
+  const { store, engine } = setup();
+  const common = { stripeCustomerId: "cus_competing_race", companyTaxId: "DE123456789", plan: "professional" as const, currency: "EUR", livemode: false, licenseId: null, licenseActive: true };
+  const results = await Promise.all([
+    engine.confirmLicenseActivation({ ...common, partnerCodeRaw: "partner-alpha", stripeSubscriptionId: "sub_first_race", stripeEventId: "evt_first_race" }),
+    engine.confirmLicenseActivation({ ...common, partnerCodeRaw: "partner-beta", stripeSubscriptionId: "sub_second_race", stripeEventId: "evt_second_race" }),
+  ]);
+  assertEquals(results.filter(r => r.confirmed).length, 1);
+  assertEquals(results.filter(r => r.reason === "competing_referral").length, 1);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.audit.filter(a => a.eventType === "competing_referral_rejected").length, 1);
+});
+
+Deno.test("Andere Speicherfehler werden nicht als erfolgreiche Wiederholung verschluckt", async () => {
+  const { store, engine } = setup();
+  store.createReferral = async () => { throw new Error("database_unavailable"); };
+  let message = "";
+  try {
+    await engine.confirmLicenseActivation({ partnerCodeRaw: "partner-alpha", stripeSubscriptionId: "sub_db_error", stripeCustomerId: "cus_db_error", plan: "professional", currency: "EUR", livemode: false, stripeEventId: "evt_db_error", licenseId: null, licenseActive: true });
+  } catch (error) { message = (error as Error).message; }
+  assertEquals(message, "database_unavailable");
+});
