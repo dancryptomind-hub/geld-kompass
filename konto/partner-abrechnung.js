@@ -156,6 +156,47 @@
     }).catch(function () {});
   }
 
+  function applicationsPart(box, token, H) {
+    var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkAdminApplications';
+    card.append(H.el('h3', null, T('Bewerbungen', 'Applications')));
+    var msg = H.el('p', 'pilot-msg'); msg.setAttribute('aria-live', 'polite'); var listBox = H.el('div'); card.append(listBox, msg); box.append(card);
+    var chLabel = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', x: 'X', linkedin: 'LinkedIn', telegram: 'Telegram', whatsapp: 'WhatsApp', blog: 'Blog/Web', newsletter: 'Newsletter', friends: T('Freunde', 'Friends'), clients: T('Beratung', 'Advice'), other: T('Anderes', 'Other') };
+    function load() {
+      H.apiCall('whitelabel-partner-admin', token, { action: 'list_applications' }).then(function (r) {
+        listBox.replaceChildren(); var rows = (r.ok && r.data && r.data.applications) || [];
+        if (!rows.length) { listBox.append(H.el('p', 'pilot-note', T('Keine offenen Bewerbungen.', 'No open applications.'))); return; }
+        rows.forEach(function (a) {
+          var c = H.el('div', 'pilot-demo');
+          c.append(H.el('b', null, a.name + ' · ' + a.country + ' · ' + String(a.lang).toUpperCase()));
+          c.append(H.el('p', 'pilot-note', a.email + ' · ' + H.fmtDate(a.created_at) + (a.status === 'needs_account' ? ' · ' + T('wartet auf Konto', 'waiting for account') : '')));
+          c.append(H.el('p', null, (a.channels || []).map(function (k) { return chLabel[k] || k; }).join(', ')));
+          if (a.social_links) c.append(H.el('p', 'pilot-note', T('Profile: ', 'Profiles: ') + a.social_links));
+          if (a.website) c.append(H.el('p', 'pilot-note', T('Webseite: ', 'Website: ') + a.website));
+          if (a.pitch) c.append(H.el('p', 'pilot-note', a.pitch));
+          var acts = H.el('div', 'pilot-actions'), ok = H.el('button', 'btn pri', T('Annehmen', 'Accept')), no = H.el('button', 'btn sec', T('Ablehnen', 'Reject'));
+          ok.type = 'button'; no.type = 'button';
+          function decide(decision, btn) {
+            return async function () {
+              ok.disabled = no.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'decide_application', application_id: a.id, decision: decision }).catch(function () { return { ok: false, data: {} }; });
+              var st = d.data && d.data.status;
+              msg.textContent = !d.ok ? ((d.data && d.data.error) || 'error') : st === 'accepted' ? T('Angenommen, Einladung verschickt.', 'Accepted, invitation sent.') : st === 'needs_account' ? T('Angenommen. Es gibt noch kein bestätigtes Konto: Bewerber wurde gebeten, eines anzulegen. Danach erneut „Annehmen“ wählen.', 'Accepted. No confirmed account yet: the applicant was asked to create one. Then choose “Accept” again.') : T('Abgelehnt.', 'Rejected.');
+              load();
+            };
+          }
+          ok.addEventListener('click', decide('accept')); no.addEventListener('click', decide('reject'));
+          acts.append(ok, no); c.append(acts); listBox.append(c);
+        });
+      }).catch(function () {});
+    }
+    load();
+  }
+
+  // Aufladen (Top-up) geht für eine US-Plattform nur in USD. EUR/GBP: Deckung aus Kartenumsätzen in dieser Währung, sonst Entscheidung nötig.
+  function fundHint(H, cur) {
+    return cur === 'USD' ? H.T('Bitte Guthaben auffüllen (Stripe-Dashboard → Guthaben → Aufladen) und erneut versuchen.', 'Please top up your balance (Stripe Dashboard → Balances → Add to balance) and try again.')
+      : H.T('Aufladen ist in ' + cur + ' für unsere Plattform nicht möglich. Das Guthaben in ' + cur + ' muss aus Kartenumsätzen in ' + cur + ' stammen (siehe Entscheidungsvorlage), sonst Auszahlung später oder in USD.', 'Topping up in ' + cur + ' is not possible for our platform. The ' + cur + ' balance must come from ' + cur + ' card sales (see decision paper), otherwise pay later or in USD.');
+  }
+
   function adminPart(box, token, H) {
     var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkAdminBilling';
     card.append(H.el('h3', null, T('Abrechnungen', 'Statements')));
@@ -170,7 +211,7 @@
       if (!r.ok || !r.data || r.data.enabled !== true) return;
       var short = (r.data.due || []).filter(function (x) { return x.covered === false; });
       balBox.hidden = false;
-      balBox.textContent = short.length ? short.map(function (x) { return T('Stripe-Guthaben reicht nicht für offene Belege in ' + x.currency + ': es fehlen ' + H.fmtMoney(x.missing_minor, x.currency) + '. Bitte vor dem Auszahlen auffüllen.', 'Stripe balance does not cover open statements in ' + x.currency + ': ' + H.fmtMoney(x.missing_minor, x.currency) + ' missing. Please top up before paying out.'); }).join(' ')
+      balBox.textContent = short.length ? short.map(function (x) { return T('Stripe-Guthaben reicht nicht für offene Belege in ' + x.currency + ': es fehlen ' + H.fmtMoney(x.missing_minor, x.currency) + '. ' + fundHint(H, x.currency), 'Stripe balance does not cover open statements in ' + x.currency + ': ' + H.fmtMoney(x.missing_minor, x.currency) + ' missing. ' + fundHint(H, x.currency)); }).join(' ')
         : T('Stripe-Guthaben deckt alle offenen Belege.', 'Stripe balance covers all open statements.');
     }).catch(function () {});
     var listBox = H.el('div'); card.append(listBox); box.append(card);
@@ -194,7 +235,7 @@
               cp.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'pay_statement_connect', statement_id: s.id }).catch(function () { return { ok: false, data: {} }; });
               var e = d.data && d.data.error;
               msg.textContent = d.ok ? T('Überweisung ausgelöst.', 'Transfer sent.') : e === 'insufficient_balance'
-                ? T('Auszahlung angehalten: Dein Stripe-Guthaben reicht nicht. Es fehlen ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + '. Bitte Guthaben auffüllen (Stripe-Dashboard → Guthaben → Aufladen) und erneut versuchen.', 'Payout held: your Stripe balance is too low. ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + ' is missing. Please top up your balance (Stripe Dashboard → Balances → Add to balance) and try again.')
+                ? T('Auszahlung angehalten: Dein Stripe-Guthaben reicht nicht. Es fehlen ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + '. ' + fundHint(H, d.data.currency), 'Payout held: your Stripe balance is too low. ' + H.fmtMoney(d.data.missing_minor, d.data.currency) + ' is missing. ' + fundHint(H, d.data.currency))
                 : e || 'error'; load();
             });
             tdB.append(cp);
@@ -229,5 +270,5 @@
     });
     load();
   }
-  window.GKPartnerExt.push({ partner: function (b, t, H) { linksPart(b, t, H); partnerPart(b, t, H); }, admin: adminPart });
+  window.GKPartnerExt.push({ partner: function (b, t, H) { linksPart(b, t, H); partnerPart(b, t, H); }, admin: function (b, t, H) { applicationsPart(b, t, H); adminPart(b, t, H); } });
 })();

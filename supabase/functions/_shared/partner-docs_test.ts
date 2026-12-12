@@ -74,3 +74,9 @@ Deno.test("Stammdaten: Pflichtfelder, Firma braucht Firmennamen, Ländercode, St
   assertEquals(validateProfile({ ...ok, tax_id: "<script>" }), { ok: false, error: "invalid_tax_id" });
   const c = validateProfile({ ...ok, kind: "company", company_name: "ACME Ltd", vat_registered: true }); assert(c.ok); if (c.ok) assertEquals(c.value.vat_registered, true);
 });
+
+Deno.test("Beleg: Auszahlung in anderer Währung mit festgehaltenem Kurs lässt das PDF gültig und vermerkt es", async () => {
+  const d = doc({ payout_currency: "USD", payout_amount_minor: 3250, payout_fx_rate: 1.0834 });
+  const parsed = await PDFDocument.load(await statementPdf(d)); assert(parsed.getPageCount() >= 1);
+  assert((await statementPdf(d)).length > (await statementPdf(doc())).length, "Zusatzzeile steht im PDF");
+});
