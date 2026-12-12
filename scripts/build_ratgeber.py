@@ -144,6 +144,8 @@ def hub():
         '<a href="notgroschen-berechnen/">Notgroschen berechnen<small>Welche Ausgaben zählen, Beispiel mit 1.400 € (= 4.200 €) und realistische Sparrate</small></a>'
         '<a href="schulden-abbauen-schneeball-lawine/">Schulden abbauen: Schneeball vs. Lawine<small>Beide Methoden mit denselben Beispielschulden verglichen – inkl. Hilfe bei Engpässen</small></a>'
         '<a href="inflation-und-kaufkraft/">Inflation und Kaufkraft verstehen<small>Preisniveau vs. Inflationsrate, 100-€-Rechenbeispiel bei 3 % und amtliche Daten</small></a>'
+        '<a href="etf-sparplan-verstehen/">ETF-Sparplan verstehen<small>Wie Sparplan, laufende Kosten (TER) und Zinseszins wirken – inkl. 200-€-Beispiel und Risiken</small></a>'
+        '<a href="vier-prozent-regel-entnahmeplan/">4-%-Regel &amp; Entnahmeplan<small>Faktor 25 vs. 3-%-Regel, 1.500-€-Rechenbeispiel, Renditereihenfolge-Risiko und Grenzen</small></a>'
     )
     cards = ''.join('<a href="%s/">%s<small>%s</small></a>' % (p['slug'], esc(p['short']), esc(p['teaser'])) for p in PAGES)
     # Ratgeber mit eigenem Generator (scripts/build_wallet_vergleich.py)
@@ -153,11 +155,11 @@ def hub():
         {"@type": "ListItem", "position": 2, "name": "Ratgeber", "item": BASE + "ratgeber/"}]}, ensure_ascii=False)
     return f"""<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Finanz-Ratgeber: Notgroschen, Schuldenabbau, Inflation &amp; Fixkosten | Geld-Kompass Pro</title>
-<meta name="description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen berechnen, Schulden mit Schneeball oder Lawine abbauen, Inflation verstehen und laufende Kosten senken.">
+<title>Finanz-Ratgeber: Notgroschen, Schulden, Inflation, ETF-Sparplan &amp; Entnahme | Geld-Kompass Pro</title>
+<meta name="description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen, Schuldenabbau, Inflation, ETF-Sparplan, 4-%-Regel und laufende Kosten senken – mit Rechenbeispielen.">
 <link rel="canonical" href="{BASE}ratgeber/"><meta name="theme-color" content="#0E1730">
-<meta property="og:type" content="website"><meta property="og:title" content="Finanz-Ratgeber: Notgroschen, Schuldenabbau, Inflation &amp; Fixkosten | Geld-Kompass Pro"><meta property="og:description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen berechnen, Schulden mit Schneeball oder Lawine abbauen, Inflation verstehen und laufende Kosten senken."><meta property="og:url" content="{BASE}ratgeber/"><meta property="og:image" content="{BASE}screens/desktop-de.webp">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Finanz-Ratgeber: Notgroschen, Schuldenabbau &amp; Inflation | Geld-Kompass Pro"><meta name="twitter:description" content="Verständliche Finanz-Ratgeber mit nachrechenbaren Beispielen, Primärquellen und passenden Rechnern."><meta name="twitter:image" content="{BASE}screens/desktop-de.webp">
+<meta property="og:type" content="website"><meta property="og:title" content="Finanz-Ratgeber: Notgroschen, Schulden, Inflation, ETF-Sparplan &amp; Entnahme | Geld-Kompass Pro"><meta property="og:description" content="Verständliche Finanz-Ratgeber ohne Anmeldung: Notgroschen, Schuldenabbau, Inflation, ETF-Sparplan, 4-%-Regel und laufende Kosten senken – mit Rechenbeispielen."><meta property="og:url" content="{BASE}ratgeber/"><meta property="og:image" content="{BASE}screens/desktop-de.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Finanz-Ratgeber: Notgroschen, Schulden, ETF-Sparplan &amp; 4-%-Regel | Geld-Kompass Pro"><meta name="twitter:description" content="Verständliche Finanz-Ratgeber mit nachrechenbaren Beispielen, Primärquellen und passenden Rechnern."><meta name="twitter:image" content="{BASE}screens/desktop-de.webp">
 <script type="application/ld+json">{hub_bc}</script>
 <link rel="stylesheet" href="/rechner/rechner.css"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3">
 {VIS}</head><body>
@@ -168,7 +170,7 @@ def hub():
 <div class="more">{grundlagen}</div>
 <h2>Laufende Kosten &amp; Vergleiche</h2>
 <div class="more">{cards}</div>
-<p class="note">Redaktion Geld-Kompass (<a href="/impressum/">FreedomByDan LLC</a>) · Stand: 7. Dezember 2026 · Allgemeine Finanzbildung, keine individuelle Beratung. Redaktionelle Inhalte und Werbung bleiben getrennt; Partner-Links sind gekennzeichnet: <a href="/werbung/">Werbung und Partner-Links</a>.</p></main>
+<p class="note">Redaktion Geld-Kompass (<a href="/impressum/">FreedomByDan LLC</a>) · Stand: 11. Dezember 2026 · Allgemeine Finanzbildung, keine individuelle Beratung. Redaktionelle Inhalte und Werbung bleiben getrennt; Partner-Links sind gekennzeichnet: <a href="/werbung/">Werbung und Partner-Links</a>.</p></main>
 <footer><div class="wrap"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a> · <a href="/werbung/">Werbung</a> · Geld-Kompass Pro · © FreedomByDan</div></footer>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>

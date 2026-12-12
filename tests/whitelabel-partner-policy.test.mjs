@@ -18,6 +18,9 @@ import {
   normalizePartnerCode,
   partnerDemoLink,
   partnerTierProgress,
+  partnerStageNumber,
+  canReferWhiteLabel,
+  WHITELABEL_MIN_TIER_INDEX,
   simulatePartnerEarnings,
   tierForCustomerRank,
   validatePartnerTiers,
@@ -26,20 +29,20 @@ import {
 // 1) Staffelgrenzen exakt gemäß Spezifikation
 assert.equal(validatePartnerTiers(PARTNER_TIERS), true);
 const expected = [
-  [1, 1000], [4, 1000],
-  [5, 1200], [9, 1200],
-  [10, 1500], [19, 1500],
-  [20, 1800], [39, 1800],
-  [40, 2000], [100, 2000],
+  [1, 1000], [25, 1000],
+  [26, 1200], [50, 1200],
+  [51, 1500], [100, 1500],
+  [101, 1800], [250, 1800],
+  [251, 2000], [400, 2000],
 ];
 for (const [rank, bps] of expected) {
   assert.equal(tierForCustomerRank(rank).rateBps, bps, `rank ${rank} should be ${bps} bps`);
 }
 assert.equal(partnerTierProgress(0).activeTier.rateBps, 1000);
-assert.equal(partnerTierProgress(0).customersUntilNextTier, 5);
-assert.equal(partnerTierProgress(4).activeTier.rateBps, 1200);
-assert.equal(partnerTierProgress(4).customersUntilNextTier, 6);
-assert.equal(partnerTierProgress(40).nextTier, null);
+assert.equal(partnerTierProgress(0).customersUntilNextTier, 26);
+assert.equal(partnerTierProgress(26).activeTier.rateBps, 1200);
+assert.equal(partnerTierProgress(26).customersUntilNextTier, 25);
+assert.equal(partnerTierProgress(251).nextTier, null);
 
 // 2) Exakte Berechnung in kleinsten Währungseinheiten ohne Umsatzsteuer
 assert.deepEqual(extractInvoiceNetMinor({ status: 'paid', amount_paid: 3900, total_taxes: [{ amount: 623 }] }), {
@@ -100,19 +103,21 @@ assert.equal(progB.nextTier, null);
 // 7) 12-Monats-Provisionsrechner (3-Monats-Deckel, nicht-rückwirkende Staffel & Option-B-Vergleich)
 const simStd = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: false });
 assert.equal(simStd.schedule.length, 12);
-// Monat 1: 2 Kunden @ 10 % = 2.000 Cent; Monat 2: 4 Kunden @ 10 % = 4.000 Cent; Monat 3: 4@10% + 2@12% = 6.400 Cent; Monat 4: Monat-1-Kohorte läuft nach 3 Monaten aus!
+// Neue Wachstumsleiter: 24 Kunden in 12 Monaten bleiben alle bei 10 %. Monat 4: Monat-1-Kohorte läuft nach 3 Monaten aus!
 assert.equal(simStd.schedule[0].monthlyCommissionMinor, 2000);
 assert.equal(simStd.schedule[1].monthlyCommissionMinor, 4000);
-assert.equal(simStd.schedule[2].monthlyCommissionMinor, 6400);
+assert.equal(simStd.schedule[2].monthlyCommissionMinor, 6000);
 assert.equal(simStd.schedule[3].activePayingCustomers, 6);
-assert.equal(simStd.schedule[3].monthlyCommissionMinor, 6800); // Kohorte 2 (2@10%=2000) + Kohorte 3 (2@12%=2400) + Kohorte 4 (2@12%=2400)
+assert.equal(simStd.schedule[3].monthlyCommissionMinor, 6000); // Kohorten 2, 3, 4 je 2 @ 10 %
+const simEdge = simulatePartnerEarnings({ startConfirmedCount: 24, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 1, partnerLevelUnlocked: false });
+assert.equal(simEdge.schedule[0].monthlyCommissionMinor, 2200); // Kunde #25 @ 10 % + Kunde #26 @ 12 %, nie rückwirkend
 const simOptB = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: true });
 assert.equal(simOptB.schedule[0].monthlyCommissionMinor, 4000); // 2 @ 20 %
 assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-b');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
@@ -149,4 +154,21 @@ const samplePayouts = [
 const payoutCsv = buildPartnerPayoutsCsv({ payouts: samplePayouts, partners: samplePartners, periodMonth: '2026-12', currency: 'EUR' });
 assert.ok(payoutCsv.startsWith('\uFEFFperiod_month,') && payoutCsv.includes('WISE-2026-12-001') && payoutCsv.includes(',15.80,1580,'));
 
-console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
+// 9) Webhook- & Partner-Audit-Monitoring SQL-Sicherheitsvertrag
+const monSql = fs.readFileSync(new URL('../supabase/migrations/20261211_billing_health_monitoring.sql', import.meta.url), 'utf8');
+assert.ok(monSql.includes('billing.get_billing_health_summary(p_hours integer default 24)'), 'Health-Summary-Funktion fehlt');
+assert.ok(monSql.includes('revoke all on function billing.get_billing_health_summary(integer) from public, anon, authenticated'), 'REVOKE fehlt auf Health-Summary');
+assert.ok(monSql.includes('billing.webhook_events') && monSql.includes('billing.whitelabel_partner_audit_log'), 'Webhook-/Audit-Quellen fehlen im Monitoring');
+
+console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, Monitoring, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
+
+// 9) Stufe 3 = White-Label freigeschaltet (Dan, 12.12.2026): ab 51 bestätigten Kunden oder durch Admin-Freischaltung
+assert.equal(partnerStageNumber(0), 1); assert.equal(partnerStageNumber(25), 1); assert.equal(partnerStageNumber(26), 2);
+assert.equal(partnerStageNumber(50), 2); assert.equal(partnerStageNumber(51), 3); assert.equal(partnerStageNumber(250), 4); assert.equal(partnerStageNumber(251), 5);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 50 }), false);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 51 }), true);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 3, adminUnlocked: true }), true);
+assert.equal(canReferWhiteLabel({}), false);
+assert.deepEqual([...PARTNER_POLICY.allowedPlans], ['plus', 'professional', 'business']);
+assert.equal(WHITELABEL_MIN_TIER_INDEX, 3);
+console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt die Stufe.');

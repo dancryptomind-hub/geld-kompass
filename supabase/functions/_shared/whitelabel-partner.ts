@@ -10,10 +10,15 @@ import {
   effectiveTierForPartnerDeal,
   extractInvoiceNetMinor,
   isEligibleBillingMonth,
+  isEligiblePayment,
+  canReferWhiteLabel,
+  commissionBasisMinor,
   isSelfReferral,
   normalizeEmail,
   normalizePartnerCode,
   partnerDemoLink,
+  partnerAppLink,
+  partnerStageNumber,
   partnerTierProgress,
   reviewEligibleAt,
   tierForCustomerRank,
@@ -55,6 +60,10 @@ export interface PartnerRecord {
   referredByPartnerId?: string | null;
   termsAcceptedAt: string | null;
   termsVersion?: string | null;
+  // Nur von Admins gesetzt: Provision an jeder bezahlten Rechnung, solange der Kunde zahlt.
+  lifetimeCommission?: boolean;
+  // Von Hand für White-Label freigeschaltet (zusätzlich zu Stufe 3).
+  whitelabelUnlocked?: boolean;
 }
 
 export interface PartnerReferralUnlockConfig {
@@ -75,7 +84,7 @@ export interface ReferralRecord {
   customerUserId: string | null;
   customerEmailHash: string;
   companyLabel: string | null;
-  plan: "professional" | "business";
+  plan: "plus" | "professional" | "business";
   currency: string;
   isTest: boolean;
   licenseId: string | null;
@@ -96,6 +105,7 @@ export interface ReferralRecord {
   lockedRateBps: number | null;
   confirmedAt: string | null;
   paidMonthsCounted: number;
+  billingInterval?: "month" | "year";
   createdAt: string;
 }
 
@@ -111,6 +121,8 @@ export interface LedgerEntryRecord {
   stripeRefundId: string | null;
   stripeDisputeId: string | null;
   billingMonthIndex: number | null;
+  billingInterval?: "month" | "year";
+  lifetime?: boolean;
   currency: string;
   grossMinor: number;
   taxMinor: number;
@@ -207,6 +219,11 @@ export async function deriveCompanyKey(params: {
   throw new Error("missing_company_identity");
 }
 
+export function isUniqueViolation(e: unknown): boolean {
+  const err = e as { code?: string; message?: string } | null;
+  return err?.code === "23505" || /duplicate (key|company_key|idempotency_key|payment_number)/i.test(String(err?.message || ""));
+}
+
 export class PartnerPilotEngine {
   constructor(private store: PartnerStore, private allowSandbox = false) {}
 
@@ -214,6 +231,7 @@ export class PartnerPilotEngine {
     rawPartnerCode: unknown;
     buyerUser?: { id: string; email?: string | null } | null;
     buyerStripeCustomerId?: string | null;
+    plan?: "plus" | "professional" | "business";
   }): Promise<{ partnerId: string; partnerCode: string } | null> {
     const code = normalizePartnerCode(params.rawPartnerCode);
     if (!code) return null;
@@ -223,6 +241,15 @@ export class PartnerPilotEngine {
         eventType: "checkout_referral_rejected",
         partnerId: partner?.id || null,
         details: { code, reason: partner ? "partner_not_active" : "partner_not_found" },
+      });
+      return null;
+    }
+    // White-Label empfehlen nur Stufe 3 oder von Hand freigeschaltete Partner; das App-Abo (Plus) immer.
+    if (params.plan !== "plus" && !canReferWhiteLabel({ confirmedCustomersCount: partner.confirmedCustomersCount, adminUnlocked: partner.whitelabelUnlocked === true })) {
+      await this.store.logAudit({
+        eventType: "checkout_referral_rejected",
+        partnerId: partner.id,
+        details: { code, reason: "whitelabel_locked", confirmedCustomers: partner.confirmedCustomersCount },
       });
       return null;
     }
@@ -245,6 +272,7 @@ export class PartnerPilotEngine {
       return null;
     }
     if (
+      params.plan !== "plus" &&
       params.buyerUser &&
       (await this.store.hasExistingWhiteLabelHistory({
         userId: params.buyerUser.id,
@@ -271,8 +299,9 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
     currency: string;
+    interval?: "month" | "year";
     livemode: boolean;
     stripeEventId: string;
   }): Promise<{ referral: ReferralRecord | null; reason?: string }> {
@@ -313,6 +342,16 @@ export class PartnerPilotEngine {
       });
       return { referral: null, reason: "partner_not_active" };
     }
+    // Gleiche Sperre wie an der Kasse (falls die Empfehlung erst über Stripe-Daten ankommt).
+    if (params.plan !== "plus" && !canReferWhiteLabel({ confirmedCustomersCount: partner.confirmedCustomersCount, adminUnlocked: partner.whitelabelUnlocked === true })) {
+      await this.store.logAudit({
+        eventType: "referral_rejected_whitelabel_locked",
+        partnerId: partner.id,
+        stripeEventId: params.stripeEventId,
+        details: { code: incomingCode, subscriptionId: params.stripeSubscriptionId, confirmedCustomers: partner.confirmedCustomersCount },
+      });
+      return { referral: null, reason: "whitelabel_locked" };
+    }
 
     const companyKey = await deriveCompanyKey({
       stripeCustomerId: params.stripeCustomerId,
@@ -324,6 +363,10 @@ export class PartnerPilotEngine {
     const existingByCompany =
       (await this.store.findReferralByCompanyKey(companyKey)) ||
       (await this.store.findReferralByStripeCustomer(params.stripeCustomerId));
+    // Gleiche Bestellung, nur durch einen gleichzeitigen zweiten Webhook schon angelegt: das ist keine konkurrierende Empfehlung.
+    if (existingByCompany && existingByCompany.stripeSubscriptionId === params.stripeSubscriptionId) {
+      return { referral: existingByCompany };
+    }
     if (existingByCompany) {
       await this.store.logAudit({
         eventType: "competing_referral_rejected",
@@ -359,7 +402,7 @@ export class PartnerPilotEngine {
       return { referral: null, reason: "self_referral" };
     }
 
-    const existingCustomer = await this.store.hasExistingWhiteLabelHistory({
+    const existingCustomer = params.plan === "plus" ? false : await this.store.hasExistingWhiteLabelHistory({
       stripeCustomerId: params.stripeCustomerId,
       userId: params.customerUserId,
       email: params.customerEmail,
@@ -378,38 +421,61 @@ export class PartnerPilotEngine {
     const normEmail = normalizeEmail(params.customerEmail);
     const emailHash = await sha256Hex(normEmail || params.stripeCustomerId);
     const cur = String(params.currency || "EUR").toUpperCase();
-    const referral = await this.store.createReferral({
-      partnerId: partner.id,
-      partnerCode: partner.partnerCode,
-      companyKey,
-      stripeCustomerId: params.stripeCustomerId,
-      stripeSubscriptionId: params.stripeSubscriptionId,
-      checkoutSessionId: params.checkoutSessionId || null,
-      customerUserId: params.customerUserId || null,
-      customerEmailHash: emailHash,
-      companyLabel: params.companyLabel || params.stripeCustomerId,
-      plan: params.plan,
-      currency: PARTNER_POLICY.allowedCurrencies.includes(cur) ? cur : "EUR",
-      isTest: !params.livemode,
-      licenseId: null,
-      licenseConfirmed: false,
-      licenseConfirmedAt: null,
-      paymentConfirmed: false,
-      firstPaidAt: null,
-      reviewEligibleAt: null,
-      status: "pending_review",
-      confirmedCustomerRank: null,
-      lockedRateBps: null,
-      confirmedAt: null,
-      paidMonthsCounted: 0,
-    });
+    let referral: ReferralRecord;
+    try {
+      referral = await this.store.createReferral({
+        partnerId: partner.id,
+        partnerCode: partner.partnerCode,
+        companyKey,
+        stripeCustomerId: params.stripeCustomerId,
+        stripeSubscriptionId: params.stripeSubscriptionId,
+        checkoutSessionId: params.checkoutSessionId || null,
+        customerUserId: params.customerUserId || null,
+        customerEmailHash: emailHash,
+        companyLabel: params.companyLabel || params.stripeCustomerId,
+        plan: params.plan,
+        currency: PARTNER_POLICY.allowedCurrencies.includes(cur) ? cur : "EUR",
+        billingInterval: params.interval === "year" ? "year" : "month",
+        isTest: !params.livemode,
+        licenseId: null,
+        licenseConfirmed: false,
+        licenseConfirmedAt: null,
+        paymentConfirmed: false,
+        firstPaidAt: null,
+        reviewEligibleAt: null,
+        status: "pending_review",
+        confirmedCustomerRank: null,
+        lockedRateBps: null,
+        confirmedAt: null,
+        paidMonthsCounted: 0,
+      });
+    } catch (e) {
+      // Checkout-Abschluss und bezahlte Rechnung treffen fast gleichzeitig ein: Wer zuerst speichert, gewinnt, der zweite liest dessen Zeile.
+      if (!isUniqueViolation(e)) throw e;
+      const winner =
+        (await this.store.findReferralBySubscription(params.stripeSubscriptionId)) ||
+        (await this.store.findReferralByCompanyKey(companyKey)) ||
+        (await this.store.findReferralByStripeCustomer(params.stripeCustomerId));
+      if (!winner) throw e;
+      if (winner.stripeSubscriptionId !== params.stripeSubscriptionId) {
+        await this.store.logAudit({
+          eventType: "competing_referral_rejected",
+          partnerId: partner.id,
+          referralId: winner.id,
+          stripeEventId: params.stripeEventId,
+          details: { existingCode: winner.partnerCode, competingCode: partner.partnerCode, companyKey, race: true },
+        });
+        return { referral: null, reason: "competing_referral" };
+      }
+      return { referral: winner };
+    }
 
     await this.store.logAudit({
       eventType: "referral_attributed",
       partnerId: partner.id,
       referralId: referral.id,
       stripeEventId: params.stripeEventId,
-      details: { plan: params.plan, currency: referral.currency, isTest: referral.isTest },
+      details: { plan: params.plan, currency: referral.currency, isTest: referral.isTest, interval: referral.billingInterval || "month" },
     });
 
     return { referral };
@@ -429,8 +495,9 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
     currency: string;
+    interval?: "month" | "year";
     livemode: boolean;
     stripeEventId: string;
     nowIso?: string;
@@ -477,7 +544,8 @@ export class PartnerPilotEngine {
     customerEmail?: string | null;
     companyTaxId?: string | null;
     companyLabel?: string | null;
-    plan: "professional" | "business";
+    plan: "plus" | "professional" | "business";
+    interval?: "month" | "year";
     invoice: {
       id: string;
       status: string;
@@ -489,7 +557,7 @@ export class PartnerPilotEngine {
       created?: number;
     };
     paidAtIso?: string;
-  }): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
+  }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
     if (!PARTNER_POLICY.allowedCurrencies.includes(currency)) {
       return { booked: false, reason: "unsupported_currency" };
@@ -505,6 +573,7 @@ export class PartnerPilotEngine {
       return { booked: false, reason: netInfo.reason || "invoice_not_paid" };
     }
 
+    const interval: "month" | "year" = params.interval === "year" ? "year" : "month";
     const idempotencyKey = `inv:${params.invoice.id}:commission`;
     const dup = (await this.store.findLedgerByIdempotencyKey(idempotencyKey)) ||
       (await this.store.findInvoiceCommissionEntry(params.invoice.id));
@@ -520,6 +589,7 @@ export class PartnerPilotEngine {
       companyLabel: params.companyLabel,
       plan: params.plan,
       currency,
+      interval,
       livemode: params.livemode,
       stripeEventId: params.stripeEventId,
     });
@@ -537,14 +607,21 @@ export class PartnerPilotEngine {
       return { booked: false, reason: ref.status };
     }
 
-    const nextMonthIndex = ref.paidMonthsCounted + 1;
-    if (!isEligibleBillingMonth(nextMonthIndex, PARTNER_POLICY.maxPaidBillingMonths)) {
+    const partner = await this.store.findPartnerById(ref.partnerId);
+    if (!partner) return { booked: false, reason: "partner_not_found" };
+    // Zahlungsnummer je Laufzeit aus den vorhandenen Buchungen (nicht aus einem Zähler, der bei gleichzeitigen Rechnungen veralten kann).
+    const lifetime = partner.lifetimeCommission === true;
+    const earlier = (await this.store.findLedgerEntriesByReferral(ref.id)).filter(
+      (e) => e.entryType === "invoice_commission" && (e.billingInterval || "month") === interval,
+    );
+    const nextMonthIndex = earlier.reduce((m, e) => Math.max(m, e.billingMonthIndex || 0), 0) + 1;
+    if (!isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime })) {
       await this.store.logAudit({
         eventType: "invoice_skipped_month_cap",
         partnerId: ref.partnerId,
         referralId: ref.id,
         stripeEventId: params.stripeEventId,
-        details: { invoiceId: params.invoice.id, monthIndex: nextMonthIndex, maxMonths: PARTNER_POLICY.maxPaidBillingMonths },
+        details: { invoiceId: params.invoice.id, paymentNumber: nextMonthIndex, interval, maxPayments: PARTNER_POLICY.maxPaidPayments[interval] },
       });
       return { booked: false, reason: "billing_month_cap_reached" };
     }
@@ -554,8 +631,6 @@ export class PartnerPilotEngine {
       (params.invoice.created ? new Date(params.invoice.created * 1000).toISOString() : new Date().toISOString());
     const paidAtMs = Date.parse(paidAtIso);
 
-    const partner = await this.store.findPartnerById(ref.partnerId);
-    if (!partner) return { booked: false, reason: "partner_not_found" };
     const tiers = await this.store.getTiers();
     const unlockCfg = this.store.getPartnerReferralUnlockConfig
       ? await this.store.getPartnerReferralUnlockConfig()
@@ -577,11 +652,13 @@ export class PartnerPilotEngine {
             unlockPolicy: unlockCfg,
           }).rateBps;
 
-    const commissionMinor = calculateCommissionMinor(netInfo.netMinor, rateBps);
+    const commissionMinor = calculateCommissionMinor(commissionBasisMinor(netInfo.netMinor, interval), rateBps);
     if (commissionMinor <= 0) return { booked: false, reason: "zero_commission" };
 
     const entryStatus: "pending" | "approved" = ref.status === "confirmed" ? "approved" : "pending";
-    const entry = await this.store.insertLedgerEntry({
+    let entry: LedgerEntryRecord;
+    try {
+      entry = await this.store.insertLedgerEntry({
       partnerId: ref.partnerId,
       referralId: ref.id,
       entryType: "invoice_commission",
@@ -592,6 +669,8 @@ export class PartnerPilotEngine {
       stripeRefundId: null,
       stripeDisputeId: null,
       billingMonthIndex: nextMonthIndex,
+      billingInterval: interval,
+      lifetime: lifetime && !isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime: false }),
       currency,
       grossMinor: netInfo.grossMinor,
       taxMinor: netInfo.taxMinor,
@@ -602,13 +681,26 @@ export class PartnerPilotEngine {
       sourceEntryId: null,
       payoutId: null,
       isTest: !params.livemode,
-      note: `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidBillingMonths}`,
+      note: lifetime && !isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime: false })
+        ? `Zahlung ${nextMonthIndex} (lebenslang)`
+        : interval === "year"
+        ? `Jahreszahlung ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.year}`
+        : `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.month}`,
       approvedAt: entryStatus === "approved" ? paidAtIso : null,
       paidAt: null,
     });
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+      // Gleichzeitige Wiederholung derselben Rechnung: die zuerst gespeicherte Buchung gilt.
+      const dupAfter = (await this.store.findLedgerByIdempotencyKey(idempotencyKey)) || (await this.store.findInvoiceCommissionEntry(params.invoice.id));
+      if (dupAfter) return { booked: false, duplicate: true, reason: "duplicate_invoice", entry: dupAfter };
+      // Zwei verschiedene Rechnungen wollten dieselbe Zahlungsnummer: neu zählen.
+      if (attempt < 2) return this.recordInvoicePaid(params, attempt + 1);
+      throw e;
+    }
 
     const refPatch: Partial<ReferralRecord> = {
-      paidMonthsCounted: nextMonthIndex,
+      paidMonthsCounted: Math.max(ref.paidMonthsCounted, 0) + 1,
     };
     if (!ref.paymentConfirmed) {
       refPatch.paymentConfirmed = true;
@@ -705,6 +797,8 @@ export class PartnerPilotEngine {
       stripeRefundId: params.stripeRefundId || null,
       stripeDisputeId: params.stripeDisputeId || null,
       billingMonthIndex: source.billingMonthIndex,
+      billingInterval: source.billingInterval || "month",
+      lifetime: source.lifetime === true,
       currency: source.currency,
       grossMinor: -Math.min(source.grossMinor - alreadyRefundedGrossMinor, params.refundDeltaGrossMinor),
       taxMinor: 0,
@@ -856,6 +950,8 @@ export function buildPartnerPortalPayload(params: {
     dealRef: refIndex.get(e.referralId) || "WL-REF",
     entryType: e.entryType,
     billingMonthIndex: e.billingMonthIndex,
+    billingInterval: e.billingInterval || "month",
+    lifetime: e.lifetime === true,
     currency: e.currency,
     netMinor: e.netMinor,
     rateBps: e.rateBps,
@@ -869,6 +965,14 @@ export function buildPartnerPortalPayload(params: {
       partnerCode: params.partner.partnerCode,
       displayName: params.partner.displayName,
       status: params.partner.status,
+      lifetimeCommission: params.partner.lifetimeCommission === true,
+      stage: partnerStageNumber(params.partner.confirmedCustomersCount, params.tiers as never),
+      whitelabelAllowed: canReferWhiteLabel({ confirmedCustomersCount: params.partner.confirmedCustomersCount, adminUnlocked: params.partner.whitelabelUnlocked === true }),
+      whitelabelUnlocked: params.partner.whitelabelUnlocked === true,
+      appLinks: {
+        de: partnerAppLink(params.partner.partnerCode, "de", params.site),
+        en: partnerAppLink(params.partner.partnerCode, "en", params.site),
+      },
       termsAcceptedAt: params.partner.termsAcceptedAt,
       termsVersion: params.partner.termsVersion || null,
       demoLinks: {
@@ -879,6 +983,8 @@ export function buildPartnerPortalPayload(params: {
     policy: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
+      maxPaidPayments: PARTNER_POLICY.maxPaidPayments,
+      yearlyCommissionBasisMonths: PARTNER_POLICY.yearlyCommissionBasisMonths,
       termsVersion: PARTNER_POLICY.termsVersion,
       tiers: params.tiers,
       partnerReferralUnlock: unlockPolicy,
@@ -887,7 +993,29 @@ export function buildPartnerPortalPayload(params: {
     counts: {
       confirmedCustomers: params.partner.confirmedCustomersCount,
       pendingReview: params.referrals.filter((r) => r.status === "pending_review").length,
+      referrals: params.referrals.length,
+      disqualified: params.referrals.filter((r) => r.status.startsWith("disqualified_")).length,
     },
+    // Übersicht je Empfehlung ohne Kundendaten: Kennung, Tarif, Laufzeit, Stand, verdiente Provision.
+    deals: params.referrals.map((r) => {
+      const own = params.entries.filter((e) => e.referralId === r.id && e.status !== "reversed");
+      const sums = own.reduce((acc, e) => {
+        if (e.status === "paid") acc.paidMinor += e.commissionMinor;
+        else if (e.status === "approved") acc.approvedMinor += e.commissionMinor;
+        else if (e.status === "pending") acc.pendingMinor += e.commissionMinor;
+        return acc;
+      }, { paidMinor: 0, approvedMinor: 0, pendingMinor: 0 });
+      return {
+        dealRef: refIndex.get(r.id) || "WL-REF",
+        plan: r.plan,
+        interval: r.billingInterval || "month",
+        currency: r.currency,
+        status: r.status,
+        confirmedAt: r.confirmedAt,
+        reviewEligibleAt: r.reviewEligibleAt,
+        ...sums,
+      };
+    }),
     balances,
     ledger,
     payouts: params.payouts.map((p) => ({

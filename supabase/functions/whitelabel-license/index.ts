@@ -6,7 +6,7 @@ import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } fro
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
 async function currentLicense(userId:string){
- const rows=await sql()`select id,plan,status,provider,currency,domain_limit,current_period_end,grace_until,cancel_at_period_end from billing.whitelabel_licenses where user_id=${userId} order by case status when 'active' then 0 when 'past_due' then 1 when 'pending' then 2 else 3 end,current_period_end desc nulls last limit 1`;
+ const rows=await sql()`select id,plan,status,provider,currency,billing_interval,domain_limit,current_period_end,grace_until,cancel_at_period_end from billing.whitelabel_licenses where user_id=${userId} order by case status when 'active' then 0 when 'past_due' then 1 when 'pending' then 2 else 3 end,current_period_end desc nulls last limit 1`;
  return rows[0]||null;
 }
 
@@ -63,5 +63,5 @@ Deno.serve(handle(async(req)=>{
   }else throw new HttpError(400,'invalid_action');
  }
  const domains=await sql()`select hostname,status,created_at from billing.whitelabel_domains where license_id=${license.id} and user_id=${user.id} order by hostname`;
- return json(req,{license:{plan:license.plan,status:license.status,provider:license.provider,currency:license.currency,domainLimit:license.domain_limit,currentPeriodEnd:license.current_period_end,graceUntil:license.grace_until,cancelAtPeriodEnd:license.cancel_at_period_end},domains});
+ return json(req,{license:{plan:license.plan,status:license.status,provider:license.provider,currency:license.currency,interval:license.billing_interval==='year'?'year':'month',domainLimit:license.domain_limit,currentPeriodEnd:license.current_period_end,graceUntil:license.grace_until,cancelAtPeriodEnd:license.cancel_at_period_end},domains});
 }));

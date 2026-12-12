@@ -7,9 +7,13 @@ import {
   isSelfReferral,
   normalizeEmail,
   normalizePartnerCode,
+  partnerDemoLink,
   partnerTierProgress,
+  partnerStageNumber,
+  canReferWhiteLabel,
 } from "../../../whitelabel-partner-policy.mjs";
-import { HttpError, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
+import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
+import { partnerInviteEmail, sendTransactionalEmail } from "../_shared/whitelabel-email.ts";
 import {
   PartnerPilotEngine,
   isPartnerPilotActive,
@@ -17,6 +21,42 @@ import {
   summarizeBalancesByCurrency,
 } from "../_shared/whitelabel-partner.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
+
+async function dispatchPartnerInviteMail(params: {
+  partnerId: string;
+  partnerCode: string;
+  displayName: string;
+  contactEmail: string;
+  lang: "de" | "en";
+  eventKey: string;
+  actorUserId: string;
+  store: ReturnType<typeof pgPartnerStore>;
+}) {
+  const demoLink = partnerDemoLink(params.partnerCode, params.lang, SITE);
+  const content = partnerInviteEmail({
+    lang: params.lang,
+    displayName: params.displayName,
+    partnerCode: params.partnerCode,
+    demoLink,
+    site: SITE,
+  });
+  const result = await sendTransactionalEmail({
+    brevoKey: Deno.env.get("BREVO_API_KEY") || "",
+    resendKey: Deno.env.get("RESEND_API_KEY") || "",
+    from: Deno.env.get("WHITELABEL_EMAIL_FROM") || "",
+    to: params.contactEmail,
+    subject: content.subject,
+    text: content.text,
+    eventKey: params.eventKey,
+  });
+  await params.store.logAudit({
+    eventType: result.sent ? "partner_invite_email_sent" : "partner_invite_email_failed",
+    partnerId: params.partnerId,
+    actorUserId: params.actorUserId,
+    details: { lang: params.lang, provider: result.provider, error: result.error || null },
+  });
+  return result;
+}
 
 Deno.serve(handle(async (req) => {
   if (!["GET", "POST"].includes(req.method)) throw new HttpError(405, "method_not_allowed");
@@ -127,11 +167,56 @@ Deno.serve(handle(async (req) => {
           actorUserId: user.id,
           details: { partnerCode: code, referredByPartnerId },
         });
-        return json(req, { ok: true, partner });
+        const sendMail = body.send_email !== false;
+        const mailLang: "de" | "en" = body.lang === "en" ? "en" : "de";
+        const mailResult = sendMail
+          ? await dispatchPartnerInviteMail({
+              partnerId: partner.id,
+              partnerCode: partner.partnerCode,
+              displayName: partner.displayName,
+              contactEmail: partner.contactEmail,
+              lang: mailLang,
+              eventKey: `partner_invite:${partner.id}:initial`,
+              actorUserId: user.id,
+              store,
+            })
+          : { sent: false, provider: null };
+        return json(req, {
+          ok: true,
+          partner,
+          emailSent: mailResult.sent,
+          emailProvider: mailResult.provider,
+          emailError: mailResult.error || null,
+        });
       } catch (e) {
         if (String((e as Error)?.message || "").includes("duplicate key")) throw new HttpError(409, "partner_or_code_exists");
         throw e;
       }
+    }
+
+    if (action === "resend_invite_email") {
+      const partnerId = String(body.partner_id || "");
+      const mailLang: "de" | "en" = body.lang === "en" ? "en" : "de";
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      const partner = await store.findPartnerById(partnerId);
+      if (!partner) throw new HttpError(404, "partner_not_found");
+      if (partner.status === "revoked") throw new HttpError(409, "partner_revoked");
+      const mailResult = await dispatchPartnerInviteMail({
+        partnerId: partner.id,
+        partnerCode: partner.partnerCode,
+        displayName: partner.displayName,
+        contactEmail: partner.contactEmail,
+        lang: mailLang,
+        eventKey: `partner_invite:${partner.id}:${Date.now()}`,
+        actorUserId: user.id,
+        store,
+      });
+      return json(req, {
+        ok: mailResult.sent,
+        emailSent: mailResult.sent,
+        emailProvider: mailResult.provider,
+        emailError: mailResult.error || null,
+      }, mailResult.sent ? 200 : 502);
     }
 
     if (action === "update_partner_status") {
@@ -153,6 +238,53 @@ Deno.serve(handle(async (req) => {
       return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
     }
 
+    // White-Label von Hand freischalten (zusätzlich zu Stufe 3): nur Admins, mit Begründung, im Prüfprotokoll.
+    if (action === "set_whitelabel_unlock") {
+      const partnerId = String(body.partner_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      if (typeof body.enabled !== "boolean") throw new HttpError(400, "invalid_enabled");
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+      if (body.enabled && reason.length < 3) throw new HttpError(400, "reason_required");
+      const before = await store.findPartnerById(partnerId);
+      if (!before) throw new HttpError(404, "partner_not_found");
+      const updated = await db`
+        update billing.whitelabel_partners
+        set whitelabel_unlocked = ${body.enabled}, whitelabel_unlocked_at = now(), whitelabel_unlocked_by = ${user.id}::uuid, updated_at = now()
+        where id = ${partnerId}::uuid returning *
+      `;
+      await store.logAudit({
+        eventType: body.enabled ? "whitelabel_unlocked_by_admin" : "whitelabel_unlock_removed_by_admin",
+        partnerId,
+        actorUserId: user.id,
+        details: { previous: before.whitelabelUnlocked === true, reason },
+      });
+      return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
+    }
+
+    // Schalter "lebenslange Provision": nur Admins, immer mit Prüfprotokoll; Standard bleibt begrenzt.
+    if (action === "set_lifetime_commission") {
+      const partnerId = String(body.partner_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(partnerId)) throw new HttpError(400, "invalid_partner_id");
+      if (typeof body.enabled !== "boolean") throw new HttpError(400, "invalid_enabled");
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+      if (body.enabled && reason.length < 3) throw new HttpError(400, "reason_required");
+      const before = await store.findPartnerById(partnerId);
+      if (!before) throw new HttpError(404, "partner_not_found");
+      if (body.enabled && before.status !== "active") throw new HttpError(409, "partner_not_active");
+      const updated = await db`
+        update billing.whitelabel_partners
+        set lifetime_commission = ${body.enabled}, lifetime_commission_set_at = now(), lifetime_commission_set_by = ${user.id}::uuid, updated_at = now()
+        where id = ${partnerId}::uuid returning *
+      `;
+      await store.logAudit({
+        eventType: body.enabled ? "lifetime_commission_enabled" : "lifetime_commission_disabled",
+        partnerId,
+        actorUserId: user.id,
+        details: { previous: before.lifetimeCommission === true, reason },
+      });
+      return json(req, { ok: true, partner: mapPartner(updated[0] as Record<string, unknown>) });
+    }
+
     throw new HttpError(400, "invalid_action");
   }
 
@@ -168,6 +300,8 @@ Deno.serve(handle(async (req) => {
     limit 1
   `.catch(() => []);
   const cronRow = cfgRows[0] as Record<string, unknown> | undefined;
+  const healthRows = await db`select billing.get_billing_health_summary(24) as health`.catch(() => []);
+  const health = (healthRows[0]?.health as Record<string, unknown> | undefined) || null;
   const partnerRows = await db`select * from billing.whitelabel_partners order by created_at desc`;
   const refRows = await db`
     select * from billing.whitelabel_partner_referrals
@@ -213,6 +347,10 @@ Deno.serve(handle(async (req) => {
       displayName: p.displayName,
       contactEmail: p.contactEmail,
       status: p.status,
+      lifetimeCommission: p.lifetimeCommission === true,
+      whitelabelUnlocked: p.whitelabelUnlocked === true,
+      stage: partnerStageNumber(p.confirmedCustomersCount, tiers as never),
+      whitelabelAllowed: canReferWhiteLabel({ confirmedCustomersCount: p.confirmedCustomersCount, adminUnlocked: p.whitelabelUnlocked === true }),
       confirmedCustomersCount: p.confirmedCustomersCount,
       referredByPartnerId: p.referredByPartnerId || null,
       referredByPartnerCode: p.referredByPartnerId ? (codeById.get(p.referredByPartnerId) || null) : null,
@@ -233,6 +371,7 @@ Deno.serve(handle(async (req) => {
     policy: {
       reviewHoldDays: PARTNER_POLICY.reviewHoldDays,
       maxPaidBillingMonths: PARTNER_POLICY.maxPaidBillingMonths,
+      maxPaidPayments: PARTNER_POLICY.maxPaidPayments,
       termsVersion: PARTNER_POLICY.termsVersion,
       tiers,
       partnerReferralUnlock: unlockPolicy,
@@ -244,6 +383,7 @@ Deno.serve(handle(async (req) => {
         : (cronRow?.last_cron_review_at ? String(cronRow.last_cron_review_at) : null),
       lastConfirmedCount: Number(cronRow?.last_cron_confirmed) || 0,
     },
+    health,
     partners: partnerSummaries,
     referrals,
     ledger,

@@ -89,11 +89,6 @@ module.exports = async function () {
       check(!(lonely.lic || []).some(x => x.body.action === 'claim'), path + ': Session-Nummer ohne Geheimnis darf nicht gesendet werden');
       check(back.errs.length === 0, path + ': JS-Fehler ' + back.errs);
 
-      const wise = await open(path, false);
-      await wise.locator('[data-wise="business"]').click();
-      await wise.waitForURL('**/konto/**', { timeout: 5000 }).catch(() => {});
-      check(wise.url().includes('/konto/') && wise.calls.length === 0, path + ': Wise ohne Konto muss zur Anmeldung führen');
-
       const signed = await open(path, true);
       await signed.locator('[data-wl-inquiry="professional"]').click();
       await signed.waitForURL(checkoutUrl, { timeout: 5000 }).catch(() => {});

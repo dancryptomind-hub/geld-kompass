@@ -8,7 +8,7 @@ export function purchaseProduct(s: Session): string | null {
 
 type WhiteLabelSubscriptionInput = {
  status?: string; cancel_at_period_end?: boolean; metadata?: Record<string,string | undefined> | null;
- items?: {data?: Array<{current_period_end?: number;price?: {currency?: string;lookup_key?: string|null;product?: string|{id?:string}}}>};
+ items?: {data?: Array<{current_period_end?: number;price?: {currency?: string;lookup_key?: string|null;product?: string|{id?:string};recurring?: {interval?: string;interval_count?: number}|null}}>};
 };
 export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  const planValue=sub.metadata?.gk_plan;
@@ -20,11 +20,17 @@ export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  const items=sub.items?.data;
  if(!Array.isArray(items)||items.length!==1)return null;
  const item=items[0],price=item.price||{},product=typeof price.product==='string'?price.product:price.product?.id;
- const lookup=`gk_whitelabel_${plan}_monthly_${String(price.currency||'').toLowerCase()}`;
- if(!['eur','gbp','chf','usd','cad'].includes(String(price.currency||'').toLowerCase())||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
+ // Laufzeit kommt aus dem Stripe-Preis selbst (Monat oder Jahr); der Lookup-Key muss dazu passen. Ohne Angabe gilt Monat (ältere Testdaten).
+ const rec=price.recurring?.interval,interval:'month'|'year'=rec==='year'?'year':'month';
+ if(rec&&rec!=='month'&&rec!=='year')return null;
+ if(price.recurring&&price.recurring.interval_count!==undefined&&price.recurring.interval_count!==1)return null;
+ const cur=String(price.currency||'').toLowerCase();
+ const lookup=`gk_whitelabel_${plan}_${interval==='year'?'yearly':'monthly'}_${cur}`;
+ if(!['eur','gbp','chf','usd','cad'].includes(cur)||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
+ if(interval==='year'&&cur!=='eur')return null;
  const status=({active:'active',trialing:'active',past_due:'past_due',unpaid:'past_due',paused:'suspended',canceled:'cancelled',incomplete:'pending',incomplete_expired:'cancelled'} as Record<string,string>)[sub.status||''];
  if(!status)return null;
- return {plan,userId,domainLimit:plan==='professional'?3:10,status,currency:String(price.currency).toUpperCase(),lookup,currentPeriodEnd:item.current_period_end||null,cancelAtPeriodEnd:!!sub.cancel_at_period_end};
+ return {plan,interval,userId,domainLimit:plan==='professional'?3:10,status,currency:String(price.currency).toUpperCase(),lookup,currentPeriodEnd:item.current_period_end||null,cancelAtPeriodEnd:!!sub.cancel_at_period_end};
 }
 
 export function normalizeWhiteLabelDomain(value:unknown):string|null{

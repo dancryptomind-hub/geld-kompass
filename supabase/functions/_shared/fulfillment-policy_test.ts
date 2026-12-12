@@ -26,8 +26,8 @@ Deno.test('Nur eigene Professional- und Business-Abos werden als White-Label-Liz
   metadata:{gk_scope:'whitelabel',gk_plan:plan,gk_user:'11111111-1111-4111-8111-111111111111'},
   items:{data:[{current_period_end:1800000000,price:{currency:'eur',lookup_key:`gk_whitelabel_${plan}_monthly_eur`,product:`gk_whitelabel_${plan}`}}]},
  });
- eq(JSON.stringify(whiteLabelSubscription(subscription('professional'))),JSON.stringify({plan:'professional',userId:'11111111-1111-4111-8111-111111111111',domainLimit:3,status:'active',currency:'EUR',lookup:'gk_whitelabel_professional_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
- eq(JSON.stringify(whiteLabelSubscription(subscription('business','past_due'))),JSON.stringify({plan:'business',userId:'11111111-1111-4111-8111-111111111111',domainLimit:10,status:'past_due',currency:'EUR',lookup:'gk_whitelabel_business_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
+ eq(JSON.stringify(whiteLabelSubscription(subscription('professional'))),JSON.stringify({plan:'professional',interval:'month',userId:'11111111-1111-4111-8111-111111111111',domainLimit:3,status:'active',currency:'EUR',lookup:'gk_whitelabel_professional_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
+ eq(JSON.stringify(whiteLabelSubscription(subscription('business','past_due'))),JSON.stringify({plan:'business',interval:'month',userId:'11111111-1111-4111-8111-111111111111',domainLimit:10,status:'past_due',currency:'EUR',lookup:'gk_whitelabel_business_monthly_eur',currentPeriodEnd:1800000000,cancelAtPeriodEnd:false}));
  for(const status of ['trialing','paused','canceled','unpaid','incomplete','incomplete_expired']){
   const expected={trialing:'active',paused:'suspended',canceled:'cancelled',unpaid:'past_due',incomplete:'pending',incomplete_expired:'cancelled'}[status];
   eq(whiteLabelSubscription(subscription('professional',status))?.status,expected);
@@ -79,4 +79,25 @@ Deno.test("White-Label-Kasse fragt die Steuernummer ab und setzt die Rechnungs-F
   const src = await Deno.readTextFile(new URL("../whitelabel-checkout/index.ts", import.meta.url));
   if (!/tax_id_collection:\{enabled:true\}/.test(src)) throw new Error("tax_id_collection fehlt");
   if (!/invoice_settings:\{footer:whiteLabelInvoiceFooter\(lang\)\}/.test(src)) throw new Error("Fußzeile fehlt");
+});
+
+Deno.test("Jahreslizenz: Stripe-Preis mit Jahrestakt wird erkannt, falscher Lookup oder Fremdwährung nicht",async()=>{
+ const fulfillment=await import("./fulfillment-policy.ts");
+ const sub=(plan:string,lookup:string,interval:string,currency='eur',count=1)=>({status:'active',metadata:{gk_scope:'whitelabel',gk_plan:plan,gk_user:'11111111-1111-4111-8111-111111111111'},
+  items:{data:[{current_period_end:1830000000,price:{currency,lookup_key:lookup,product:`gk_whitelabel_${plan}`,recurring:{interval,interval_count:count}}}]}});
+ const y=fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_yearly_eur','year'));
+ eq(y?.interval,'year');eq(y?.lookup,'gk_whitelabel_professional_yearly_eur');eq(y?.currentPeriodEnd,1830000000);
+ eq(fulfillment.whiteLabelSubscription(sub('business','gk_whitelabel_business_yearly_eur','year'))?.interval,'year');
+ // Takt und Lookup-Key müssen zusammenpassen.
+ eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_monthly_eur','year')),null);
+ eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_yearly_eur','month')),null);
+ eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_yearly_eur','year','eur',2)),null);
+ eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_yearly_gbp','year','gbp')),null);
+ eq(fulfillment.whiteLabelSubscription(sub('professional','gk_whitelabel_professional_monthly_gbp','month','gbp'))?.interval,'month');
+});
+
+Deno.test("White-Label-Kasse lehnt jede andere Laufzeit als Monat oder Jahr ab (keine 5-Jahres-Lizenz)", async () => {
+  const src = await Deno.readTextFile(new URL("../whitelabel-checkout/index.ts", import.meta.url));
+  if (!src.includes('body.interval!=="month"&&body.interval!=="year"')) throw new Error("Laufzeit-Prüfung fehlt");
+  if (/five|5y|5_year|fuenf/i.test(src)) throw new Error("5-Jahres-Lizenz darf in der Kasse nicht vorkommen");
 });

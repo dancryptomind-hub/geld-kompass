@@ -135,14 +135,14 @@ export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe
 }
 
 export async function ensureWhiteLabelPrice(
-  quote: {lookup: unknown;product: unknown;currency: unknown;regularAmount: unknown},
+  quote: {lookup: unknown;product: unknown;currency: unknown;regularAmount: unknown;interval?: unknown},
   s: Stripe = stripe(),
 ): Promise<string> {
   const lookup=String(quote.lookup||''),currency=String(quote.currency||'').toLowerCase(),product=String(quote.product||'');
-  const amount=Number(quote.regularAmount);
+  const amount=Number(quote.regularAmount),interval=quote.interval==='year'?'year':'month';
   const found=await s.prices.list({lookup_keys:[lookup],active:true,limit:1});
   const p=found.data[0],actualProduct=typeof p?.product==='string'?p.product:p?.product?.id;
-  if(!p||p.active===false||actualProduct!==product||p.currency!==currency||p.unit_amount!==amount||p.tax_behavior!=="inclusive"||p.recurring?.interval!=="month"||p.recurring.interval_count!==1){
+  if(!p||p.active===false||actualProduct!==product||p.currency!==currency||p.unit_amount!==amount||p.tax_behavior!=="inclusive"||p.recurring?.interval!==interval||p.recurring.interval_count!==1){
     throw new HttpError(503,"price_configuration_mismatch");
   }
   return p.id;
@@ -268,6 +268,8 @@ export async function syncWhiteLabelSubscription(subId: string) {
    const owner=await sql()`select user_id from billing.whitelabel_licenses where id=${rows[0].id}::uuid`;
    userId=(owner[0]?.user_id as string|null)||null;
   }
+  // Laufzeit der Lizenz (Monat oder Jahr) kommt aus dem bezahlten Stripe-Preis.
+  await sql()`update billing.whitelabel_licenses set billing_interval=${wl.interval} where provider='stripe' and provider_reference=${sub.id} and billing_interval is distinct from ${wl.interval}`;
   const intent=sub.metadata?.gk_wl_intent||'';
   if(/^[0-9a-f-]{36}$/i.test(intent))await sql()`update billing.whitelabel_checkouts set state='complete',updated_at=now() where id=${intent}::uuid and provider='stripe'`;
   if(userId)await refreshWhiteLabelEntitlement(userId);
