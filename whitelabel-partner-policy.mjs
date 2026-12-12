@@ -25,7 +25,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12-c';
+export const PARTNER_TERMS_VERSION = '2026-12-d';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',
@@ -38,7 +38,7 @@ export const PARTNER_POLICY = Object.freeze({
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
   // Wie viele bezahlte Rechnungen je Neukunde zählen (Standard): Monatsabo 3 Zahlungen, Jahresabo die erste Jahreszahlung.
-  maxPaidPayments: Object.freeze({ month: 3, year: 1 }),
+  maxPaidPayments: Object.freeze({ month: 3, year: 1, once: 1 }),
   // Jahreszahlung: Provision auf wie viele Monatsanteile der Rechnung (12 = ganze Rechnung, 3 = nur ein Viertel).
   yearlyCommissionBasisMonths: 12,
   allowedPlans: Object.freeze(['plus', 'professional', 'business']),
@@ -360,16 +360,34 @@ export function canReferWhiteLabel({ confirmedCustomersCount = 0, adminUnlocked 
  * solange das Abo zahlt; Erstattung und Chargeback buchen danach zurück.
  */
 export function isEligiblePayment({ interval = 'month', paymentNumber = 1, lifetime = false } = {}) {
-  if (interval !== 'month' && interval !== 'year') return false;
+  if (interval !== 'month' && interval !== 'year' && interval !== 'once') return false;
   const n = Math.trunc(Number(paymentNumber) || 0);
   if (n < 1) return false;
   return lifetime === true || n <= PARTNER_POLICY.maxPaidPayments[interval];
 }
 
+/** Einmalpakete (App-Abo Plus, 5/10 Jahre): einmalige Provision auf den Netto-Kaufbetrag. */
+export const ONE_TIME_PASSES = Object.freeze(['plus_5y', 'plus_10y']);
+export const isOneTimePass = (item) => ONE_TIME_PASSES.includes(String(item));
+
+/**
+ * Netto eines Einmalkaufs: bezahlter Betrag minus Umsatzsteuer minus Zahlungsgebühr des Anbieters (Stripe), nie unter 0.
+ * Krypto hat keine Anbieter-Gebühr und keine berechnete Steuer (fee = 0, tax = 0).
+ */
+/** @param {{amountMinor?: number, taxMinor?: number, feeMinor?: number}} [p] */
+export function oneTimeNetMinor({ amountMinor, taxMinor = 0, feeMinor = 0 } = {}) {
+  const gross = Math.trunc(Number(amountMinor) || 0);
+  if (gross <= 0) return { eligible: false, reason: 'zero_amount_paid', grossMinor: 0, taxMinor: 0, feeMinor: 0, netMinor: 0 };
+  const tax = Math.min(gross, Math.max(0, Math.trunc(Number(taxMinor) || 0)));
+  const fee = Math.min(gross - tax, Math.max(0, Math.trunc(Number(feeMinor) || 0)));
+  const net = gross - tax - fee;
+  return { eligible: net > 0, reason: net > 0 ? null : 'zero_net_revenue', grossMinor: gross, taxMinor: tax, feeMinor: fee, netMinor: net };
+}
+
 /** Basis der Provision einer Rechnung: Monat = ganze Netto-Summe, Jahr = Netto-Summe mal Monatsanteil/12. */
 export function commissionBasisMinor(netMinor, interval = 'month') {
   const net = Math.max(0, Math.trunc(Number(netMinor) || 0));
-  if (interval !== 'year') return net;
+  if (interval !== 'year') return net; // Monat und Einmalpaket: ganzer Netto-Betrag
   const months = Math.min(12, Math.max(1, Math.trunc(PARTNER_POLICY.yearlyCommissionBasisMonths)));
   return Math.round((net * months) / 12);
 }

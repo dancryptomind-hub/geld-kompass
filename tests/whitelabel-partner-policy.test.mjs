@@ -117,7 +117,7 @@ assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12-c');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-d');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
@@ -198,4 +198,26 @@ console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt 
   assert.equal(new Set(CONNECT_COUNTRIES).size, CONNECT_COUNTRIES.length, 'keine Doppelten');
   assert.equal(CONNECT_COUNTRIES.length, 34, 'US, CA, GB, CH + 27 EU + IS, LI, NO');
   console.log('Auszahlung: nur EUR/GBP/USD, Stripe-Länder US/CA/GB/CH/EWR, sonst manuell auf Anfrage.');
+}
+
+// Einmalpakete (Plus 5/10 Jahre)
+{
+  const { oneTimeNetMinor, isOneTimePass, isEligiblePayment, commissionBasisMinor, calculateCommissionMinor, PARTNER_POLICY } = await import('../whitelabel-partner-policy.mjs');
+  assert.deepEqual(['plus_5y', 'plus_10y'].map(isOneTimePass), [true, true]);
+  for (const x of ['plus_yearly', 'plus_monthly', 'workbook', 'report', '', null]) assert.equal(isOneTimePass(x), false, String(x));
+  assert.equal(PARTNER_POLICY.maxPaidPayments.once, 1);
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 1 }), true);
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2 }), false, 'ein Einmalpaket zählt nur einmal');
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2, lifetime: true }), true, 'Schalter lebenslang bleibt Sache des Admins');
+  assert.equal(commissionBasisMinor(12272, 'once'), 12272, 'ganzer Netto-Betrag');
+  const r = oneTimeNetMinor({ amountMinor: 14900, taxMinor: 2379, feeMinor: 249 });
+  assert.deepEqual([r.grossMinor, r.taxMinor, r.feeMinor, r.netMinor, r.eligible], [14900, 2379, 249, 12272, true]);
+  assert.equal(calculateCommissionMinor(r.netMinor, 1500), 1841, '15 % von 122,72 € = 18,41 € (Beispiel aus dem Bericht)');
+  assert.equal(calculateCommissionMinor(oneTimeNetMinor({ amountMinor: 24900, taxMinor: 3976, feeMinor: 399 }).netMinor, 1500), 3079, '249 € → 30,79 €');
+  // absichtlich kaputt: Gebühr größer als der Rest, negative und fehlende Werte
+  assert.equal(oneTimeNetMinor({ amountMinor: 1000, taxMinor: 200, feeMinor: 5000 }).eligible, false);
+  assert.equal(oneTimeNetMinor({ amountMinor: 1000, taxMinor: -50, feeMinor: -9 }).netMinor, 1000);
+  assert.equal(oneTimeNetMinor({}).eligible, false);
+  assert.equal(oneTimeNetMinor({ amountMinor: 0 }).reason, 'zero_amount_paid');
+  console.log('Einmalpakete: Netto nach USt und Gebühr, einmalig, Beispiele 18,41 € und 30,79 € stimmen.');
 }

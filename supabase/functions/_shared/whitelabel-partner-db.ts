@@ -60,7 +60,7 @@ function mapReferral(r: Record<string, unknown>): ReferralRecord {
     lockedRateBps: r.locked_rate_bps == null ? null : Number(r.locked_rate_bps),
     confirmedAt: iso(r.confirmed_at),
     paidMonthsCounted: Number(r.paid_months_counted) || 0,
-    billingInterval: r.billing_interval === "year" ? "year" : "month",
+    billingInterval: r.billing_interval === "year" ? "year" : r.billing_interval === "once" ? "once" : "month",
     campaign: r.campaign ? String(r.campaign) : null,
     createdAt: iso(r.created_at) || new Date().toISOString(),
   };
@@ -79,7 +79,7 @@ function mapLedger(r: Record<string, unknown>): LedgerEntryRecord {
     stripeRefundId: r.stripe_refund_id ? String(r.stripe_refund_id) : null,
     stripeDisputeId: r.stripe_dispute_id ? String(r.stripe_dispute_id) : null,
     billingMonthIndex: r.billing_month_index == null ? null : Number(r.billing_month_index),
-    billingInterval: r.billing_interval === "year" ? "year" : "month",
+    billingInterval: r.billing_interval === "year" ? "year" : r.billing_interval === "once" ? "once" : "month",
     lifetime: r.lifetime === true,
     currency: String(r.currency),
     grossMinor: Number(r.gross_minor) || 0,
@@ -215,7 +215,7 @@ export function pgPartnerStore(): PartnerStore {
           ${input.checkoutSessionId}, ${input.customerUserId}::uuid, ${input.customerEmailHash}, ${input.companyLabel},
           ${input.plan}, ${input.currency}, ${input.isTest}, ${input.licenseId}::uuid, ${input.licenseConfirmed}, ${input.licenseConfirmedAt},
           ${input.paymentConfirmed}, ${input.firstPaidAt}, ${input.reviewEligibleAt}, ${input.status},
-          ${input.confirmedCustomerRank}, ${input.lockedRateBps}, ${input.confirmedAt}, ${input.paidMonthsCounted}, ${input.billingInterval === "year" ? "year" : "month"}, ${input.campaign ?? null}
+          ${input.confirmedCustomerRank}, ${input.lockedRateBps}, ${input.confirmedAt}, ${input.paidMonthsCounted}, ${input.billingInterval === "year" ? "year" : input.billingInterval === "once" ? "once" : "month"}, ${input.campaign ?? null}
         ) returning *
       `;
       return mapReferral(rows[0] as Record<string, unknown>);
@@ -265,7 +265,7 @@ export function pgPartnerStore(): PartnerStore {
         ) values (
           ${input.partnerId}::uuid, ${input.referralId}::uuid, ${input.entryType}, ${input.idempotencyKey}, ${input.stripeEventId},
           ${input.stripeInvoiceId}, ${input.stripeChargeId}, ${input.stripeRefundId}, ${input.stripeDisputeId},
-          ${input.billingMonthIndex}, ${input.billingInterval === "year" ? "year" : "month"}, ${input.lifetime === true}, ${input.currency}, ${input.grossMinor}, ${input.taxMinor}, ${input.netMinor},
+          ${input.billingMonthIndex}, ${input.billingInterval === "year" ? "year" : input.billingInterval === "once" ? "once" : "month"}, ${input.lifetime === true}, ${input.currency}, ${input.grossMinor}, ${input.taxMinor}, ${input.netMinor},
           ${input.rateBps}, ${input.commissionMinor}, ${input.status}, ${input.sourceEntryId}::uuid, ${input.payoutId}::uuid,
           ${input.isTest}, ${input.note}, ${input.approvedAt}, ${input.paidAt},
           ${input.paymentProvider === "crypto" ? "crypto" : "stripe"}, ${input.paymentRef ?? null}, ${input.fxAsset ?? null}, ${input.fxRateEur ?? null}
