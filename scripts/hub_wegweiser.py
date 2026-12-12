@@ -15,7 +15,7 @@ TEASER = {'kfz-versicherung-wechseln': 'Beiträge im Vergleich: so viel kostet d
 
 KEYS = [('sparplan|savings-plan', 'sparplan'), ('inflation', 'inflation'), ('abo-als-aktie|subscription', 'abo'), ('schuldenfrei|debt-free', 'schuldenfrei'),
         ('notgroschen|emergency', 'notgroschen'), ('freiheitstage|freedom-days', 'freiheitstage'), ('schneeball|snowball|schulden-abbauen', 'schneeball'),
-        ('vier-prozent|4-percent', 'prozent'), ('kreditkarten|credit-card', 'kreditkarte'), ('waehrungsrechner|currency-converter', 'waehrung'),
+        ('vier-prozent|4-percent|four-percent', 'prozent'), ('kreditkarten|credit-card', 'kreditkarte'), ('waehrungsrechner|currency-converter', 'waehrung'),
         ('dividend', 'dividende'), ('steuern|taxes', 'steuern'), ('handy', 'handy'), ('strom', 'strom'), ('versicherungen-pruefen', 'versicherung'),
         ('internet', 'internet'), ('kfz', 'kfz'), ('girokonto', 'konto'), ('wallet', 'wallet'), ('einbinden|embed', 'einbinden'), ('arbeitsbuch|workbook', 'buch')]
 CUR = {'euro': '€', 'dollar': '$', 'pfund': '£', 'franken': 'Fr.', 'tuerkische-lira': '₺', 'lari': '₾', 'ringgit': 'RM', 'dong': '₫', 'rubel': '₽', 'zloty': 'zł', 'bitcoin': '₿', 'baht': '฿',
