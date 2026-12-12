@@ -99,3 +99,13 @@ Geld-Kompass (`https://geld-kompass.com`, Repo `dancryptomind-hub/geld-kompass`)
 - Nächster Schritt: Sandbox-Testkarte mit tatsächlich signiertem Stripe-Webhook, Bestandskonto sowie neuer bestätigter Gast-Identität prüfen; nach Review Backend zuerst deployen, dann Webseiten. Veröffentlichung erst nach dieser Abnahme.
 
 Ergänzung 2026-12-11 · White-Label-Checkout Abnahme (Claude): Branch claude/wl-checkout-reconcile = origin/main (f8c9ffc) + PR #63 (6fc5b35), Konflikte in konto/index.html und konto/konto.js gelöst (Partner-Pilot-Skript und Rückkehr-Weiterleitung `gk-wl-return` beide erhalten; whitelabel-pricing.js automatisch sauber). Grün: 6 Node-Tests whitelabel-*.test.mjs, UI-Tests guest/embed/offer/partner/wise (Playwright lokal), csp --check. NICHT geprüft: echte Stripe-Sandbox-Zahlungen EUR-Gast und GBP-Bestandskonto, signierter Webhook, Abbruch, Webhook-Wiederholung — BLOCKIERT, weil kein Stripe-Testkonto und keine getrennte Test-Datenbank erreichbar sind (verbundenes Stripe-Konto ist live, einziges Supabase-Projekt für den Checkout ist Produktion). Kein Deploy, kein Merge nach main.
+
+## 2026-12-12 · PR65 Browser-Abnahme (Codex)
+
+Dan hat Übernahme/Schreibzugriff direkt freigegeben. Isolierter Checkout
+`~/Developer/gk-wl-abnahme`, Branch `claude/wl-checkout-reconcile`.
+EUR-Gast durch Testzahlung, Registrierung, Mailbestätigung und sichtbare Lizenz;
+GBP-Lizenz am bestehenden Testkonto sichtbar. Dabei fehlende Währungsanzeige
+minimal korrigiert und DE/EN-Regressionsprüfung erweitert. 6 Node-Tests,
+5 UI-Gruppen und CSP bestanden. Belege und Einschränkungen:
+`docs/qa/whitelabel-2026-12-12/README.md`. Noch kein Deploy/Merge.

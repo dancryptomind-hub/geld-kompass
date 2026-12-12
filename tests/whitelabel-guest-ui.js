@@ -98,9 +98,9 @@ module.exports = async function () {
       await signed.locator('[data-wl-inquiry="professional"]').click();
       await signed.waitForURL(checkoutUrl, { timeout: 5000 }).catch(() => {});
       check(signed.calls.length === 1 && signed.calls[0].auth === 'Bearer t' && !signed.calls[0].body.claim_hash, path + ': angemeldeter Kauf ohne Konto-Token oder mit unnötigem Kaufgeheimnis');
-      const returning = await open(path + '?wl_checkout=success&session_id=' + SID, true, null, null, { plan: 'business', status: 'active', domainLimit: 10 });
+      const returning = await open(path + '?wl_checkout=success&session_id=' + SID, true, null, null, { plan: 'business', status: 'active', currency: lang === 'de' ? 'EUR' : 'GBP', domainLimit: 10 });
       await returning.locator('#wlLicensePanel').waitFor({ timeout: 10000 });
-      check((await returning.locator('#wlLicensePanel').innerText()).includes('Business · active · 0/10'), path + ': Bestandskonto zeigt nicht den durch den Webhook gelieferten Tarif');
+      check((await returning.locator('#wlLicensePanel').innerText()).includes('Business · active · ' + (lang === 'de' ? 'EUR' : 'GBP') + ' · 0/10'), path + ': Bestandskonto zeigt nicht den durch den Webhook gelieferten Tarif');
       check(!returning.url().includes('/konto/') && returning.lic.filter(x => x.method === 'GET').length >= 2, path + ': Bestandskonto muss auf die Lizenz warten statt zur Registrierung zu wechseln');
       await returning.context().close();
     }
