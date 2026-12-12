@@ -10,7 +10,7 @@ const PARTNER = { partner: { id: 'p-1', partnerCode: 'beratung-nord', displayNam
   policy: { reviewHoldDays: 30, maxPaidBillingMonths: 3, tiers: [{ id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000 }] }, progress: { confirmedCustomers: 1, activeTier: { id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000 }, nextTier: null, customersUntilNextTier: 0 },
   counts: { confirmedCustomers: 1, pendingReview: 0, disqualified: 0 }, balances: [], ledger: [], payouts: [], referrals: [] };
 const ADMIN = { pilotEnabled: true, config: { pilotEnabled: true, reviewHoldDays: 30, maxPaidMonths: 3 }, overview: { partners: 0, confirmedCustomers: 0, pendingReviewReferrals: 0, pendingLedgerEntries: 0, approvedLedgerEntries: 0, auditEvents: 0, recentAuditAlerts: [], pendingOutboxEmails: 0, cronStale: false }, partners: [], referrals: [], ledger: [], payouts: [], auditLog: [] };
-const STMT = { connect_ready: true, id: '11111111-1111-4111-8111-111111111111', statement_number: 'GK-P-2026-000001', period_month: '2026-12', currency: 'EUR', total_minor: 2810, entry_count: 4, status: 'issued', payout_status: 'open', is_test: false, legal_name: 'Max Müller', partner_code: 'beratung-nord' };
+const STMT = { payout_route: 'connect', connect_ready: true, id: '11111111-1111-4111-8111-111111111111', statement_number: 'GK-P-2026-000001', period_month: '2026-12', currency: 'EUR', total_minor: 2810, entry_count: 4, status: 'issued', payout_status: 'open', is_test: false, legal_name: 'Max Müller', partner_code: 'beratung-nord' };
 const PDF_B64 = Buffer.from('%PDF-1.4\n%fixture\n').toString('base64');
 
 async function setup(ctx, user, recorded) {
@@ -31,7 +31,7 @@ async function setup(ctx, user, recorded) {
         if (body?.action === 'archive_link') return r.fulfill({ headers: cors, json: { ok: true } });
         if (body?.action === 'connect_status') return r.fulfill({ headers: cors, json: { enabled: true, state: 'none' } });
         if (body?.action === 'connect_onboard') return r.fulfill({ headers: cors, json: { enabled: true, url: BASE + '/konto/?connect=return&lang=de' } });
-        if (body?.action === 'get_profile') return r.fulfill({ headers: cors, json: { profile: null, min_payout_minor: 2500 } });
+        if (body?.action === 'get_profile') return r.fulfill({ headers: cors, json: { profile: { kind: 'private', legal_name: 'Max', company_name: null, street: 'Hauptstr 1', postal_code: '1', city: 'Berlin', country: process.env.TEST_COUNTRY || 'DE', tax_id: null, vat_registered: false, lang: 'de' }, min_payout_minor: 2500, payout_route: ['RU'].includes(process.env.TEST_COUNTRY) ? 'manual' : 'connect' } });
         if (body?.action === 'save_profile') return r.fulfill({ headers: cors, status: /^[A-Z]{2}$/.test(body.country) ? 200 : 400, json: /^[A-Z]{2}$/.test(body.country) ? { ok: true } : { error: 'invalid_country' } });
         if (body?.action === 'list_statements') return r.fulfill({ headers: cors, json: { statements: [{ ...STMT, payout_status: 'in_transit' }] } });
         if (body?.action === 'statement_pdf') return r.fulfill({ headers: cors, json: { filename: 'GK-P-2026-000001.pdf', pdf_base64: PDF_B64 } });
@@ -109,6 +109,18 @@ async function setup(ctx, user, recorded) {
         const d1 = p.waitForEvent('download'); await p.locator('#gkStmtExport').click(); assert.equal((await d1).suggestedFilename().length > 0, true); await c.close();
       }
     }
+    // Land ohne Stripe-Auszahlung (RU): keine Einrichtung, ehrlicher Hinweis ohne Zusage; Schweiz: Währungshinweis
+    for (const [country, re, goCount] of [['RU', /nicht zugesagt|not guaranteed/, 0], ['CH', /CHF/, 1], ['DE', /EUR, GBP oder USD|EUR, GBP or USD/, 1]]) {
+      process.env.TEST_COUNTRY = country;
+      const rec = []; const u = { id: 'p-1', email: 'p@x.example', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
+      const c = await b.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' }); await setup(c, u, rec); const p = await c.newPage();
+      await p.goto(`${BASE}/konto/?lang=de`); await p.locator('#gkPayoutRoute').waitFor({ state: 'visible' });
+      assert.ok(re.test(await p.locator('#gkPayoutRoute').textContent()), country + ' Hinweis');
+      await p.waitForTimeout(200);
+      assert.equal(await p.locator('#gkConnectGo').count(), goCount, country + ' Einrichten-Knopf');
+      await c.close();
+    }
+    delete process.env.TEST_COUNTRY;
     // Klick-Zähler und Kampagne: Erstkontakt zählt einmal je Sitzung, die erste Empfehlung bleibt.
     {
       const calls = []; const c = await b.newContext({ serviceWorkers: 'block' });

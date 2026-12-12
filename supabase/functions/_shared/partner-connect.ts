@@ -1,6 +1,7 @@
 // Auszahlung der Provision per Stripe Connect (Express, Accounts v2). Alles hinter zwei Schaltern: Umgebung PARTNER_CONNECT_ENABLED=1
 // und Konfiguration connect_payouts_enabled. Der Stripe-Zugriff ist austauschbar (Prüfung ohne Netz).
 import { sql, stripe, SITE } from "./billing.ts";
+import { payoutRoute } from "../../../whitelabel-partner-policy.mjs";
 
 export type StripeFetch = (path: string, init: { method: string; body?: unknown; idempotencyKey?: string }) => Promise<{ status: number; json: Record<string, unknown> }>;
 
@@ -81,6 +82,7 @@ export async function payStatementViaConnect(statementId: string, byUserId: stri
   const s = rows[0];
   if (!s) throw new ConnectError("connect_not_set_up");
   if (s.status !== "issued") throw new ConnectError("statement_not_open");
+  if (payoutRoute((s.partner_snapshot as Record<string, unknown>)?.country as string) !== "connect") throw new ConnectError("country_not_supported");
   if (s.is_test === false && s.acct_live !== true && Deno.env.get("PARTNER_CONNECT_ALLOW_TEST") !== "1") throw new ConnectError("account_mode_mismatch");
   const rd = await refreshConnect(String(s.partner_id), f);
   if (!rd?.ready) throw new ConnectError("connect_not_ready");

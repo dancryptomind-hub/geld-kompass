@@ -22,6 +22,7 @@ import {
 } from "../_shared/whitelabel-partner.ts";
 import { statementPdf, monthSummaryPdf, statementsCsv } from "../_shared/partner-docs.ts";
 import { b64, toDoc } from "../_shared/partner-statements.ts";
+import { payoutRoute } from "../../../whitelabel-partner-policy.mjs";
 import { ConnectError, connectActive, coverage, payStatementViaConnect, stripeAvailableBalance } from "../_shared/partner-connect.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
@@ -262,9 +263,10 @@ Deno.serve(handle(async (req) => {
       const period = body.period_month ? String(body.period_month) : null;
       const rows = await db`select s.id,s.statement_number,s.period_month,s.currency,s.total_minor,s.entry_count,s.status,s.payout_status,s.payout_method,s.issued_at,s.paid_at,s.is_test,
           s.partner_snapshot->>'legal_name' as legal_name, s.partner_snapshot->>'partner_code' as partner_code,
-          exists(select 1 from billing.whitelabel_partner_connect c where c.partner_id=s.partner_id and c.transfers_active and c.payouts_active and not c.requirements_due) as connect_ready
+          exists(select 1 from billing.whitelabel_partner_connect c where c.partner_id=s.partner_id and c.transfers_active and c.payouts_active and not c.requirements_due) as connect_ready,
+          s.partner_snapshot->>'country' as country
         from billing.whitelabel_partner_statements s where (${period}::text is null or s.period_month=${period}) and (${includeTest} or s.is_test=false) order by s.issued_at desc limit 300`;
-      return json(req, { statements: rows });
+      return json(req, { statements: rows.map((r) => ({ ...r, payout_route: payoutRoute(String(r.country || "")) })) });
     }
     if (action === "statement_pdf") {
       const id = String(body.statement_id || "");

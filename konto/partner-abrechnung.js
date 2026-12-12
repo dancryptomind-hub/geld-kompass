@@ -99,10 +99,18 @@
     card.append(grid, H.el('div', 'pilot-actions'), msg);
     card.lastChild.previousSibling.append(save);
     var cBox = H.el('div', 'pilot-demo'); cBox.id = 'gkConnectBox'; cBox.hidden = true; card.append(cBox);
-    (function connect() {
+    var routeBox = H.el('p', 'pilot-note'); routeBox.id = 'gkPayoutRoute'; routeBox.hidden = true; card.append(routeBox);
+    function routeNote(route, country) {
+      var txt = T('Wir zahlen nur in EUR, GBP oder USD aus, in der Währung der Kundenzahlung und ohne Umrechnung durch uns. ', 'We only pay out in EUR, GBP or USD, in the currency of the customer payment and without conversion by us. ');
+      if (route === 'manual') txt += T('Für dein Land (' + country + ') ist die Auszahlung über Stripe nicht möglich. Eine Auszahlung per Banküberweisung ist nur auf Anfrage möglich und nicht zugesagt; wir melden uns vor der ersten Auszahlung bei dir.', 'For your country (' + country + ') payout via Stripe is not available. A bank transfer is possible on request only and is not guaranteed; we will contact you before the first payout.');
+      else if (country === 'CH') txt += T('Wenn dein Bankkonto in CHF läuft, kann Stripe den Betrag in CHF umrechnen (Gebühren trägt Stripe/du nach deren Bedingungen). Ein Konto in der Auszahlungswährung vermeidet das.', 'If your bank account is in CHF, Stripe may convert the amount to CHF (fees under Stripe’s terms). An account in the payout currency avoids that.');
+      routeBox.textContent = txt; routeBox.hidden = false;
+      if (route === 'manual') cBox.hidden = true;
+    }
+    function connect() {
       var back = /[?&]connect=(return|refresh)/.test(location.search);
       H.apiCall('whitelabel-partner-billing', token, { action: 'connect_status', refresh: back }).then(function (r) {
-        if (!r.ok || !r.data || r.data.enabled !== true) return;
+        if (!r.ok || !r.data || r.data.enabled !== true || routeBox.textContent.indexOf('nicht möglich') > -1 || routeBox.textContent.indexOf('not available') > -1) return;
         cBox.hidden = false; cBox.replaceChildren(); cBox.append(H.el('b', null, T('Auszahlungskonto', 'Payout account')));
         var st = r.data.state;
         cBox.append(H.el('p', 'pilot-note', st === 'ready' ? T('Dein Auszahlungskonto ist eingerichtet. Freigegebene Provision wird direkt überwiesen.', 'Your payout account is set up. Approved commission is paid out directly.')
@@ -119,16 +127,17 @@
           cBox.append(b, m);
         }
       }).catch(function () {});
-    })();
+    }
     var stTitle = H.el('h4', null, T('Deine Abrechnungen', 'Your statements')); card.append(stTitle);
     var listBox = H.el('div'); card.append(listBox);
     box.append(card);
 
     H.apiCall('whitelabel-partner-billing', token, { action: 'get_profile' }).then(function (r) {
       var p = r.ok && r.data && r.data.profile; if (!p) return;
+      routeNote(r.data.payout_route, p.country);
       kind.value = p.kind; f.name.value = p.legal_name || ''; f.company.value = p.company_name || ''; f.street.value = p.street || ''; f.zip.value = p.postal_code || '';
       f.city.value = p.city || ''; f.country.value = p.country || ''; f.tax.value = p.tax_id || ''; vat.checked = p.vat_registered === true; toggle();
-    }).catch(function () {});
+    }).catch(function () {}).then(connect);
     H.apiCall('whitelabel-partner-billing', token, { action: 'list_statements' }).then(function (r) {
       var rows = (r.ok && r.data && r.data.statements) || [];
       if (!rows.length) { listBox.append(H.el('p', 'pilot-note', T('Noch keine Abrechnung. Sie entsteht, sobald freigegebene Provision mindestens 25 erreicht.', 'No statement yet. One is issued as soon as approved commission reaches at least 25.'))); return; }
@@ -165,7 +174,7 @@
         : T('Stripe-Guthaben deckt alle offenen Belege.', 'Stripe balance covers all open statements.');
     }).catch(function () {});
     var listBox = H.el('div'); card.append(listBox); box.append(card);
-    var labels = { issued: T('erstellt', 'issued'), no_entries: T('nichts offen', 'nothing open'), below_minimum: T('unter Mindestbetrag, Übertrag', 'below minimum, carried'), profile_missing: T('Stammdaten fehlen', 'profile missing') };
+    var labels = { issued: T('erstellt', 'issued'), no_entries: T('nichts offen', 'nothing open'), below_minimum: T('unter Mindestbetrag, Übertrag', 'below minimum, carried'), profile_missing: T('Stammdaten fehlen', 'profile missing'), currency_not_payable: T('Währung wird nicht ausgezahlt (nur EUR, GBP, USD)', 'currency not paid out (EUR, GBP, USD only)'), country_blocked: T('Land gesperrt', 'country blocked') };
     function load() {
       H.apiCall('whitelabel-partner-admin', token, { action: 'list_statements', period_month: month.value }).then(function (r) {
         listBox.replaceChildren(); var rows = (r.ok && r.data && r.data.statements) || [];
@@ -179,7 +188,7 @@
           var tdB = H.el('td'), pdf = H.el('button', 'btn sec', 'PDF'); pdf.type = 'button';
           pdf.addEventListener('click', async function () { var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'statement_pdf', statement_id: s.id }).catch(function () { return { ok: false }; }); if (d.ok && d.data.pdf_base64) download(d.data.filename, 'application/pdf', d.data.pdf_base64, true); });
           tdB.append(pdf);
-          if (s.status === 'issued' && s.connect_ready) {
+          if (s.status === 'issued' && s.connect_ready && s.payout_route === 'connect') {
             var cp = H.el('button', 'btn pri', T('Per Stripe auszahlen', 'Pay via Stripe')); cp.type = 'button';
             cp.addEventListener('click', async function () {
               cp.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'pay_statement_connect', statement_id: s.id }).catch(function () { return { ok: false, data: {} }; });

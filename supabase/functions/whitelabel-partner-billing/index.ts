@@ -3,7 +3,7 @@ import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } fro
 import { isPartnerPilotActive } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 import { validateProfile } from "../_shared/partner-profile.ts";
-import { canReferWhiteLabel, normalizeCampaign, partnerCampaignLink } from "../../../whitelabel-partner-policy.mjs";
+import { payoutRoute, canReferWhiteLabel, normalizeCampaign, partnerCampaignLink } from "../../../whitelabel-partner-policy.mjs";
 import { statementPdf } from "../_shared/partner-docs.ts";
 import { b64, toDoc } from "../_shared/partner-statements.ts";
 import { ConnectError, connectActive, createOnboardingLink, createRecipientAccount, refreshConnect, stripeV2Fetch } from "../_shared/partner-connect.ts";
@@ -25,7 +25,7 @@ Deno.serve(handle(async (req) => {
   if (action === "get_profile") {
     const r = await db`select kind,legal_name,company_name,street,postal_code,city,country,tax_id,vat_registered,lang,updated_at from billing.whitelabel_partner_profiles where partner_id=${partnerId}::uuid`;
     const cfg = await db`select min_payout_minor from billing.whitelabel_partner_config where id='default'`;
-    return json(req, { profile: r[0] || null, min_payout_minor: Number(cfg[0]?.min_payout_minor) || 2500 });
+    return json(req, { profile: r[0] || null, min_payout_minor: Number(cfg[0]?.min_payout_minor) || 2500, payout_route: r[0] ? payoutRoute(String(r[0].country)) : null });
   }
   if (action === "save_profile") {
     const v = validateProfile(body);
@@ -103,6 +103,7 @@ Deno.serve(handle(async (req) => {
     }
     const prof = await db`select kind,legal_name,company_name,country,lang from billing.whitelabel_partner_profiles where partner_id=${partnerId}::uuid`;
     if (!prof[0]) throw new HttpError(409, "profile_missing");
+    if (payoutRoute(String(prof[0].country)) !== "connect") throw new HttpError(409, "country_not_supported");
     try {
       let row = (await db`select stripe_account_id from billing.whitelabel_partner_connect where partner_id=${partnerId}::uuid`)[0];
       if (!row) {
