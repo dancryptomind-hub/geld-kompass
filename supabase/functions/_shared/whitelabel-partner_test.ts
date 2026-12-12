@@ -140,8 +140,9 @@ class InMemoryPartnerStore implements PartnerStore {
     let count = 0;
     for (const r of due) {
       const p = this.partners.get(r.partnerId)!;
-      p.confirmedCustomersCount += 1;
-      const rank = p.confirmedCustomersCount;
+      const counts = r.countsForTier !== false;
+      if (counts) p.confirmedCustomersCount += 1;
+      const rank = counts ? p.confirmedCustomersCount : Math.max(1, p.confirmedCustomersCount);
       const recruited = await this.countRecruitedPartnerProgress(p.id, PARTNER_REFERRAL_UNLOCK.recruitedPartnerMinConfirmedCustomers);
       const lockedRateBps = effectiveTierForPartnerDeal({
         customerRank: rank,
@@ -150,7 +151,7 @@ class InMemoryPartnerStore implements PartnerStore {
         unlockPolicy: PARTNER_REFERRAL_UNLOCK,
       }).rateBps;
       r.status = "confirmed";
-      r.confirmedCustomerRank = rank;
+      r.confirmedCustomerRank = counts ? rank : null;
       r.lockedRateBps = lockedRateBps;
       r.confirmedAt = nowIso;
       for (const e of this.ledger) {
@@ -1330,20 +1331,22 @@ Deno.test("Arbeitsbuch und Report: einmalig Staffelsatz × Netto je Weg (Karte, 
   assertEquals(cardRefund.entry?.commissionMinor, -80);
 });
 
-Deno.test("Staffel: Abo, Pässe, Arbeitsbuch und Report zählen zusammen, jeder bestätigte Verkauf eine Zählung (Abo einmal je Abo, Einmalkauf einmal je Kauf)", async () => {
+Deno.test("Staffel: Abo, Pässe und White-Label geben Stufenpunkte, Arbeitsbuch und Report nur Provision (nie Stufenpunkte)", async () => {
   const { store, engine } = setupLocked(); // Partner startet mit 3 bestätigten
   const day0 = "2026-12-01T10:00:00.000Z", day31 = "2026-12-31T10:00:00.000Z";
   await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S1", item: "workbook", amount_cents: 999, tx_key: "tx_s1", user_id: null, email: "s1@privat.example", paid_at: day0 }), store);
   await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S2", item: "report", amount_cents: 1499, tx_key: "tx_s2", user_id: null, email: "s2@privat.example", paid_at: day0 }), store);
+  await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-2A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTS3", paid_at: day0 }), store);
   await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S3", item: "plus_5y", amount_cents: 14900, tx_key: "tx_s3", paid_at: day0 }), store);
   await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S4", item: "plus_yearly", amount_cents: 3900, tx_key: "tx_s4", user_id: "22222222-2222-4222-8222-222222222222", email: "s4@privat.example", paid_at: day0 }), store);
-  const before = store.partners.get("partner-3")!.confirmedCustomersCount;
-  assertEquals(before, 3);
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 3);
   await engine.confirmDue(day31);
-  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 3 + 4); // jeder Verkauf einmal
-  // eine Vollerstattung in der Prüffrist nimmt den Verkauf aus der Zählung (hier: noch nicht bestätigter Kauf)
-  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S5", item: "workbook", amount_cents: 999, tx_key: "tx_s5", user_id: null, email: "s5@privat.example", paid_at: day31 }), store);
-  await engine.recordRefundOrChargeback({ stripeEventId: "e5", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-S5", stripeRefundId: "r5", refundDeltaGrossMinor: 999 });
-  await engine.confirmDue("2027-02-15T10:00:00.000Z");
-  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 7);
+  // nur Paket (5 Jahre) und Jahresabo zählen: 3 + 2; die drei Arbeitsbuch/Report-Käufe bleiben ohne Stufenpunkt
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 5);
+  const addOns = [...store.referrals.values()].filter((r) => r.countsForTier === false);
+  assertEquals(addOns.length, 3);
+  for (const r of addOns) { assertEquals(r.status, "confirmed"); assertEquals(r.confirmedCustomerRank, null); assertEquals(r.lockedRateBps, 1000); }
+  // Provision gibt es trotzdem (freigegeben)
+  const approved = [...store.ledger.values()].filter((e: { status: string; note: string | null }) => e.status === "approved" && (e.note === "Arbeitsbuch" || e.note === "Freiheits-Report"));
+  assertEquals(approved.length, 3);
 });

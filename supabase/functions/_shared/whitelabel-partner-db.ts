@@ -61,6 +61,7 @@ function mapReferral(r: Record<string, unknown>): ReferralRecord {
     confirmedAt: iso(r.confirmed_at),
     paidMonthsCounted: Number(r.paid_months_counted) || 0,
     billingInterval: r.billing_interval === "year" ? "year" : r.billing_interval === "once" ? "once" : "month",
+    countsForTier: r.counts_for_tier !== false,
     campaign: r.campaign ? String(r.campaign) : null,
     createdAt: iso(r.created_at) || new Date().toISOString(),
   };
@@ -209,13 +210,13 @@ export function pgPartnerStore(): PartnerStore {
           checkout_session_id, customer_user_id, customer_email_hash, company_label,
           plan, currency, is_test, license_id, license_confirmed, license_confirmed_at,
           payment_confirmed, first_paid_at, review_eligible_at, status,
-          confirmed_customer_rank, locked_rate_bps, confirmed_at, paid_months_counted, billing_interval, campaign
+          confirmed_customer_rank, locked_rate_bps, confirmed_at, paid_months_counted, billing_interval, campaign, counts_for_tier
         ) values (
           ${input.partnerId}::uuid, ${input.partnerCode}, ${input.companyKey}, ${input.stripeCustomerId}, ${input.stripeSubscriptionId},
           ${input.checkoutSessionId}, ${input.customerUserId}::uuid, ${input.customerEmailHash}, ${input.companyLabel},
           ${input.plan}, ${input.currency}, ${input.isTest}, ${input.licenseId}::uuid, ${input.licenseConfirmed}, ${input.licenseConfirmedAt},
           ${input.paymentConfirmed}, ${input.firstPaidAt}, ${input.reviewEligibleAt}, ${input.status},
-          ${input.confirmedCustomerRank}, ${input.lockedRateBps}, ${input.confirmedAt}, ${input.paidMonthsCounted}, ${input.billingInterval === "year" ? "year" : input.billingInterval === "once" ? "once" : "month"}, ${input.campaign ?? null}
+          ${input.confirmedCustomerRank}, ${input.lockedRateBps}, ${input.confirmedAt}, ${input.paidMonthsCounted}, ${input.billingInterval === "year" ? "year" : input.billingInterval === "once" ? "once" : "month"}, ${input.campaign ?? null}, ${input.countsForTier !== false}
         ) returning *
       `;
       return mapReferral(rows[0] as Record<string, unknown>);

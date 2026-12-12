@@ -6,7 +6,7 @@ import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
-import { isOneTimeItem, oneTimeNetMinor, oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
+import { isOneTimeItem, oneTimeNetMinor, oneTimeNote, countsForTier } from "../../../whitelabel-partner-policy.mjs";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
   if (!pi) return;
@@ -201,7 +201,7 @@ async function recordPartnerPass(sess: Stripe.Checkout.Session, eventId: string,
   const common = {
     partnerCodeRaw: code, stripeSubscriptionId: `pass:${piId}`, stripeCustomerId: `pass-cust:${piId}`, customerUserId: userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null,
     customerEmail: email, companyTaxId: null, companyLabel: email, plan: "plus" as const, interval: "once" as const, livemode, stripeEventId: eventId,
-    campaign: sess.metadata?.gk_partner_campaign || null, onceNote: oneTimeNote(item),
+    campaign: sess.metadata?.gk_partner_campaign || null, onceNote: oneTimeNote(item), countsForTier: countsForTier(item),
   };
   await engine.recordInvoicePaid({
     ...common,

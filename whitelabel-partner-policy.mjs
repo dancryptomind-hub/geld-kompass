@@ -25,7 +25,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12-f';
+export const PARTNER_TERMS_VERSION = '2026-12-g';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',
@@ -373,6 +373,8 @@ export const ADD_ON_ITEMS = Object.freeze(['workbook', 'report']);
 export const ONE_TIME_ITEMS = Object.freeze([...ONE_TIME_PASSES, ...ADD_ON_ITEMS]);
 export const isOneTimeItem = (item) => ONE_TIME_ITEMS.includes(String(item));
 /** Vermerk in der Buchung je Produkt. */
+/** Zählt der Kauf für den Stufenaufstieg? Arbeitsbuch und Report: nein (nur Provision). */
+export const countsForTier = (item) => !ADD_ON_ITEMS.includes(String(item));
 export const oneTimeNote = (item) => (item === 'workbook' ? 'Arbeitsbuch' : item === 'report' ? 'Freiheits-Report' : 'Einmalpaket');
 
 /**
