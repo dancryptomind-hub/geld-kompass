@@ -156,6 +156,41 @@
     }).catch(function () {});
   }
 
+  function applicationsPart(box, token, H) {
+    var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkAdminApplications';
+    card.append(H.el('h3', null, T('Bewerbungen', 'Applications')));
+    var msg = H.el('p', 'pilot-msg'); msg.setAttribute('aria-live', 'polite'); var listBox = H.el('div'); card.append(listBox, msg); box.append(card);
+    var chLabel = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', x: 'X', linkedin: 'LinkedIn', telegram: 'Telegram', whatsapp: 'WhatsApp', blog: 'Blog/Web', newsletter: 'Newsletter', friends: T('Freunde', 'Friends'), clients: T('Beratung', 'Advice'), other: T('Anderes', 'Other') };
+    function load() {
+      H.apiCall('whitelabel-partner-admin', token, { action: 'list_applications' }).then(function (r) {
+        listBox.replaceChildren(); var rows = (r.ok && r.data && r.data.applications) || [];
+        if (!rows.length) { listBox.append(H.el('p', 'pilot-note', T('Keine offenen Bewerbungen.', 'No open applications.'))); return; }
+        rows.forEach(function (a) {
+          var c = H.el('div', 'pilot-demo');
+          c.append(H.el('b', null, a.name + ' · ' + a.country + ' · ' + String(a.lang).toUpperCase()));
+          c.append(H.el('p', 'pilot-note', a.email + ' · ' + H.fmtDate(a.created_at) + (a.status === 'needs_account' ? ' · ' + T('wartet auf Konto', 'waiting for account') : '')));
+          c.append(H.el('p', null, (a.channels || []).map(function (k) { return chLabel[k] || k; }).join(', ')));
+          if (a.social_links) c.append(H.el('p', 'pilot-note', T('Profile: ', 'Profiles: ') + a.social_links));
+          if (a.website) c.append(H.el('p', 'pilot-note', T('Webseite: ', 'Website: ') + a.website));
+          if (a.pitch) c.append(H.el('p', 'pilot-note', a.pitch));
+          var acts = H.el('div', 'pilot-actions'), ok = H.el('button', 'btn pri', T('Annehmen', 'Accept')), no = H.el('button', 'btn sec', T('Ablehnen', 'Reject'));
+          ok.type = 'button'; no.type = 'button';
+          function decide(decision, btn) {
+            return async function () {
+              ok.disabled = no.disabled = true; var d = await H.apiCall('whitelabel-partner-admin', token, { action: 'decide_application', application_id: a.id, decision: decision }).catch(function () { return { ok: false, data: {} }; });
+              var st = d.data && d.data.status;
+              msg.textContent = !d.ok ? ((d.data && d.data.error) || 'error') : st === 'accepted' ? T('Angenommen, Einladung verschickt.', 'Accepted, invitation sent.') : st === 'needs_account' ? T('Angenommen. Es gibt noch kein bestätigtes Konto: Bewerber wurde gebeten, eines anzulegen. Danach erneut „Annehmen“ wählen.', 'Accepted. No confirmed account yet: the applicant was asked to create one. Then choose “Accept” again.') : T('Abgelehnt.', 'Rejected.');
+              load();
+            };
+          }
+          ok.addEventListener('click', decide('accept')); no.addEventListener('click', decide('reject'));
+          acts.append(ok, no); c.append(acts); listBox.append(c);
+        });
+      }).catch(function () {});
+    }
+    load();
+  }
+
   function adminPart(box, token, H) {
     var T = H.T, card = H.el('section', 'card pilot-card'); card.id = 'gkAdminBilling';
     card.append(H.el('h3', null, T('Abrechnungen', 'Statements')));
@@ -229,5 +264,5 @@
     });
     load();
   }
-  window.GKPartnerExt.push({ partner: function (b, t, H) { linksPart(b, t, H); partnerPart(b, t, H); }, admin: adminPart });
+  window.GKPartnerExt.push({ partner: function (b, t, H) { linksPart(b, t, H); partnerPart(b, t, H); }, admin: function (b, t, H) { applicationsPart(b, t, H); adminPart(b, t, H); } });
 })();

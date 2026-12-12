@@ -7,7 +7,7 @@ if(root){
  const T=EN?{
   q:'How many customers do you win in 12 months?',unit:'customers',mix:'What do you recommend?',app:'App plan only',wl:'App plan + White-Label',
   lock:'White-Label is unlocked from tier 3 (51 confirmed customers). Choose 51 or more customers to try it.',
-  big:'Example commission from these customers',avg:'about {x} per month on average over 12 months',zero:'Choose a number of customers to see an example.',
+  big:'Example commission from these customers',stage:'With {n} customers you reach tier {k} ({r}). Every customer counts at the tier of his or her rank: customers 1–25 at 10%, 26–50 at 12%, 51–100 at 15%, 101–250 at 18%, from 251 at 20%.',avg:'about {x} per month on average over 12 months',zero:'Choose a number of customers to see an example.',
   assume:'Change assumptions',asm:'Assumptions',yearly:'Share of annual plans (%)',wlShare:'Share of White-Label among customers from number 51 (%)',
   asmNote:'Customers are won evenly over 12 months. White-Label: 80% Professional, 20% Business. Regular prices, no promotions.',
   ladder:'Your growth ladder',tier:'Tier',left:'{n} more customers to tier {t}',reached:'reached',here:'you are here',wlTag:'White-Label unlocked',
@@ -16,7 +16,7 @@ if(root){
  }:{
   q:'Wie viele Kunden gewinnst du in 12 Monaten?',unit:'Kunden',mix:'Was empfiehlst du?',app:'Nur App-Abo',wl:'App-Abo + White-Label',
   lock:'White-Label wird ab Stufe 3 freigeschaltet (51 bestätigte Kunden). Wähle 51 oder mehr Kunden, um es auszuprobieren.',
-  big:'Beispiel-Provision aus diesen Kunden',avg:'im Schnitt etwa {x} pro Monat über 12 Monate',zero:'Wähle eine Kundenzahl, dann siehst du ein Beispiel.',
+  big:'Beispiel-Provision aus diesen Kunden',stage:'Mit {n} Kunden erreichst du Stufe {k} ({r}). Jeder Kunde zählt mit der Stufe seines Rangs: Kunde 1–25 mit 10 %, 26–50 mit 12 %, 51–100 mit 15 %, 101–250 mit 18 %, ab 251 mit 20 %.',avg:'im Schnitt etwa {x} pro Monat über 12 Monate',zero:'Wähle eine Kundenzahl, dann siehst du ein Beispiel.',
   assume:'Annahmen ändern',asm:'Annahmen',yearly:'Anteil Jahresabos (%)',wlShare:'Anteil White-Label an den Kunden ab Nummer 51 (%)',
   asmNote:'Die Kunden kommen gleichmäßig über 12 Monate. White-Label: 80 % Professional, 20 % Business. Reguläre Preise, keine Aktionen.',
   ladder:'Deine Wachstumsleiter',tier:'Stufe',left:'noch {n} Kunden bis Stufe {t}',reached:'erreicht',here:'hier bist du',wlTag:'White-Label frei',
@@ -88,6 +88,7 @@ if(root){
   head.append(el('div','eb-pc-rl gk-i gk-i-coins',T.big));
   const tot=el('div','eb-pc-total',state.n?money(r.total):money(0));tot.id='pcTotal';tot.dataset.minor=String(r.total);head.append(tot);
   head.append(el('div','eb-pc-avg',state.n?T.avg.replace('{x}',money(Math.round(r.total/12))):T.zero));
+  if(state.n){const st=el('div','eb-pc-stage',T.stage.replace('{n}',String(state.n)).replace('{k}',String(partnerStageNumber(state.n))).replace('{r}',(tierForCustomerRank(state.n).rateBps/100).toLocaleString(EN?'en-GB':'de-DE')+(EN?'%':' %')));st.id='pcStageNote';head.append(st);}
   out.append(head);
   // Wachstumsleiter
   const stage=partnerStageNumber(Math.max(1,state.n));

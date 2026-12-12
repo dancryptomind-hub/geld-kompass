@@ -22,6 +22,7 @@ import {
 } from "../_shared/whitelabel-partner.ts";
 import { statementPdf, monthSummaryPdf, statementsCsv } from "../_shared/partner-docs.ts";
 import { b64, toDoc } from "../_shared/partner-statements.ts";
+import { applicantMail, partnerCodeFromName } from "../_shared/partner-application.ts";
 import { payoutRoute } from "../../../whitelabel-partner-policy.mjs";
 import { ConnectError, connectActive, coverage, payStatementViaConnect, stripeAvailableBalance } from "../_shared/partner-connect.ts";
 import { mapLedger, mapPartner, mapPayout, mapReferral, pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
@@ -119,7 +120,7 @@ Deno.serve(handle(async (req) => {
       }
     }
 
-    if (action === "invite_partner") {
+    const invite = async (body: Record<string, unknown>) => {
       const email = normalizeEmail(body.email);
       const code = normalizePartnerCode(body.partner_code);
       const displayName = String(body.display_name || "").trim();
@@ -196,6 +197,53 @@ Deno.serve(handle(async (req) => {
         if (String((e as Error)?.message || "").includes("duplicate key")) throw new HttpError(409, "partner_or_code_exists");
         throw e;
       }
+    };
+    if (action === "invite_partner") return await invite(body);
+
+    // Bewerbungen aus dem Formular: ansehen, annehmen (löst die bestehende Einladung aus), ablehnen.
+    if (action === "list_applications") {
+      const all = ["new", "needs_account", "accepted", "rejected"];
+      const wanted = body.status === "all" ? all : all.includes(String(body.status)) ? [String(body.status)] : ["new", "needs_account"];
+      const rows = await db`select id,created_at,name,email,country,lang,channels,social_links,website,pitch,status,decided_at,decision_note from billing.whitelabel_partner_applications
+        where status = any(${wanted}::text[]) order by created_at desc limit 200`;
+      return json(req, { applications: rows });
+    }
+    if (action === "decide_application") {
+      const id = String(body.application_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "invalid_application_id");
+      const ap = (await db`select * from billing.whitelabel_partner_applications where id=${id}::uuid`)[0];
+      if (!ap) throw new HttpError(404, "application_not_found");
+      if (ap.status === "accepted" || ap.status === "rejected") throw new HttpError(409, "application_already_decided");
+      if (body.decision === "reject") {
+        const note = typeof body.note === "string" ? body.note.slice(0, 300) : null;
+        await db`update billing.whitelabel_partner_applications set status='rejected',decided_by=${user.id}::uuid,decided_at=now(),decision_note=${note} where id=${id}::uuid`;
+        await store.logAudit({ eventType: "partner_application_rejected", actorUserId: user.id, details: { applicationId: id } });
+        return json(req, { ok: true, status: "rejected" });
+      }
+      if (body.decision !== "accept") throw new HttpError(400, "invalid_decision");
+      const email = normalizeEmail(ap.email);
+      const hasAccount = (await db`select 1 from auth.users where lower(email)=${email} and email_confirmed_at is not null limit 1`)[0];
+      const mailLang = ap.lang === "de" ? "de" : "en";
+      if (!hasAccount) {
+        // Noch kein bestätigtes Konto: Bewerber bitten, eines anzulegen. Danach kann der Admin erneut "Annehmen" wählen.
+        let sent = false;
+        if (ap.status === "new") {
+          const c = applicantMail("needs_account", mailLang, String(ap.name));
+          const res = await sendTransactionalEmail({ brevoKey: Deno.env.get("BREVO_API_KEY") || "", resendKey: Deno.env.get("RESEND_API_KEY") || "", from: Deno.env.get("WHITELABEL_EMAIL_FROM") || "", to: String(ap.email), subject: c.subject, text: c.text, eventKey: `partner_app:${id}:needs_account` });
+          sent = res.sent;
+        }
+        await db`update billing.whitelabel_partner_applications set status='needs_account',decided_by=${user.id}::uuid,decided_at=now() where id=${id}::uuid`;
+        return json(req, { ok: true, status: "needs_account", mailSent: sent });
+      }
+      let invited: Response | null = null;
+      for (let attempt = 0; attempt < 6 && !invited; attempt++) {
+        const code = partnerCodeFromName(String(ap.name), attempt === 0 ? "" : Math.random().toString(36).slice(2, 5));
+        try { invited = await invite({ email, partner_code: code, display_name: String(ap.name).slice(0, 120), lang: mailLang }); }
+        catch (e) { if (e instanceof HttpError && String(e.message).includes("partner_or_code_exists") && attempt < 5) { const ex = await db`select 1 from billing.whitelabel_partners where lower(contact_email)=${email} limit 1`; if (ex[0]) throw e; continue; } throw e; }
+      }
+      const pr = await db`select id from billing.whitelabel_partners where lower(contact_email)=${email} limit 1`;
+      await db`update billing.whitelabel_partner_applications set status='accepted',decided_by=${user.id}::uuid,decided_at=now(),partner_id=${pr[0]?.id ?? null}::uuid where id=${id}::uuid`;
+      return json(req, { ok: true, status: "accepted" });
     }
 
     if (action === "resend_invite_email") {
