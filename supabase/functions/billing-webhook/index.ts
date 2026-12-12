@@ -6,6 +6,7 @@ import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 import { stripe, cryptoProvider, sql, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
+import { isOneTimePass, oneTimeNetMinor } from "../../../whitelabel-partner-policy.mjs";
 
 async function setPurchase(pi: string | null | undefined, status: string) {
   if (!pi) return;
@@ -177,11 +178,49 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
     });
   }
 }
+// 5-/10-Jahres-Einmalpaket (App-Abo Plus): einmalig Provision auf Netto = bezahlt − Umsatzsteuer − Stripe-Gebühr; Freigabe erst nach der 30-Tage-Prüffrist.
+async function recordPartnerPass(sess: Stripe.Checkout.Session, eventId: string, livemode: boolean) {
+  const item = sess.metadata?.gk_item || "";
+  const code = sess.metadata?.gk_partner_ref || "";
+  if (sess.mode !== "payment" || !isOneTimePass(item) || !code || sess.payment_status !== "paid") return;
+  const store = pgPartnerStore();
+  if (!await isPartnerPilotActive(store)) return;
+  const piId = typeof sess.payment_intent === "string" ? sess.payment_intent : sess.payment_intent?.id;
+  if (!piId) return;
+  const pi = await stripe().paymentIntents.retrieve(piId, { expand: ["latest_charge.balance_transaction"] });
+  const ch = pi.latest_charge && typeof pi.latest_charge !== "string" ? pi.latest_charge : null;
+  const bt = ch && ch.balance_transaction && typeof ch.balance_transaction !== "string" ? ch.balance_transaction : null;
+  if (!bt) throw new Error("balance_transaction_missing"); // Stripe-Gebühr noch nicht lesbar: Webhook wird wiederholt, nichts wird falsch gebucht
+  const amount = Number(sess.amount_total) || 0, tax = Number(sess.total_details?.amount_tax) || 0;
+  const feeInSessionCurrency = bt.currency === (sess.currency || "") ? bt.fee : 0; // Gebühr in anderer Währung wird nicht umgerechnet; dann ohne Gebühr buchen und im Vermerk sagen
+  const net = oneTimeNetMinor({ amountMinor: amount, taxMinor: tax, feeMinor: feeInSessionCurrency });
+  if (!net.eligible) return;
+  const userId = sess.metadata?.gk_user || null;
+  const email = sess.customer_details?.email || sess.customer_email || null;
+  const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
+  const common = {
+    partnerCodeRaw: code, stripeSubscriptionId: `pass:${piId}`, stripeCustomerId: `pass-cust:${piId}`, customerUserId: userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null,
+    customerEmail: email, companyTaxId: null, companyLabel: email, plan: "plus" as const, interval: "once" as const, livemode, stripeEventId: eventId,
+    campaign: sess.metadata?.gk_partner_campaign || null,
+  };
+  await engine.recordInvoicePaid({
+    ...common,
+    invoice: { id: `pi:${piId}`, status: "paid", currency: String(sess.currency || "eur"), amount_paid: amount - net.feeMinor, tax, charge: ch?.id || null, created: sess.created },
+  });
+  await engine.confirmLicenseActivation({ ...common, licenseId: null, licenseActive: true, currency: String(sess.currency || "eur").toUpperCase(), checkoutSessionId: sess.id });
+}
+// Beleg-Kennung für Erstattungen: Rechnung (Abo) oder Zahlung (Einmalpaket, "pi:<Zahlung>").
+async function partnerInvoiceRef(ch: Stripe.Charge): Promise<{ id: string } | null> {
+  const inv = await invoiceFromCharge(ch);
+  if (inv) return { id: inv.id };
+  const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
+  return pi ? { id: `pi:${pi}` } : null;
+}
 async function recordPartnerRefund(ch: Stripe.Charge, eventId: string, livemode: boolean) {
   if (!(ch.amount_refunded > 0)) return;
   const store = pgPartnerStore();
   if (!await isPartnerPilotActive(store)) return;
-  const inv = await invoiceFromCharge(ch);
+  const inv = await partnerInvoiceRef(ch);
   if (!inv) return;
   const refunds = ch.refunds?.data || [];
   const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
@@ -215,7 +254,7 @@ async function recordPartnerDispute(dp: Stripe.Dispute, ch: Stripe.Charge | null
   if (!ch) return;
   const store = pgPartnerStore();
   if (!await isPartnerPilotActive(store)) return;
-  const inv = await invoiceFromCharge(ch);
+  const inv = await partnerInvoiceRef(ch);
   if (!inv) return;
   const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   await engine.recordRefundOrChargeback({
@@ -249,6 +288,7 @@ Deno.serve(async (req) => {
       case "checkout.session.async_payment_succeeded": {
         const sess = o as Stripe.Checkout.Session;
         await fulfill(sess);
+        await recordPartnerPass(sess, event.id, event.livemode);
         if (sess.mode === "subscription") {
           const subId = typeof sess.subscription === "string" ? sess.subscription : sess.subscription?.id;
           if (subId) await confirmPartnerLicense(subId, event.id, event.livemode, sess.id);

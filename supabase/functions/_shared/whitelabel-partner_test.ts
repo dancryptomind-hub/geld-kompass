@@ -22,6 +22,7 @@ import {
   type PayoutRecord,
   type ReferralRecord,
 } from "./whitelabel-partner.ts";
+import { oneTimeNetMinor } from "../../../whitelabel-partner-policy.mjs";
 import { bookCryptoPartnerPayment, cryptoPartnerParams, cryptoPartnerProduct, type CryptoPaymentRow } from "./crypto-partner.ts";
 
 class InMemoryPartnerStore implements PartnerStore {
@@ -1184,12 +1185,12 @@ Deno.test("Krypto: Plus-Jahr wird wie Kartenzahlung gebucht, mit Transaktion, M�
   assertEquals([...store.ledger.values()].length, 1);
 });
 
-Deno.test("Krypto: nur Plus-Jahr und White-Label zählen; Pässe, Arbeitsbuch, fehlende Transaktion oder fehlender Code nicht", () => {
-  assertEquals(cryptoPartnerProduct({ item: "plus_5y", plan: null, interval: null }), null);
-  assertEquals(cryptoPartnerProduct({ item: "plus_10y", plan: null, interval: null }), null);
+Deno.test("Krypto: nur Plus-Jahr, Einmalpakete und White-Label zählen; Arbeitsbuch und Report, fehlende Transaktion oder fehlender Code nicht", () => {
+  assertEquals(cryptoPartnerProduct({ item: "plus_5y", plan: null, interval: null }), { plan: "plus", interval: "once" }); // Einmalpaket zählt seit Dans Entscheidung
+  assertEquals(cryptoPartnerProduct({ item: "plus_10y", plan: null, interval: null }), { plan: "plus", interval: "once" });
   assertEquals(cryptoPartnerProduct({ item: "workbook", plan: null, interval: null }), null);
   assertEquals(cryptoPartnerProduct({ item: "wl", plan: "business", interval: "year" }), { plan: "business", interval: "year" });
-  assertEquals(cryptoPartnerParams(cryptoRow({ item: "plus_5y" })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ item: "report" })), null);
   assertEquals(cryptoPartnerParams(cryptoRow({ tx_key: null })), null);
   assertEquals(cryptoPartnerParams(cryptoRow({ partner_code: null })), null);
   assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null })), null);
@@ -1229,4 +1230,37 @@ Deno.test("Krypto: Erstattung bucht zurück und behält Herkunft; Betrag über d
     stripeRefundId: "crypto-refund:GKC-TEST0001:r2", refundDeltaGrossMinor: 3900,
   });
   assertEquals(over.adjusted, false);
+});
+
+Deno.test("Einmalpaket (Plus 5/10 Jahre) per Krypto: einmalig Staffelsatz × Netto, je Kauf eigene Empfehlung, Wiederholung bucht nichts doppelt", async () => {
+  const { store, engine } = setupLocked();
+  const r5 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS5", item: "plus_5y", amount_cents: 14900, tx_key: "tx_p5" }), store);
+  assertEquals(r5.booked, true);
+  assertEquals(r5.entry?.billingInterval, "once");
+  assertEquals(r5.entry?.netMinor, 14900);
+  assertEquals(r5.entry?.commissionMinor, 1490); // 10 % von 149,00 €
+  assertEquals(r5.entry?.note, "Einmalpaket");
+  assertEquals((await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS5", item: "plus_5y", amount_cents: 14900, tx_key: "tx_p5" }), store)).duplicate, true);
+  // zweiter Kauf desselben Kunden (10 Jahre) = eigene Empfehlung, eigene Provision
+  const r10 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS10", item: "plus_10y", amount_cents: 24900, tx_key: "tx_p10" }), store);
+  assertEquals(r10.booked, true); assertEquals(r10.entry?.commissionMinor, 2490);
+  assertEquals(store.referrals.size, 2);
+  // Erstattung in der Frist: Minusbuchung gleicher Höhe
+  const refund = await engine.recordRefundOrChargeback({ stripeEventId: "e1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-PASS5", stripeRefundId: "r1", refundDeltaGrossMinor: 14900 });
+  assertEquals(refund.entry?.commissionMinor, -1490);
+});
+
+Deno.test("Einmalpaket per Karte: Netto = bezahlt − USt − Stripe-Gebühr, Provision einmalig, Erstattung nimmt sie zurück", async () => {
+  const { store, engine } = setupLocked();
+  // 149 € brutto, 19 % USt = 23,79 €, Stripe-Gebühr 2,49 € → Netto 122,72 €; Satz 10 % → 12,27 €
+  const net = oneTimeNetMinor({ amountMinor: 14900, taxMinor: 2379, feeMinor: 249 });
+  assertEquals(net.netMinor, 12272);
+  const base = { stripeEventId: "evp1", livemode: false, partnerCodeRaw: "partner-gamma", stripeSubscriptionId: "pass:pi_1", stripeCustomerId: "pass-cust:pi_1", customerEmail: "k@privat.example", customerUserId: null, plan: "plus" as const, interval: "once" as const };
+  const inv = { id: "pi:pi_1", status: "paid", currency: "eur", amount_paid: 14900 - net.feeMinor, tax: net.taxMinor };
+  const a = await engine.recordInvoicePaid({ ...base, invoice: inv });
+  assertEquals(a.entry?.netMinor, 12272); assertEquals(a.entry?.commissionMinor, 1227);
+  const again = await engine.recordInvoicePaid({ ...base, stripeEventId: "evp2", invoice: inv });
+  assertEquals(again.duplicate, true);
+  const full = await engine.recordRefundOrChargeback({ stripeEventId: "evr", livemode: false, kind: "refund", stripeInvoiceId: "pi:pi_1", stripeRefundId: "re_1", refundDeltaGrossMinor: 14900 });
+  assertEquals(full.entry?.commissionMinor, -1227);
 });

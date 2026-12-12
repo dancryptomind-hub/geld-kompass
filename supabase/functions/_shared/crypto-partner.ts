@@ -9,9 +9,10 @@ export type CryptoPaymentRow = {
 };
 
 // Nur Plus-Jahr und White-Label-Laufzeiten sind provisionspflichtig. 5-/10-Jahres-Pässe, Arbeitsbuch und Report nicht.
-export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan" | "interval">): { plan: "plus" | "professional" | "business"; interval: "month" | "year" } | null {
+export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan" | "interval">): { plan: "plus" | "professional" | "business"; interval: "month" | "year" | "once" } | null {
   if (row.plan === "professional" || row.plan === "business") return { plan: row.plan, interval: row.interval === "year" ? "year" : "month" };
   if (row.item === "plus_yearly") return { plan: "plus", interval: "year" };
+  if (row.item === "plus_5y" || row.item === "plus_10y") return { plan: "plus", interval: "once" }; // Einmalpaket: eine Provision je Kauf
   return null;
 }
 
@@ -21,8 +22,9 @@ export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
   const paidAtIso = row.paid_at ? new Date(row.paid_at).toISOString() : new Date().toISOString();
   const base = {
     partnerCodeRaw: row.partner_code,
-    stripeSubscriptionId: `crypto-sub:${row.user_id}:${product.plan}`,
-    stripeCustomerId: `crypto-cust:${row.user_id}:${product.plan}`,
+    // Einmalpakete sind je Kauf eigene Empfehlung (Kennung enthält die Bestellung); Abos und Lizenzen behalten eine feste Kennung je Nutzer.
+    stripeSubscriptionId: product.interval === "once" ? `crypto-sub:${row.user_id}:plus-pass:${row.reference}` : `crypto-sub:${row.user_id}:${product.plan}`,
+    stripeCustomerId: product.interval === "once" ? `crypto-cust:${row.user_id}:plus-pass:${row.reference}` : `crypto-cust:${row.user_id}:${product.plan}`,
     customerUserId: row.user_id,
     customerEmail: row.email,
     companyTaxId: null as string | null,
