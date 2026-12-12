@@ -89,11 +89,12 @@ def page(lang):
             ("How do I get dividends every month?", "Combine holdings with different payment months, e.g. quarterly payers in Jan/Apr/Jul/Oct, Feb/May/Aug/Nov and Mar/Jun/Sep/Dec. The Geld-Kompass Pro shows the result for your portfolio.")])
     trs = []
     for r in R:
+        name = r["n"] if de else r["n"].replace("(ausschüttend)", "(distributing)").replace("(thesaurierend)", "(accumulating)")
         cal = "".join(f'<i class="{"on" if (k + 1) in r["m"] else ""}" title="{ML[lang][k]}">{MS[lang][k][0]}</i>' for k in range(12))
         bd = f'<span class="bdg {r["b"]}">{BADGE[lang][r["b"]]}</span>' if r["b"] else ""
         info = f'<small class="inf">{esc(r["info"][0 if de else 1])}</small>' if r["info"] else ""
-        logo = f'<img src="/{esc(LOGOS[r["s"]])}" alt="" width="28" height="28" loading="lazy">' if r["s"] in LOGOS else f'<span class="lg">{esc(r["n"][:1])}</span>'
-        trs.append(f'<tr data-m="{" ".join(str(m) for m in r["m"])}" data-q="{esc((r["n"] + " " + r["s"]).lower())}"><td><div class="ent">{logo}<div><b>{esc(r["n"])}</b><small>{esc(r["s"])} · {TYPE[lang].get(r["t"], r["t"])} · {freq(len(r["m"]), lang)}</small>{bd}{info}</div></div></td>'
+        logo = f'<img src="/{esc(LOGOS[r["s"]])}" alt="" width="28" height="28" loading="lazy">' if r["s"] in LOGOS else f'<span class="lg">{esc(name[:1])}</span>'
+        trs.append(f'<tr data-m="{" ".join(str(m) for m in r["m"])}" data-q="{esc((name + " " + r["s"]).lower())}"><td><div class="ent">{logo}<div><b>{esc(name)}</b><small>{esc(r["s"])} · {TYPE[lang].get(r["t"], r["t"])} · {freq(len(r["m"]), lang)}</small>{bd}{info}</div></div></td>'
                    f'<td><div class="cal">{cal}</div></td><td class="n">{num(r["dv"], lang)} €</td><td class="n"><b>{(num(r["y"] * 100, lang, 1) + " %") if r["y"] else "–"}</b></td></tr>')
     months = "".join(f'<button type="button" data-f="{k + 1}">{MS[lang][k]}</button>' for k in range(12))
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
