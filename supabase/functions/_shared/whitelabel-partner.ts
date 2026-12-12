@@ -137,7 +137,7 @@ export interface LedgerEntryRecord {
   isTest: boolean;
   note: string | null;
   // Herkunft der Zahlung. Krypto: payment_ref = Transaktion, fx_* = Münze und Kurs der Bestellung.
-  paymentProvider?: "stripe" | "crypto";
+  paymentProvider?: "stripe" | "crypto" | "wise";
   paymentRef?: string | null;
   fxAsset?: string | null;
   fxRateEur?: number | null;
@@ -573,7 +573,7 @@ export class PartnerPilotEngine {
     paidAtIso?: string;
     ignoreLicensesCreatedAfter?: string | null;
     campaign?: string | null;
-    payment?: { provider: "stripe" | "crypto"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
+    payment?: { provider: "stripe" | "crypto" | "wise"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
   }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
     if (!PARTNER_POLICY.allowedCurrencies.includes(currency)) {

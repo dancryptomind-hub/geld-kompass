@@ -2,6 +2,8 @@
 // Prüft RSA-SHA256-Signatur (X-Signature-SHA256) gegen WISE_WEBHOOK_PUBLIC_KEY und markiert passende
 // billing.wise_payments-Einträge idempotent als bezahlt. Nur echte Gutschriften schalten frei.
 import { sql,refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
+import { bookOpenWisePartnerPayments } from "../_shared/wise-partner.ts";
+import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 import { extractWiseReference, verifyWiseSignature, wiseCreditKey } from "../_shared/wise.ts";
 
 Deno.serve(async (req) => {
@@ -54,5 +56,7 @@ Deno.serve(async (req) => {
     if(owners[0]?.user_id)await refreshWhiteLabelEntitlement(owners[0].user_id as string);
   }else await sql()`update billing.wise_payments set status='paid',wise_transfer_id=coalesce(wise_transfer_id,${transferId||null}),paid_at=coalesce(paid_at,now()) where id=${payment.id}::uuid and amount_cents<=${amountCents} and status='pending'`;
 
+  // Partnerbuchung nach der Freischaltung; ein Fehler hier darf die Zahlung nie stören (der nächste Eingang bucht nach).
+  try { await bookOpenWisePartnerPayments(pgPartnerStore()); } catch (e) { console.error("wise_partner_sweep_failed", String((e as Error).message || e)); }
   return new Response("ok", { status: 200 });
 });
