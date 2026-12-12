@@ -102,7 +102,7 @@
     var routeBox = H.el('p', 'pilot-note'); routeBox.id = 'gkPayoutRoute'; routeBox.hidden = true; card.append(routeBox);
     function routeNote(route, country) {
       var txt = T('Wir zahlen nur in EUR, GBP oder USD aus, in der Währung der Kundenzahlung und ohne Umrechnung durch uns. ', 'We only pay out in EUR, GBP or USD, in the currency of the customer payment and without conversion by us. ');
-      if (route === 'manual') txt += T('Für dein Land (' + country + ') ist die Auszahlung über Stripe nicht möglich. Eine Auszahlung per Banküberweisung ist nur auf Anfrage möglich und nicht zugesagt; wir melden uns vor der ersten Auszahlung bei dir.', 'For your country (' + country + ') payout via Stripe is not available. A bank transfer is possible on request only and is not guaranteed; we will contact you before the first payout.');
+      if (route === 'manual') txt += T('Für dein Land (' + country + ') ist die Auszahlung über Stripe derzeit nicht eingerichtet. Deine freigegebene Provision bleibt als Guthaben stehen; sobald eine Auszahlung möglich ist, zeigt es der Partnerbereich an.', 'For your country (' + country + ') payout via Stripe is not set up at the moment. Your approved commission stays as a balance; the partner area shows it as soon as a payout is possible.');
       else if (country === 'CH') txt += T('Wenn dein Bankkonto in CHF läuft, kann Stripe den Betrag in CHF umrechnen (Gebühren trägt Stripe/du nach deren Bedingungen). Ein Konto in der Auszahlungswährung vermeidet das.', 'If your bank account is in CHF, Stripe may convert the amount to CHF (fees under Stripe’s terms). An account in the payout currency avoids that.');
       routeBox.textContent = txt; routeBox.hidden = false;
       if (route === 'manual') cBox.hidden = true;
