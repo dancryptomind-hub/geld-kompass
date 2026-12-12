@@ -1,0 +1,13 @@
+import {assertEquals,assertStringIncludes} from 'jsr:@std/assert@1';
+import {billingAlert} from './billing-alerts.ts';
+const now=Date.parse('2026-12-12T16:00:00Z');
+const good=()=>({checked_at:new Date(now).toISOString(),summary:{status:'ok',missingPaidLicenses:0,pendingWebhooks:0,pendingOutboxEmails:0,partnerAuditAlerts:0,healthSchedulerConfigured:true,healthSchedulerStale:false,cronStale:false,stuckWebhooks:[],recentAuditAlerts:[]}});
+Deno.test('healthy snapshot produces recovery rather than alert',()=>assertEquals(billingAlert(good(),now).status,'ok'));
+Deno.test('absent snapshot alerts rather than false green',()=>assertEquals(billingAlert(null,now).status,'alert'));
+Deno.test('stale and future timestamps alert',()=>{for(const age of [13*60000,-2*60000]){const s=good();s.checked_at=new Date(now-age).toISOString();assertEquals(billingAlert(s,now).status,'alert');}});
+Deno.test('partial responses fail closed',()=>{for(const key of Object.keys(good().summary)){const s=good();delete (s.summary as Record<string,unknown>)[key];assertEquals(billingAlert(s,now).status,'alert',key);}});
+Deno.test('each count or scheduler failure independently alerts',()=>{for(const key of ['missingPaidLicenses','pendingWebhooks','pendingOutboxEmails','partnerAuditAlerts']){const s=good();(s.summary as Record<string,unknown>)[key]=1;assertEquals(billingAlert(s,now).status,'alert');}for(const key of ['healthSchedulerStale','cronStale']){const s=good();(s.summary as Record<string,unknown>)[key]=true;assertEquals(billingAlert(s,now).status,'alert');}const s=good();s.summary.healthSchedulerConfigured=false;assertEquals(billingAlert(s,now).status,'alert');});
+Deno.test('unchanged incidents ignore timestamps and success volumes',()=>{const a=good(),b=good();b.checked_at=new Date(now-60000).toISOString();(b.summary as Record<string,unknown>).webhooksProcessed=999;assertEquals(billingAlert(a,now).fingerprint,billingAlert(b,now).fingerprint);});
+Deno.test('a new incident changes fingerprint',()=>{const a=good(),b=good();b.summary.pendingWebhooks=1;assertEquals(billingAlert(a,now).fingerprint===billingAlert(b,now).fingerprint,false);});
+Deno.test('self-test is explicit and has an isolated fingerprint',()=>{const a=billingAlert(null,now,true);assertStringIncludes(a.subject,'[TEST]');assertStringIncludes(a.text,'keine Zahlung');assertEquals(a.fingerprint,'delivery-self-test-v1');});
+Deno.test('customer fields never appear in outgoing mail',()=>{const s=good();(s.summary as Record<string,unknown>).customerEmail='private@example.com';assertEquals(billingAlert(s,now).text.includes('private@example.com'),false);});
