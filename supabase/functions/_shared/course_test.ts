@@ -35,6 +35,7 @@ Deno.test("Pause, Funkstille und Rückspulen zählen nicht", () => {
 Deno.test("Gäste: nur Einführung und Modul 1", () => {
   assertEquals(["intro", "M01.1.1", "M01.0", "M02.1.1", "P.1.1"].map((v) => darfSehen(v, false)), [true, true, true, false, false]);
   assert(darfSehen("M16.8.1", true));
+  assertEquals([darfSehen("ende", false), darfSehen("ende", true)], [false, true]); // Abschlussvideo nur für Partner
 });
 
 const pool: Frage[] = MODULE.flatMap((m) => Array.from({ length: 6 }, (_, i): Frage => ({

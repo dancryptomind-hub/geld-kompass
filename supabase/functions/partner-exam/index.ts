@@ -6,7 +6,7 @@ import { bewerte, fehlt, fuerClient, MODULE, pruefungBestanden, wartenBis, WARTE
 import { completedVideos, questionsBy, requirePartner, uuid, type Partner } from "../_shared/course-db.ts";
 
 async function missing(partnerId: string) {
-  const v = await sql()`select video_id,module_id from billing.partner_course_videos where video_id<>'intro'`;
+  const v = await sql()`select video_id,module_id from billing.partner_course_videos where video_id not in ('intro','ende')`;
   const vorhanden = new Set(v.map((x) => x.module_id as string));
   // Fehlt ein Modul in der Videoliste, kann niemand prüfen (statt still zu wenig zu verlangen).
   if (MODULE.some((m) => !vorhanden.has(m))) throw new HttpError(503, "course_not_configured");
