@@ -6,6 +6,7 @@ on:
       - '.github/workflows/service-watchdog.yml'
       - 'scripts/service-watchdog.mjs'
       - 'tests/service-watchdog.test.mjs'
+      - 'tests/service-health.test.mjs'
       - 'supabase/functions/service-health/**'
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
@@ -33,7 +34,7 @@ jobs:
         with:
           node-version: 20
       - name: Gegenproben der Überwachung
-        run: node --test tests/service-watchdog.test.mjs
+        run: node --test tests/service-watchdog.test.mjs tests/service-health.test.mjs
       - name: Server-Prüfpunkt prüfen
         if: github.event_name == 'pull_request'
         run: npx -y deno@2.9.6 check supabase/functions/service-health/index.ts
