@@ -27,6 +27,10 @@ jobs:
       - name: Abruftransport auch mit der älteren Edge-Laufzeit prüfen
         run: npx -y deno@2.1.4 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/website-fetch-native.test.ts
 
+      - name: Freigegebenen öffentlichen Serverabruf tatsächlich prüfen
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 tests/b2b-server-probe.py
+
   browser:
     name: ${{ matrix.name }}
     timeout-minutes: 35
