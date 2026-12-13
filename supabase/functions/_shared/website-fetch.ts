@@ -47,6 +47,7 @@ export function isPublicIp(address: string): boolean {
 export function validatePublicWebsiteUrl(input: string): URL {
   if (
     typeof input !== "string" || input.length > 2048 ||
+    // deno-lint-ignore no-control-regex -- Deliberately reject invisible URL characters.
     /[\s\\\u0000-\u001f\u007f]/u.test(input) || !/^https:\/\//i.test(input) ||
     input.includes("?") || input.includes("#")
   ) throw new Error("Invalid website URL");
@@ -324,6 +325,7 @@ export function createPublicWebsiteFetcher(deps: WebsiteFetchDependencies) {
         // Relative locations allowed; validation forbids downgrades/IPs/credentials/query/hash.
         const location = result.location!;
         if (
+          // deno-lint-ignore no-control-regex -- Apply the same restriction to redirects.
           /[\s\\\u0000-\u001f\u007f]/u.test(location) ||
           location.includes("?") || location.includes("#")
         ) {

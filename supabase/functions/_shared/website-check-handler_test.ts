@@ -32,3 +32,12 @@ Deno.test('checker reports only fetched HTML and uncheckable pages never become 
   assert(result.status === 200 && value.report.title === 'Example & test' && value.report.viewport, 'independent expected content');
   assert(result.headers.get('cache-control') === 'no-store', 'no caching');
 });
+
+Deno.test('checker cancels a stalled request body without consuming a limit or fetching', async () => {
+  let calls = 0; let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({ cancel() { cancelled = true; } });
+  const handler = createWebsiteCheckHandler({ checkLimit: async () => { calls++; return true; }, fetchWebsite: async () => { calls++; throw Error(); } });
+  const response = await handler(new Request('https://service.test/', { method: 'POST', headers, body }));
+  assert(response.status === 408, 'stalled body must time out');
+  assert(cancelled && calls === 0, 'body cancelled before any persistent or upstream work');
+});

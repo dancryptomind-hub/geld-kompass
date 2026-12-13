@@ -235,13 +235,11 @@ Deno.test("all DNS results must be public and family-consistent; no network on f
       [{ address: "bad", family: 4 }],
     ]
   ) {
-    const f = fixture([], async () => addresses);
+    const f = fixture([], () => Promise.resolve(addresses));
     await rejects(f.fetch("https://public.com"), /DNS/);
     equal(f.options.length, 0);
   }
-  const f = fixture([], async () => {
-    throw new Error("DNS failure");
-  });
+  const f = fixture([], () => Promise.reject(new Error("DNS failure")));
   await rejects(f.fetch("https://public.com"), /DNS failure/);
   equal(f.options.length, 0);
 });
@@ -250,10 +248,12 @@ Deno.test("pinned lookup never resolves DNS again; original host and TLS remain 
   let resolutions = 0;
   const f = fixture(
     [{}],
-    async () =>
-      ++resolutions === 1
-        ? [publicAddress]
-        : [{ address: "127.0.0.1", family: 4 }],
+    () =>
+      Promise.resolve(
+        ++resolutions === 1
+          ? [publicAddress]
+          : [{ address: "127.0.0.1", family: 4 }],
+      ),
   );
   deepStrictEqual(await f.fetch("https://public.com/a"), {
     html: "<html>OK</html>",
@@ -287,9 +287,9 @@ Deno.test("pinned lookup never resolves DNS again; original host and TLS remain 
   equal(resolutions, 1);
   ok(f.requests[0].destroyed);
   ok(f.responses[0].destroyed);
-  const pending = fixture([{ hang: true }], async () => {
+  const pending = fixture([{ hang: true }], () => {
     resolutions++;
-    return [publicAddress];
+    return Promise.resolve([publicAddress]);
   }, 30);
   const result = pending.fetch("https://public.com");
   await new Promise((r) => setTimeout(r, 0));
@@ -313,7 +313,7 @@ Deno.test("pinned lookup never resolves DNS again; original host and TLS remain 
 Deno.test("IPv6 DNS is pinned with family 6", async () => {
   const f = fixture(
     [{}],
-    async () => [{ address: "2606:4700::1111", family: 6 }],
+    () => Promise.resolve([{ address: "2606:4700::1111", family: 6 }]),
   );
   await f.fetch("https://public.com");
   equal(f.options[0].family, 6);
@@ -343,10 +343,12 @@ Deno.test("redirect targets reject private DNS and unsafe URLs before connecting
   }
   const f = fixture(
     [{ status: 302, headers: { location: "https://private.com/" } }],
-    async (host) =>
-      host === "public.com"
-        ? [publicAddress]
-        : [{ address: "169.254.169.254", family: 4 }],
+    (host) =>
+      Promise.resolve(
+        host === "public.com"
+          ? [publicAddress]
+          : [{ address: "169.254.169.254", family: 4 }],
+      ),
   );
   await rejects(f.fetch("https://public.com"), /DNS/);
   deepStrictEqual(f.hosts, ["public.com", "private.com"]);
@@ -357,8 +359,10 @@ Deno.test("same-host redirect re-resolves DNS and rejects rebinding", async () =
   let count = 0;
   const f = fixture(
     [{ status: 302, headers: { location: "/next" } }],
-    async () =>
-      ++count === 1 ? [publicAddress] : [{ address: "10.0.0.1", family: 4 }],
+    () =>
+      Promise.resolve(
+        ++count === 1 ? [publicAddress] : [{ address: "10.0.0.1", family: 4 }],
+      ),
   );
   await rejects(f.fetch("https://public.com"), /DNS/);
   equal(f.options.length, 1);
@@ -508,7 +512,7 @@ Deno.test("total deadline covers hanging DNS, headers and body and cancels resou
   equal(dns.options.length, 0);
   const headers = createPublicWebsiteFetcher({
     timeoutMs: 20,
-    resolve: async () => [publicAddress],
+    resolve: () => Promise.resolve([publicAddress]),
     request: () => {
       const req = Object.assign(new EventEmitter(), {
         end() {},
@@ -542,7 +546,7 @@ Deno.test("dependency configuration cannot extend security deadline", () => {
     throws(() =>
       createPublicWebsiteFetcher({
         timeoutMs,
-        resolve: async () => [],
+        resolve: () => Promise.resolve([]),
         request: () => {
           throw new Error();
         },

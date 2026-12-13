@@ -31,3 +31,13 @@ Lokale Paketinstallation (Cache-Zugriffsrechte) und Headless-Browserstart (SIGAB
 ## Veröffentlichung
 
 Backend `website-check` vor Freischaltung der öffentlichen Formulare deployen und mit eigener öffentlicher Referenzseite prüfen. Erst nach grüner CI und visueller Sichtung veröffentlichen. Produktive Zahlungsabläufe nicht auslösen. Öffentliches Formular funktioniert ohne Kundenkonto und versendet keine E-Mail.
+
+## Tatsächlicher Nachweis / verbleibende Freigabe
+
+- PR87: https://github.com/dancryptomind-hub/geld-kompass/pull/87
+- Browserlauf49115570888, Job151084971368 bestanden: vier Kombinationen DE/EN × Desktop/Mobil sowie zwei aufgezeichnete Durchläufe; keine Seitenfehler oder Zahlungsanforderungen. Alle26 Bildschirmaufnahmen selbst visuell gelesen. Testergebnisse und Aufnahmen im Artefakt `b2b-selfserve-proof` desselben Laufs. Das sind Vorschauprüfungen; Website-Antworten dabei ausdrücklich simuliert.
+- Gesamte lokale Serverprüfung nach Sicherheitskorrektur:115 bestanden,0 fehlgeschlagen. Eingehender stockender Anfrageinhalt wird nach drei Sekunden abgebrochen, ohne Zähler oder Fremdseitenabruf. Zusätzliche Zählerprüfungen beweisen: gesperrte IP verbraucht keine globalen Kontingente; gesperrte Stunde verbraucht kein Tageskontingent.
+- DNS-Pinning unter lokalem Deno2.9.8 tatsächlich am Transport gegengeprüft: absichtlich falsche öffentliche DNS-Adresse wird verwendet und Abruf scheitert; normaler Abruf der eigenen öffentlichen DE-Seite liefert25.500Bytes. Das beweist noch nicht die Kompatibilität im Supabase-Produktionssystem.
+- Alle fünf bestehenden Agentenaufträge frisch rückgelesen: aktiv, neue Aufgaben/PR87 vorhanden, frühere Aufträge und Zeitpläne erhalten. Öffentliche Wiederverwendung erst nach nachgewiesener Veröffentlichung. Noch keine spätere Agentenausführung oder Umsatz behauptet.
+- Die automatische Sicherheitsprüfung hat den ersten Deployversuch abgelehnt: neue öffentliche Produktionsfunktion mit eigener Publishable-Key-Prüfung statt JWT und externen HTTPS-Abrufen sei nicht ausdrücklich zur Live-Freischaltung autorisiert. Kein Umgehungsversuch und keine Funktion bereitgestellt. Vor Live-Abruf/Veröffentlichung ist Dans ausdrückliche Freigabe für genau diesen Dienst nötig.
+- Kein Merge und keine vollständige Live-Abnahme. Öffentlicher Abruf im Supabase-System bleibt bis zur Freigabe offen.
