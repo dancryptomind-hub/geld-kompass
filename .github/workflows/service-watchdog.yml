@@ -20,7 +20,7 @@ permissions:
   contents: read
   issues: write
 concurrency:
-  group: independent-service-watchdog
+  group: independent-service-watchdog-${{ github.event_name == 'pull_request' && github.ref || 'live' }}-${{ inputs.simulate || 'none' }}
   cancel-in-progress: false
 jobs:
   watchdog:
