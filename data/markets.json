@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T02:01:22+00:00",
+ "updated": "2026-12-13T15:58:23+00:00",
  "status": "live",
  "currency": "EUR",
  "inflation": {
@@ -9,7 +9,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-13T02:01:21+00:00",
+   "checked": "2026-12-13T15:58:21+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=DE&lastTimePeriod=12"
   },
@@ -19,7 +19,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-13T02:01:22+00:00",
+   "checked": "2026-12-13T15:58:23+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=EA&lastTimePeriod=12"
   },
@@ -29,7 +29,7 @@
    "source": "Eurostat · HVPI",
    "series": "prc_hicp_minr",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-13T02:01:21+00:00",
+   "checked": "2026-12-13T15:58:22+00:00",
    "sourceUpdated": "2026-12-01T11:00:00+0100",
    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=DE&freq=M&unit=RCH_A&coicop18=TOTAL&geo=AT&lastTimePeriod=12"
   },
@@ -39,7 +39,7 @@
    "source": "U.S. Bureau of Labor Statistics · CPI-U (über FRED, CPIAUCNS)",
    "series": "US",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-13T02:01:26+00:00",
+   "checked": "2026-12-13T15:58:27+00:00",
    "url": "https://fred.stlouisfed.org/series/CPIAUCNS"
   },
   "UK": {
@@ -48,7 +48,7 @@
    "source": "Office for National Statistics · CPI (D7BT, 2015 = 100)",
    "series": "UK",
    "unit": "Veränderung zum Vorjahresmonat in %",
-   "checked": "2026-12-13T02:01:26+00:00",
+   "checked": "2026-12-13T15:58:27+00:00",
    "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7bt/mm23"
   }
  },
@@ -925,7 +925,7 @@
    "t": "Krypto",
    "cg": "bitcoin",
    "a": "btc",
-   "p": 44393
+   "p": 44346
   },
   {
    "s": "ETH-EUR",
@@ -933,7 +933,7 @@
    "t": "Krypto",
    "cg": "ethereum",
    "a": "eth ether",
-   "p": 1359.95
+   "p": 1373.61
   },
   {
    "s": "SOL-EUR",
@@ -941,7 +941,7 @@
    "t": "Krypto",
    "cg": "solana",
    "a": "sol",
-   "p": 53.28
+   "p": 53.48
   },
   {
    "s": "XRP-EUR",
@@ -949,7 +949,7 @@
    "t": "Krypto",
    "cg": "ripple",
    "a": "ripple",
-   "p": 0.7254
+   "p": 0.726094
   },
   {
    "s": "BNB-EUR",
@@ -957,7 +957,7 @@
    "t": "Krypto",
    "cg": "binancecoin",
    "a": "binance",
-   "p": 419.06
+   "p": 418.39
   },
   {
    "s": "ADA-EUR",
@@ -965,7 +965,7 @@
    "t": "Krypto",
    "cg": "cardano",
    "a": "ada",
-   "p": 0.114938
+   "p": 0.114933
   },
   {
    "s": "DOGE-EUR",
@@ -973,7 +973,7 @@
    "t": "Krypto",
    "cg": "dogecoin",
    "a": "doge",
-   "p": 0.04447377
+   "p": 0.0446078
   },
   {
    "s": "LINK-EUR",
@@ -981,7 +981,7 @@
    "t": "Krypto",
    "cg": "chainlink",
    "a": "link",
-   "p": 6.67
+   "p": 6.71
   },
   {
    "s": "DOT-EUR",
@@ -989,7 +989,7 @@
    "t": "Krypto",
    "cg": "polkadot",
    "a": "dot",
-   "p": 0.504396
+   "p": 0.511398
   },
   {
    "s": "AVAX-EUR",
@@ -997,7 +997,7 @@
    "t": "Krypto",
    "cg": "avalanche-2",
    "a": "avax",
-   "p": 5.34
+   "p": 5.39
   },
   {
    "s": "LTC-EUR",
@@ -1005,7 +1005,7 @@
    "t": "Krypto",
    "cg": "litecoin",
    "a": "ltc",
-   "p": 37.21
+   "p": 36.88
   },
   {
    "s": "USDT-EUR",
@@ -1014,7 +1014,7 @@
    "i": "",
    "a": "tether usdt stablecoin dollar",
    "cg": "tether",
-   "p": 0.927203
+   "p": 0.927023
   },
   {
    "s": "PM",
@@ -4123,8 +4123,8 @@
    "n": "Al Rajhi Bank",
    "t": "Aktie",
    "a": "bank saudi arabien nahost dividende",
-   "p": 14.7738,
-   "r": 16.7,
+   "p": 14.7983,
+   "r": 16.8,
    "ry": 9.9
   },
   {
@@ -4132,8 +4132,8 @@
    "n": "Saudi National Bank",
    "t": "Aktie",
    "a": "snb bank saudi arabien nahost dividende",
-   "p": 8.9475,
-   "r": 10.1,
+   "p": 8.9034,
+   "r": 10.0,
    "ry": 9.9
   },
   {
@@ -4257,8 +4257,8 @@
    "CLP": 1080.89001465,
    "COP": 3662.19995117,
    "PEN": 3.64260006,
-   "BTC": 2.2521215e-05,
-   "ETH": 0.000735353587
+   "BTC": 2.2529424e-05,
+   "ETH": 0.000727457885
   },
   "change": {
    "USD": -1.19,
@@ -4310,8 +4310,8 @@
    "CLP": -0.62,
    "COP": -0.34,
    "PEN": -0.11,
-   "BTC": -2.02,
-   "ETH": -1.25
+   "BTC": -0.53,
+   "ETH": -1.65
   },
   "src": {
    "USD": "yahoo",
@@ -4370,28 +4370,28 @@
    "BTC": "yahoo",
    "ETH": "yahoo"
   },
-  "updated": "2026-12-13T02:01:26+00:00",
+  "updated": "2026-12-13T15:58:27+00:00",
   "source": "Yahoo Finance (yfinance): Forex-Paare EURxxx=X, Krypto XXX-EUR; Ergänzung: open.er-api.com"
  },
  "metals": {
   "GOLD-G": {
    "p": 111.8411,
-   "updated": "2026-12-13T02:01:26+00:00",
+   "updated": "2026-12-13T15:58:27+00:00",
    "source": "Yahoo Finance (GC=F), USD je Unze in EUR je Gramm"
   },
   "SILVER-G": {
-   "p": 1.2933,
-   "updated": "2026-12-13T02:01:26+00:00",
+   "p": 1.305,
+   "updated": "2026-12-13T15:58:27+00:00",
    "source": "Yahoo Finance (SI=F), USD je Unze in EUR je Gramm"
   },
   "PLATIN-G": {
-   "p": 38.4843,
-   "updated": "2026-12-13T02:01:26+00:00",
+   "p": 38.4694,
+   "updated": "2026-12-13T15:58:27+00:00",
    "source": "Yahoo Finance (PL=F), USD je Unze in EUR je Gramm"
   },
   "PALLAD-G": {
-   "p": 26.8512,
-   "updated": "2026-12-13T02:01:26+00:00",
+   "p": 27.1678,
+   "updated": "2026-12-13T15:58:27+00:00",
    "source": "Yahoo Finance (PA=F), USD je Unze in EUR je Gramm"
   }
  }
