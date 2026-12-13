@@ -24,6 +24,9 @@ jobs:
       - name: Sicherheitstests Server (Supabase Edge Functions)
         run: npx -y deno@2.9.6 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/
 
+      - name: Abruftransport auch mit der älteren Edge-Laufzeit prüfen
+        run: npx -y deno@2.1.4 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/website-fetch-native.test.ts
+
   browser:
     name: ${{ matrix.name }}
     timeout-minutes: 35

@@ -32,7 +32,7 @@ Lokale Paketinstallation (Cache-Zugriffsrechte) und Headless-Browserstart (SIGAB
 
 Backend `website-check` vor Freischaltung der öffentlichen Formulare deployen und mit eigener öffentlicher Referenzseite prüfen. Erst nach grüner CI und visueller Sichtung veröffentlichen. Produktive Zahlungsabläufe nicht auslösen. Öffentliches Formular funktioniert ohne Kundenkonto und versendet keine E-Mail.
 
-## Tatsächlicher Nachweis / verbleibende Freigabe
+## Früherer Stand vor ausdrücklicher Live-Freigabe
 
 - PR87: https://github.com/dancryptomind-hub/geld-kompass/pull/87
 - Browserlauf49115570888, Job151084971368 bestanden: vier Kombinationen DE/EN × Desktop/Mobil sowie zwei aufgezeichnete Durchläufe; keine Seitenfehler oder Zahlungsanforderungen. Alle26 Bildschirmaufnahmen selbst visuell gelesen. Testergebnisse und Aufnahmen im Artefakt `b2b-selfserve-proof` desselben Laufs. Das sind Vorschauprüfungen; Website-Antworten dabei ausdrücklich simuliert.
@@ -41,3 +41,16 @@ Backend `website-check` vor Freischaltung der öffentlichen Formulare deployen u
 - Alle fünf bestehenden Agentenaufträge frisch rückgelesen: aktiv, neue Aufgaben/PR87 vorhanden, frühere Aufträge und Zeitpläne erhalten. Öffentliche Wiederverwendung erst nach nachgewiesener Veröffentlichung. Noch keine spätere Agentenausführung oder Umsatz behauptet.
 - Die automatische Sicherheitsprüfung hat den ersten Deployversuch abgelehnt: neue öffentliche Produktionsfunktion mit eigener Publishable-Key-Prüfung statt JWT und externen HTTPS-Abrufen sei nicht ausdrücklich zur Live-Freischaltung autorisiert. Kein Umgehungsversuch und keine Funktion bereitgestellt. Vor Live-Abruf/Veröffentlichung ist Dans ausdrückliche Freigabe für genau diesen Dienst nötig.
 - Kein Merge und keine vollständige Live-Abnahme. Öffentlicher Abruf im Supabase-System bleibt bis zur Freigabe offen.
+
+## Fortsetzung nach ausdrücklicher Freigabe · 13.12.2026
+
+Dan hat den öffentlichen Website-Check ohne Kundenanmeldung und die Veröffentlichung nach bestandener Prüfung ausdrücklich freigegeben. Die frühere Sperre oben ist damit erledigt.
+
+Der erste echte Edge-Abruf zeigte eine zuvor lokal nicht sichtbare Laufzeitlücke: `node:https` unterstützt in Supabase Edge 1.79.1 / Deno2.1.4 die angegebene `lookup`-Option nicht (`ERR_NOT_IMPLEMENTED`). Zwei Abrufe wurden korrekt als unprüfbar abgewiesen. Kein erfolgloser Abruf wurde als bestandener Websitecheck gewertet.
+
+Korrektur: nativer TCP-Aufbau zur geprüften öffentlichen IP, anschließend TLS mit ursprünglichem DNS-Namen für Zertifikatsprüfung und SNI. Kein erneutes DNS, keine unsichere Zertifikatsoption und kein ungesicherter Ausweichweg. Strenger begrenzter HTTP/1.1-Leser mit Content-Length-, Chunking-, Header-, Zeit- und Weiterleitungsprüfung. Zusätzliche unabhängige Gegenproben decken beschädigte und mehrdeutige Antworten ab. CI prüft den neuen Transport zusätzlich unter Deno2.1.4.
+
+- Alle lokalen Serverprüfungen: **135 bestanden**, 0 fehlgeschlagen. Entscheidungshilfe: **14 bestanden**. Typprüfung und `csp.py --check` bestanden.
+- Echter Supabase-Abruf am **13.12.2026, 21:08:13 ICT**: `website-check` Version3 ACTIVE, HTTP200 nach4,973Sekunden, URL `https://geld-kompass.com/einbinden/`, tatsächlicher Seitentitel und Rechnerverweise im Bericht. Dauerhafter unveränderter Antwortbeleg: Projektabschlussordner `backend-native-live.json`.
+- Begrenzte interne Fehlerdiagnose protokolliert nur kontrollierte Fehlerklassen/-codes/-gründe; keine Ziel-URL, Rohantwort oder freien Fehlermeldungen.
+- Vollständige CI für die Korrektur und Veröffentlichung bleiben Voraussetzung. Separate manuell gestartete Live-Prüfung `.github/workflows/b2b-live.yml`: vier Kombinationen DE/EN×Desktop/Mobil, danach genau zwei echte angeforderte Checks der eigenen Seiten bis zum sichtbaren Bericht. Kein Wiederholungsversuch bei Fehler/Prüflimit, keine Zahlungs-/Anmeldeanfragen.

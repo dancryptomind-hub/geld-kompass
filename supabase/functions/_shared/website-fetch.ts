@@ -245,7 +245,7 @@ export function createPublicWebsiteFetcher(deps: WebsiteFetchDependencies) {
                     return;
                   }
                   if (status < 200 || status >= 300) {
-                    throw new Error("Website HTTP error");
+                    throw new Error(`Website HTTP error (${status})`);
                   }
                   const type = res.headers["content-type"]?.split(";", 1)[0]
                     .trim().toLowerCase();
