@@ -18,19 +18,21 @@ Deno.serve(async (req: Request) => {
     const age = Date.now() - Date.parse(snapshot?.checked_at || '');
     const scheduler = Number.isFinite(age) && age >= -60000 && age <= 12 * 60000 &&
       snapshot?.summary?.healthSchedulerConfigured === true && snapshot?.summary?.healthSchedulerStale === false && snapshot?.summary?.cronStale === false;
-    // A real authenticated, read-only request. Discard all account information.
+    // A real authenticated, read-only SMTP statistics request. Discard all data.
     let mailApi = false;
+    let mailApiStatus = 'not_configured';
     const key = Deno.env.get('BREVO_API_KEY') || '';
     if (key) {
       try {
-        const response = await fetch('https://api.brevo.com/v3/account', {
-          headers: { 'api-key': key }, signal: AbortSignal.timeout(6000), redirect: 'error',
+        const response = await fetch('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1', {
+          headers: { 'api-key': key, Accept: 'application/json' }, signal: AbortSignal.timeout(6000), redirect: 'error',
         });
         mailApi = response.status === 200;
+        mailApiStatus = String(response.status);
         await response.body?.cancel();
-      } catch { /* report false; no retries and no provider response logging */ }
+      } catch { mailApiStatus = 'unreachable'; }
     }
-    return Response.json({ version: 1, checkedAt: new Date().toISOString(), database: true, scheduler, mailApi }, { headers });
+    return Response.json({ version: 1, checkedAt: new Date().toISOString(), database: true, scheduler, mailApi, mailApiStatus }, { headers });
   } catch {
     return Response.json({ error: 'service_unavailable' }, { status: 503, headers });
   }

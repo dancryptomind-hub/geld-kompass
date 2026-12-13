@@ -31,3 +31,10 @@ Veröffentlichungs- und Zustellnachweise werden nach tatsächlicher Prüfung erg
 Prüfläufe: https://github.com/dancryptomind-hub/geld-kompass/actions/workflows/service-watchdog.yml
 
 Bei Alarm: Dienststatus und offenes Störungsticket prüfen. Supabase/Brevo separat wiederherstellen; keine Kundenkäufe erneut ausführen. Nach Behebung bestätigt der nächste Prüflauf die Erholung. Gezielte Zustellprüfung jederzeit manuell über diesen Workflow mit `simulate=supabase` oder `simulate=mail`; Normalprüfung mit `none`. Bei Zugangserneuerung neues zufälliges 32-Byte-Token in GitHub Secret setzen und nur dessen SHA256-Wert im genannten Supabase-Vault-Eintrag ersetzen.
+
+## Echter Prüfaufbau und Diagnose
+
+- Unabhängiger Workflow auf PR #83: Lauf `49057715964`, Gegenproben und Deno-Typprüfung erfolgreich. Bestehende vollständige CI `49057715859`: alle vier Prüfgruppen erfolgreich.
+- Live-Prüfpunkt: fehlender/falscher Prüfzugang HTTP401; POST HTTP405; gültiger Zugang HTTP200. Datenbank und Zeitplan bestätigt.
+- Erste allgemeine Brevo-Kontoabfrage: HTTP403 `permission_denied`. Nicht als bestanden behandelt. Auf die dokumentierte, rein lesende SMTP-Statistikabfrage `GET /v3/smtp/statistics/aggregatedReport?days=1` eingegrenzt: HTTP200. Keine Erweiterung der Schlüsselrechte, keine Mail ausgelöst, kein Statistikinhalt gespeichert oder ausgegeben.
+- Die anfängliche Einrichtungsmeldung erzeugte Ticket #84 und fehlgeschlagenen Lauf `49057777318`. Echte, unabhängige GitHub-Mail im Gmail-Posteingang bestätigt: ID `1a26d48ce72ec203`, 13.12.2026 09:43:36 ICT. Diese Meldung belegt den Alarmweg, aber keinen echten Supabase-/Brevo-Gesamtausfall. Der Verlauf bleibt nachvollziehbar erhalten.
