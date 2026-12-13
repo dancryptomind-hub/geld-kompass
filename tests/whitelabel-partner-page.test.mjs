@@ -127,3 +127,25 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
   const { countsForTier } = await import('../whitelabel-partner-policy.mjs');
   assertM.deepEqual(['workbook', 'report', 'plus_5y', 'plus_10y', 'plus_yearly'].map(countsForTier), [false, false, true, true, true]);
 }
+
+// Widerspruch 13.12.2026: was Provision bringt, darf nirgends gleichzeitig ausgeschlossen sein.
+{
+  const { readFileSync } = await import('node:fs');
+  const assertM = (await import('node:assert/strict')).default;
+  const files = ['partner-bedingungen/index.html', 'partner/index.html', 'en/partner/index.html', 'konto/partner-pilot.js', 'supabase/functions/_shared/whitelabel-email.ts'];
+  // Ein Satz schließt aus UND nennt ein provisionsfähiges Produkt = Widerspruch.
+  const exclusion = /nicht provisionsfähig|keine Provisionen für|no commissions? on|expressly excluded/i;
+  const product = /Einmal-Pässe|Arbeitsbuch|Freiheits-Report|\bBuch\b|\bReport\b|one-time|Workbook|Freedom Report|5[- ]|10[- ]/i;
+  for (const f of files) {
+    const text = readFileSync(f, 'utf8').replace(/<\/(p|li|h2)>/g, '\n').replace(/<[^>]+>/g, '');
+    for (const sentence of text.split(/\n|(?<=[a-zäöü\)]\.)\s+(?=[A-ZÄÖÜ])/)) {
+      assertM.ok(!(exclusion.test(sentence) && product.test(sentence)), `${f}: Ausschluss widerspricht der Provision: ${sentence.slice(0, 200)}`);
+    }
+  }
+  const terms = readFileSync('partner-bedingungen/index.html', 'utf8');
+  for (const [lang, must] of [['DE', /<p>1\. Provisionsfähig sind[^\n]*5- und 10-Jahres-Pakete[^\n]*Arbeitsbuch[^\n]*Freiheits-Report/], ['EN', /<p>1\. Commission applies[^\n]*5- and 10-year packages[^\n]*Workbook[^\n]*Freedom Report/]])
+    assertM.match(terms, must, `Bedingungen ${lang} § 2 Abs. 1 nennt alle provisionsfähigen Produkte`);
+  const mail = readFileSync('supabase/functions/_shared/whitelabel-email.ts', 'utf8');
+  assertM.doesNotMatch(mail, /Gilt ausschließlich für neue B2B-White-Label-Lizenzen|Applies exclusively to new B2B White-Label/, 'Einladungsmail: alte Beschränkung auf White-Label');
+  assertM.doesNotMatch(readFileSync('konto/partner-pilot.js', 'utf8'), /manuelle monatliche Abrechnung|manual monthly settlement(?!s)/i, 'Portal: alte Abrechnungsformulierung' /* Admin-Rückfall „record manual monthly settlements“ bleibt */);
+}
