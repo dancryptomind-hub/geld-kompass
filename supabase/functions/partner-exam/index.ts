@@ -42,7 +42,7 @@ Deno.serve(handle(async (req) => {
   if (action === "status") {
     const open = await missing(partner.id);
     const passed = (await sql()`select 1 from billing.partner_quiz_attempts where partner_id=${partner.id}::uuid and kind='exam' and passed limit 1`).length > 0;
-    return json(req, { missing_videos: open.length, wait_ms: wartenBis(await lastStart(partner), Date.now()), passed, certificate: await certificateOf(partner.id) });
+    return json(req, { missing_videos: open, wait_ms: wartenBis(await lastStart(partner), Date.now()), passed, certificate: await certificateOf(partner.id) });
   }
 
   if (action === "start") {
