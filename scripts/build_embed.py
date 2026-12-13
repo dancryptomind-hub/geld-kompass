@@ -87,7 +87,7 @@ def page(lang):
 <link rel="canonical" href="{url}"><link rel="alternate" hreflang="de" href="{BASE}einbinden/"><link rel="alternate" hreflang="en" href="{BASE}en/embed/"><link rel="alternate" hreflang="x-default" href="{BASE}einbinden/">
 <meta name="theme-color" content="#0E1730"><meta property="og:type" content="website"><meta property="og:title" content="{t['title']}"><meta property="og:description" content="{t['desc']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{og_img}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t['title']}"><meta name="twitter:description" content="{t['desc']}"><meta name="twitter:image" content="{og_img}">
-<link rel="stylesheet" href="/rechner/rechner.css"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/rechner/rechner.css"><link rel="stylesheet" href="/b2b-selfserve.css"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <script type="application/ld+json">{ld}</script>
 <style>{CSS}</style>
@@ -97,6 +97,8 @@ def page(lang):
 <div class="eyebrow">{t['eb']}</div>
 <h1>{t['h1']}</h1>
 <p class="lead">{t['lead']}</p>
+<section class="card b2b-panel" id="b2bDecision"></section>
+<section class="card" id="b2bDemo"></section>
 <section class="card"><div class="eb-grid"><div class="eb-form">
 <label>{t['calc']}<select id="ebCalc">{opts}</select></label>
 <label>{t['lang']}<select id="ebLang"><option value="de"{'' if en else ' selected'}>Deutsch</option><option value="en"{' selected' if en else ''}>English</option></select></label>
@@ -108,6 +110,7 @@ def page(lang):
 </div><div><h2 style="margin-top:0">{t['prev']}</h2><div class="eb-mode" role="group" aria-label="{'Preview style' if en else 'Vorschau-Ansicht'}"><button type="button" data-ebmode="std" aria-pressed="true">{'Free embed' if en else 'Kostenlos (Standard)'}</button><button type="button" data-ebmode="wl" aria-pressed="false">{'White-Label demo' if en else 'White-Label-Vorschau'}</button></div><div class="eb-prev" id="ebPrevBox"><div class="eb-wl"><b>{'Sample Advisory Ltd · Custom Brand' if en else 'Muster Finanzberatung · Dein Design'}</b><span>{'Branding example · standard calculator' if en else 'Markenbeispiel · Standardrechner'}</span></div><div class="eb-framebox"><iframe data-gk id="ebFrame" title="{t['prev']}"></iframe></div></div><p class="eb-demo-note">{'Design example only. The embed code remains the free standard version with attribution. White-label use requires a separate domain licence.' if en else 'Gestaltungsbeispiel. Der Einbettungscode bleibt die kostenlose Standardversion mit Anbieterhinweis. White-Label-Nutzung erfordert eine gesonderte Domainlizenz.'}</p></div></div></section>
 <h2>{t['how']}</h2><ol class="eb-steps">{''.join('<li>%s</li>' % s for s in t['steps'])}</ol>
 {tiers}
+<section class="card b2b-panel" id="b2bWebsiteCheck"></section>
 <h2>{t['faqh']}</h2>{faq}
 </main>
 <footer><div class="wrap">{t['foot']}</div></footer>
@@ -118,6 +121,9 @@ def page(lang):
 <script src="/konto/config.js"></script>
 <script type="module" src="/whitelabel-pricing.js?v20261210a"></script>
 <script>{js}</script>
+<script type="module" src="/b2b-decision.mjs"></script>
+<script src="/b2b-demo.js" defer></script>
+<script src="/b2b-website-check.js" defer></script>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>
 """

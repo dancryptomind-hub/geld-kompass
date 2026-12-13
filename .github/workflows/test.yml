@@ -24,6 +24,13 @@ jobs:
       - name: Sicherheitstests Server (Supabase Edge Functions)
         run: npx -y deno@2.9.6 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/
 
+      - name: Abruftransport auch mit der älteren Edge-Laufzeit prüfen
+        run: npx -y deno@2.1.4 test --allow-env --allow-read=supabase/functions/ supabase/functions/_shared/website-fetch-native.test.ts
+
+      - name: Freigegebenen öffentlichen Serverabruf tatsächlich prüfen
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 tests/b2b-server-probe.py
+
   browser:
     name: ${{ matrix.name }}
     timeout-minutes: 35
@@ -140,10 +147,39 @@ jobs:
           node tests/security-xss.js
           node tests/frame-guard.js
 
+  b2b:
+    name: Firmenlizenzen – Selbstberatung DE und EN
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+      - run: npm i --no-save playwright@1.48.2
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/b2b-decision.test.mjs
+      - name: Selbstberatung und Vorführung im Browser prüfen
+        env:
+          GK_TEST_BASE: http://127.0.0.1:8765
+          GK_TEST_PROOF_DIR: b2b-proof
+          GK_TEST_RECORDING: '1'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/b2b-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          node tests/b2b-selfserve-ui.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: b2b-selfserve-proof
+          path: b2b-proof/
+          retention-days: 7
+
   smoke:
     name: smoke
     if: ${{ always() }}
-    needs: [security, browser]
+    needs: [security, browser, b2b]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -151,6 +187,7 @@ jobs:
         env:
           SECURITY_RESULT: ${{ needs.security.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
+          B2B_RESULT: ${{ needs.b2b.result }}
         run: |
           printf 'Sicherheit: %s; Browser: %s\n' "$SECURITY_RESULT" "$BROWSER_RESULT"
-          test "$SECURITY_RESULT" = success && test "$BROWSER_RESULT" = success
+          test "$SECURITY_RESULT" = success && test "$BROWSER_RESULT" = success && test "$B2B_RESULT" = success
