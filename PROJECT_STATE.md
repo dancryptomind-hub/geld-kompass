@@ -116,3 +116,8 @@ GBP-Lizenz am bestehenden Testkonto sichtbar. Dabei fehlende Währungsanzeige
 minimal korrigiert und DE/EN-Regressionsprüfung erweitert. 6 Node-Tests,
 5 UI-Gruppen und CSP bestanden. Belege und Einschränkungen:
 `docs/qa/whitelabel-2026-12-12/README.md`. Noch kein Deploy/Merge.
+
+## 2026-12-13 · Unabhängige Ausfallüberwachung (Codex, in Prüfung)
+- Branch `codex/independent-service-watchdog`, Basis `1df7593`. GitHub prüft alle zehn Minuten außerhalb von Supabase und dem Mailanbieter: geschützter lesender Datenbank-/Zeitplan-/Brevo-API-Prüfpunkt plus unabhängige Brevo-Statusmeldung. Alarme über GitHubs eigenen Versand direkt an die dort konfigurierte Gmail-Adresse.
+- Neuer Prüfzugang nur für Verfügbarkeit: GitHub Secret und SHA256-Prüfwert in Supabase Vault, keine Kunden-/Mail-/DB-Zugangsdaten auf GitHub. Vorhandener alter Testalarm bleibt erhalten. Keine Zahlung oder Kundenänderung.
+- Sechs gezielte Tests und CSP-Prüfung bestanden. Lokale npx-Serverprüfung EPERM; zählt nicht als bestanden, keine weiteren Versuche. Servercheck, CI und beide echten GitHub-Testbenachrichtigungen noch offen. Grenzen und Betrieb: `docs/qa/service-watchdog-2026-12-13/README.md`.
