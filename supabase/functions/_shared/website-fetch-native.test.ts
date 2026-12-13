@@ -1,5 +1,8 @@
 import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
-import { createNativeWebsiteFetcher } from "./website-fetch-native.ts";
+import {
+  createNativeWebsiteFetcher,
+  resolveWebsiteAddresses,
+} from "./website-fetch-native.ts";
 import {
   WEBSITE_MAX_HEADER_BYTES,
   WEBSITE_MAX_HTML_BYTES,
@@ -364,5 +367,60 @@ Deno.test("native: invalid input and unsafe redirect schemes fail before connect
     const f = fixture([{ wire: redirect(target) }]);
     await rejects(() => f.fetchWebsite(url));
     equal(f.targets.length, 1);
+  }
+});
+
+Deno.test("native DNS: both address families are returned", async () => {
+  deepStrictEqual(
+    await resolveWebsiteAddresses(
+      "public.com",
+      (_host, type) =>
+        Promise.resolve(type === "A" ? ["8.8.8.8"] : ["2606:4700:4700::1111"]),
+    ),
+    [{ address: "8.8.8.8", family: 4 }, {
+      address: "2606:4700:4700::1111",
+      family: 6,
+    }],
+  );
+});
+Deno.test("native DNS: explicit no-record family is allowed", async () => {
+  deepStrictEqual(
+    await resolveWebsiteAddresses(
+      "public.com",
+      (_host, type) =>
+        type === "A"
+          ? Promise.resolve(["8.8.8.8"])
+          : Promise.reject(new Deno.errors.NotFound()),
+    ),
+    [{ address: "8.8.8.8", family: 4 }],
+  );
+});
+Deno.test("native DNS: a partial transient failure aborts", async () => {
+  for (const failed of ["A", "AAAA"]) {
+    await rejects(
+      () =>
+        resolveWebsiteAddresses(
+          "public.com",
+          (_host, type) =>
+            type === failed
+              ? Promise.reject(Error("DNS timeout"))
+              : Promise.resolve(["8.8.8.8"]),
+        ),
+      /DNS timeout/,
+    );
+  }
+});
+Deno.test("native redirects: raw empty credentials and noncanonical ports are rejected", async () => {
+  for (
+    const location of [
+      "https://@public.com/",
+      "//public.com:0443/",
+      "https://public.com:0443/",
+    ]
+  ) {
+    const f = fixture([{ wire: redirect(location) }]);
+    await rejects(() => f.fetchWebsite(url));
+    equal(f.connections.length, 1);
+    ok(f.connections[0].closed);
   }
 });

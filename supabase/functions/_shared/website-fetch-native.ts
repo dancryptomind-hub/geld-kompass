@@ -1,5 +1,4 @@
 /** Edge-compatible, pinned-IP HTTPS. TLS always verifies the original DNS name. */
-import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
   isPublicIp,
@@ -10,6 +9,30 @@ import {
   WEBSITE_TIMEOUT_MS,
   type WebsiteAddress,
 } from "./website-fetch.ts";
+
+/** Both families must either resolve or explicitly report no DNS records. */
+export async function resolveWebsiteAddresses(
+  hostname: string,
+  resolveDns: (hostname: string, family: "A" | "AAAA") => Promise<string[]> = (
+    hostname,
+    family,
+  ) => Deno.resolveDns(hostname, family),
+): Promise<WebsiteAddress[]> {
+  const records = await Promise.all(
+    (["A", "AAAA"] as const).map(async (type) => {
+      try {
+        return (await resolveDns(hostname, type)).map((address) => ({
+          address,
+          family: type === "A" ? 4 : 6,
+        }));
+      } catch (error) {
+        if (error instanceof Deno.errors.NotFound) return [];
+        throw error;
+      }
+    }),
+  );
+  return records.flat();
+}
 
 export interface NativeWebsiteConnection {
   read(buffer: Uint8Array): Promise<number | null>;
@@ -277,7 +300,13 @@ export function createNativeWebsiteFetcher(deps: NativeWebsiteDependencies) {
             /[\s\\\u0000-\u001f\u007f]/u.test(location) ||
             location.includes("?") || location.includes("#")
           ) throw Error("Invalid redirect URL");
-          url = validatePublicWebsiteUrl(new URL(location, url).href);
+          if (/^[a-z][a-z0-9+.-]*:/i.test(location)) {
+            url = validatePublicWebsiteUrl(location);
+          } else if (location.startsWith("//")) {
+            url = validatePublicWebsiteUrl("https:" + location);
+          } else {
+            url = validatePublicWebsiteUrl(new URL(location, url).href);
+          }
         } finally {
           close();
           conn = undefined;
@@ -336,7 +365,7 @@ async function connectPinned(
   }
 }
 const nativeFetcher = createNativeWebsiteFetcher({
-  resolve: (hostname) => lookup(hostname, { all: true, verbatim: true }),
+  resolve: resolveWebsiteAddresses,
   connect: connectPinned,
 });
 export function fetchNativePublicWebsite(
