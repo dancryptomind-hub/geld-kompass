@@ -113,7 +113,7 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
     assertM.match(h, /GK_billingCall\('billing-checkout',\{body:Object\.assign\(\{item:'workbook'[^)]*\},gkp\(\)\)\}\)/, `${f}: Stripe-Aufruf schickt partner_ref`);
     assertM.match(h, /GK_billingCall\('wise-checkout',\{body:Object\.assign\(\{item:'workbook'[^)]*\},gkp\(\)\)\}\)/, `${f}: Wise-Aufruf schickt partner_ref`);
   }
-  assertM.match(readFileSync('app/index.html', 'utf8'), /item:"report"[^}]*\},\(function\(\)\{try\{var v=String\(localStorage\.getItem\("gk-wl-partner-ref"\)/, 'App: Report-Kauf schickt partner_ref');
+  assertM.match(readFileSync('app/index.html', 'utf8'), /item:"report"[\s\S]{0,120}\(function\(\)\{try\{var v=String\(localStorage\.getItem\("gk-wl-partner-ref"\)/, 'App: Report-Kauf schickt partner_ref');
 }
 
 // Dan 13.12.2026 (Korrektur): Arbeitsbuch und Report zählen nicht für die Stufe.

@@ -1,5 +1,5 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
-import { catalogItem, readJson, HttpError, cors } from "./billing.ts";
+import { catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS } from "./billing.ts";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
 
@@ -110,4 +110,21 @@ Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptie
  // Ohne Angabe bleibt es der Monatspreis (bisheriges Verhalten).
  let code='';try{await ensureWhiteLabelPrice({...quote,interval:undefined},fake(base));}catch(e){code=(e as HttpError).code;}
  eq(code,'price_configuration_mismatch','Jahrespreis nie als Monatspreis');
+});
+
+Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, ohne Schalter keine Dollar-Abrechnung", () => {
+  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:599 plus_yearly:4499 plus_5y:16900 plus_10y:27900 workbook:1199 report:1799", "Dan 14.12.2026");
+  eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_usd", "Schlüssel");
+  eq(priceOf("plus_yearly", "eur").amount, 3900, "Euro unverändert");
+  eq(priceOf("workbook", "eur").lookup, "gk_workbook_de_eur", "Euro-Schlüssel unverändert");
+  Deno.env.delete("USD_PRICES_ENABLED");
+  eq(checkoutCurrency(undefined), "eur", "Standard");
+  let code = "";
+  try { checkoutCurrency("usd"); } catch (e) { code = (e as Error).message; }
+  eq(code, "currency_unavailable", "ohne Schalter abgelehnt, nie still Euro");
+  Deno.env.set("USD_PRICES_ENABLED", "1");
+  eq(checkoutCurrency("usd"), "usd", "mit Schalter");
+  try { code = ""; checkoutCurrency("chf"); } catch (e) { code = (e as Error).message; }
+  eq(code, "currency_unavailable", "andere Währung");
+  Deno.env.delete("USD_PRICES_ENABLED");
 });

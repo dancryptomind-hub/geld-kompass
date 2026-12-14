@@ -5,9 +5,9 @@ import { isOneTimeItem } from "../../../whitelabel-partner-policy.mjs";
 import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import QRCode from "npm:qrcode@1.5.4";
-import { handle, json, HttpError, readJson, rateLimit, sql, userFrom, CATALOG } from "../_shared/billing.ts";
+import { handle, json, HttpError, readJson, rateLimit, sql, userFrom, CATALOG, checkoutCurrency, priceOf } from "../_shared/billing.ts";
 import { whiteLabelWiseItem } from "../_shared/wise.ts";
-import { addressFor, buildCryptoReference, decimalsFor, eurRate, formatUnits, NETWORKS, paymentUri, quoteUnits, WINDOW_MIN, type Asset, type Network } from "../_shared/crypto.ts";
+import { addressFor, buildCryptoReference, decimalsFor, assetRate, formatUnits, NETWORKS, paymentUri, quoteUnits, WINDOW_MIN, type Asset, type Network } from "../_shared/crypto.ts";
 import { latestBlock } from "../_shared/crypto-chain.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
@@ -23,6 +23,7 @@ Deno.serve(handle(async (req) => {
   const decimals = decimalsFor(asset, network);
   if (decimals === null) throw new HttpError(400, "invalid_coin");
   const lang = body.lang === "en" ? "en" : "de";
+  const currency = checkoutCurrency(body.currency);
   await rateLimit(req, "crypto_checkout", 10, 600);
   const user = await userFrom(req);
   const confirmed = !!user?.email_confirmed_at;
@@ -30,6 +31,7 @@ Deno.serve(handle(async (req) => {
   let item: string, amountCents: number, plan: string | null = null, interval: string | null = null, offerId: string | null = null, domainLimit = 0;
   if (typeof body.plan === "string") {
     if (!confirmed) throw new HttpError(401, "login_required");
+    if (currency !== "eur") throw new HttpError(409, "currency_unavailable"); // White-Label per Krypto nur in Euro
     interval = body.interval === "year" ? "year" : "month";
     try {
       const r = whiteLabelWiseItem(String(body.plan), interval, Date.now());
@@ -40,7 +42,7 @@ Deno.serve(handle(async (req) => {
   } else {
     item = String(body.item || "");
     if (!(PRODUCTS as readonly string[]).includes(item)) throw new HttpError(400, "unknown_item");
-    amountCents = CATALOG[item].amount;
+    amountCents = priceOf(item, currency).amount;
     if (item.startsWith("plus_")) {
       if (!confirmed) throw new HttpError(401, "login_required");
       const active = await sql()`select 1 from billing.subscriptions where user_id=${user!.id} and status in('active','trialing','past_due') and current_period_end>now()
@@ -71,7 +73,7 @@ Deno.serve(handle(async (req) => {
   if (user) await rateLimit(req, "crypto_checkout_user", 20, 3600, user.id);
 
   let rate: number;
-  try { rate = await eurRate(asset); } catch { throw new HttpError(503, "rate_unavailable"); }
+  try { rate = await assetRate(asset, currency); } catch { throw new HttpError(503, "rate_unavailable"); }
   const address = addressFor(network);
   let scanFrom: number | null = null;
   if (network !== "bitcoin" && network !== "solana") {
@@ -95,8 +97,8 @@ Deno.serve(handle(async (req) => {
     const units = quoteUnits(asset, decimals, amountCents, rate, tag);
     const amountText = formatUnits(units, decimals);
     try {
-      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at,partner_code,partner_campaign)
-        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires},${partnerCode},${partnerCode ? normalizeCampaign(body.partner_campaign) : null})`;
+      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at,partner_code,partner_campaign,currency)
+        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires},${partnerCode},${partnerCode ? normalizeCampaign(body.partner_campaign) : null},${currency})`;
     } catch (e) {
       if (String((e as Error).message).includes("crypto_payments_open_amount_idx")) continue;
       throw e;
@@ -105,7 +107,7 @@ Deno.serve(handle(async (req) => {
     const qr = await QRCode.toString(uri, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
     return json(req, {
       reference, asset, network, network_label: NETWORKS[network].label, address, amount: amountText,
-      amount_eur: amountCents / 100, expires_at: expires.toISOString(), uri, qr_svg: qr,
+      amount_fiat: amountCents / 100, currency, ...(currency === "eur" ? { amount_eur: amountCents / 100 } : {}), expires_at: expires.toISOString(), uri, qr_svg: qr,
     });
   }
   throw new HttpError(503, "busy_try_again");

@@ -6,7 +6,7 @@ import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./w
 
 export type CryptoPaymentRow = {
   reference: string; user_id: string | null; email: string | null; item: string; plan: string | null; interval: string | null;
-  amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null; partner_campaign?: string | null;
+  amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null; partner_campaign?: string | null; currency?: string | null; // Währung der Bestellung; rate_eur ist der Kurs in dieser Währung
 };
 
 // Provisionspflichtig: Plus-Jahr, White-Label-Laufzeiten und Einmalkäufe (5-/10-Jahres-Pässe, Arbeitsbuch, Freiheits-Report).
@@ -20,6 +20,7 @@ export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan"
 export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
   const product = cryptoPartnerProduct(row);
   if (!product || !row.partner_code || (!row.user_id && !row.email) || !row.tx_key) return null; // Gäste (Arbeitsbuch/Report) haben nur die E-Mail
+  const cur = String(row.currency || "eur").toUpperCase();
   const paidAtIso = row.paid_at ? new Date(row.paid_at).toISOString() : new Date().toISOString();
   const base = {
     partnerCodeRaw: row.partner_code,
@@ -39,9 +40,10 @@ export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
     countsForTier: countsForTier(row.item),
   };
   return {
+    currency: cur,
     base,
     invoice: {
-      id: `crypto:${row.reference}`, status: "paid", currency: "EUR", amount_paid: Number(row.amount_cents),
+      id: `crypto:${row.reference}`, status: "paid", currency: cur, amount_paid: Number(row.amount_cents),
       tax: 0, total_taxes: null, charge: null, created: Math.floor(Date.parse(paidAtIso) / 1000),
     },
     payment: { provider: "crypto" as const, ref: row.tx_key, fxAsset: row.asset, fxRateEur: Number(row.rate_eur) },
@@ -59,7 +61,7 @@ export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: Par
   await engine.confirmLicenseActivation({
     partnerCodeRaw: p.base.partnerCodeRaw, stripeSubscriptionId: p.base.stripeSubscriptionId, stripeCustomerId: p.base.stripeCustomerId,
     licenseId: null, campaign: p.base.campaign, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
-    companyLabel: p.base.companyLabel, countsForTier: p.base.countsForTier, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
+    companyLabel: p.base.companyLabel, countsForTier: p.base.countsForTier, plan: p.base.plan, currency: p.currency, interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
   });
   return res;
 }
@@ -67,7 +69,7 @@ export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: Par
 // Bezahlte Bestellungen mit Empfehlungscode, die noch nicht gebucht sind (auch nach einem Fehlschlag beim ersten Versuch).
 export async function bookOpenCryptoPartnerPayments(store: PartnerStore, limit = 25): Promise<number> {
   if (!await isPartnerPilotActive(store).catch(() => false)) return 0;
-  const rows = await sql()`select reference,user_id,email,item,plan,interval,amount_cents,created_at,asset,rate_eur,tx_key,paid_at,partner_code,partner_campaign
+  const rows = await sql()`select reference,user_id,email,item,plan,interval,amount_cents,created_at,asset,rate_eur,tx_key,paid_at,partner_code,partner_campaign,currency
     from billing.crypto_payments where status='paid' and partner_code is not null and partner_booked_at is null order by paid_at limit ${limit}`;
   let n = 0;
   for (const r of rows) {

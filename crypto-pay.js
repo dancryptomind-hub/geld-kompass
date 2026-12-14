@@ -33,6 +33,7 @@
   window.GK_cryptoPay = function (order, opts) {
     opts = opts || {};
     var en = opts.lang === 'en', T = function (de, e) { return en ? e : de; };
+    var usd = !!order.item && !!window.GK_currency && window.GK_currency(en ? 'en' : 'de') === 'usd'; // Dollar nur für Produkte auf englischen Seiten
     var B = window.GK_BILLING || {}, needEmail = !opts.token && !!order.item && /^(workbook|report)$/.test(order.item);
     if (!document.getElementById('gkc-css')) { var st = document.createElement('style'); st.id = 'gkc-css'; st.textContent = CSS; document.head.appendChild(st); }
     var dlg = document.createElement('dialog'); dlg.className = 'gkc'; dlg.setAttribute('aria-label', T('Mit Krypto zahlen', 'Pay with crypto'));
@@ -51,7 +52,7 @@
     function icon(c) { return '<span class="gkc-ic" style="background:' + COIN[c].c + '">' + COIN[c].g + '</span>'; }
 
     function stepCoin() {
-      head(T('Mit Krypto zahlen', 'Pay with crypto'), esc(opts.title || '') + (opts.eur ? ' · ' + esc(String(opts.eur).replace('.', en ? '.' : ',')) + ' €' : ''));
+      head(T('Mit Krypto zahlen', 'Pay with crypto'), esc(opts.title || '') + (usd && opts.usd ? ' · $' + esc(String(opts.usd)) : !usd && opts.eur ? ' · ' + esc(String(opts.eur).replace('.', en ? '.' : ',')) + ' €' : ''));
       if (needEmail) {
         var f = el('<label class="gkc-field">' + T('Deine E-Mail-Adresse (für Beleg und Download)', 'Your email address (for receipt and download)') + '<input type="email" autocomplete="email" required></label>');
         f.querySelector('input').value = email; f.querySelector('input').oninput = function () { email = this.value.trim(); };
@@ -92,7 +93,7 @@
     function create(c, n) {
       head(T('Zahlung wird vorbereitet', 'Preparing payment'), T('Einen Moment, der aktuelle Kurs wird geholt …', 'One moment, fetching the current rate …'));
       var ref = null, camp = null; try { ref = localStorage.getItem('gk-wl-partner-ref') || null; camp = localStorage.getItem('gk-wl-partner-campaign') || null; } catch (e) {}
-      var payload = Object.assign({}, order, { asset: c, network: n, lang: en ? 'en' : 'de' }, needEmail ? { email: email } : {}, ref ? { partner_ref: ref, partner_campaign: camp } : {});
+      var payload = Object.assign({}, order, { asset: c, network: n, lang: en ? 'en' : 'de' }, usd ? { currency: 'usd' } : {}, needEmail ? { email: email } : {}, ref ? { partner_ref: ref, partner_campaign: camp } : {});
       call('crypto-checkout', { method: 'POST', body: JSON.stringify(payload) }).then(function (j) {
         if (j.reference) return showPay(j, c);
         var msg = j.error === 'login_required' ? T('Bitte melde dich zuerst an und bestätige deine E-Mail-Adresse.', 'Please sign in and confirm your email address first.')
@@ -180,7 +181,7 @@
       e.preventDefault();
       var en = (document.documentElement.lang || '').indexOf('en') === 0, d = b.dataset;
       var order = d.cryptoItem ? { item: d.cryptoItem } : { plan: d.cryptoPlan, interval: d.cryptoInterval || 'year' };
-      window.GK_cryptoPay(order, { lang: en ? 'en' : 'de', token: session(), title: d.cryptoTitle || '', eur: d.cryptoEur || '' });
+      window.GK_cryptoPay(order, { lang: en ? 'en' : 'de', token: session(), title: d.cryptoTitle || '', eur: d.cryptoEur || '', usd: d.cryptoUsd || '' });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();

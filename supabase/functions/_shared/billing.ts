@@ -115,12 +115,28 @@ export const CATALOG: Record<string, { lookup: string; product: string; amount: 
   report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1499, mode: "payment", needsUser: false },
 };
 
-export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe()): Promise<string> {
+/* Dollar-Preise (Dan, 14.12.2026) für die englischen Seiten: je Produkt ein eigener Stripe-Preis; die Euro-Preise bleiben unverändert.
+   Aktiv erst mit USD_PRICES_ENABLED=1 (Go von Dan): vorher wird weder angezeigt noch angelegt noch abgerechnet. White-Label hat eigene Marktpreise. */
+export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 599, plus_yearly: 4499, plus_5y: 16900, plus_10y: 27900, workbook: 1199, report: 1799 };
+export type Currency = "eur" | "usd";
+export const usdPricesEnabled = () => Deno.env.get("USD_PRICES_ENABLED") === "1";
+// Was angezeigt wurde, muss auch berechnet werden: "usd" wird nie still in Euro umgewandelt.
+export function checkoutCurrency(requested: unknown): Currency {
+  if (requested === undefined || requested === null || requested === "eur") return "eur";
+  if (requested === "usd" && usdPricesEnabled()) return "usd";
+  throw new HttpError(409, "currency_unavailable");
+}
+export function priceOf(item: keyof typeof CATALOG, currency: Currency) {
   const c = CATALOG[item];
-  const found = await s.prices.list({ lookup_keys: [c.lookup], active: true, limit: 1 });
+  return currency === "usd" ? { amount: USD_AMOUNTS[item as string], lookup: c.lookup.replace(/_eur$/, "_usd") } : { amount: c.amount, lookup: c.lookup };
+}
+
+export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe(), currency: Currency = "eur"): Promise<string> {
+  const c = CATALOG[item], { amount, lookup } = priceOf(item, currency);
+  const found = await s.prices.list({ lookup_keys: [lookup], active: true, limit: 1 });
   if (found.data[0]) {
     const p = found.data[0];
-    if (p.currency !== "eur" || p.unit_amount !== c.amount || p.tax_behavior !== "inclusive" ||
+    if (p.currency !== currency || p.unit_amount !== amount || p.tax_behavior !== "inclusive" ||
         (c.interval ? p.recurring?.interval !== c.interval || p.recurring.interval_count !== 1 : !!p.recurring)) {
       throw new HttpError(503, "price_configuration_mismatch");
     }
@@ -128,9 +144,9 @@ export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe
   }
   await ensureProduct(c.product);
   const p = await s.prices.create({
-    product: c.product, currency: "eur", unit_amount: c.amount, lookup_key: c.lookup, tax_behavior: "inclusive",
+    product: c.product, currency, unit_amount: amount, lookup_key: lookup, tax_behavior: "inclusive",
     ...(c.interval ? { recurring: { interval: c.interval } } : {}),
-  }, { idempotencyKey: "price_" + c.lookup });
+  }, { idempotencyKey: "price_" + lookup });
   return p.id;
 }
 

@@ -78,7 +78,7 @@ function partnerSubInfo(sub: Stripe.Subscription) {
   const lookup = sub.items.data[0]?.price?.lookup_key || "";
   const rawUser = sub.metadata?.gk_user || "";
   const userId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawUser) ? rawUser : null;
-  return { plan: "plus" as const, interval: (lookup.includes("yearly") ? "year" : "month") as "month" | "year", currency: "EUR", userId, active: ["active", "trialing"].includes(sub.status) };
+  return { plan: "plus" as const, interval: (lookup.includes("yearly") ? "year" : "month") as "month" | "year", currency: String(sub.currency || "eur").toUpperCase(), userId, active: ["active", "trialing"].includes(sub.status) };
 }
 // B2B-Partnerpilot-Helfer: nur aktiv bei WHITELABEL_PARTNER_PILOT_ENABLED=1.
 async function partnerCustomerContext(sub: Stripe.Subscription) {

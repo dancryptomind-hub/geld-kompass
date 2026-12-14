@@ -3,7 +3,7 @@
 import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
-import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
+import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
@@ -20,6 +20,7 @@ Deno.serve(handle(async (req) => {
   await rateLimit(req, "checkout", 10, 600);
   if (c.enabledEnv && Deno.env.get(c.enabledEnv) !== "1") throw new HttpError(404, "not_available");
   const lang = body.lang === "en" ? "en" : "de";
+  const currency = checkoutCurrency(body.currency);
   const user = await userFrom(req);
   const guestPlus = (item === "plus_monthly" || item === "plus_yearly") && (!user || !user.email_confirmed_at);
   if (c.needsUser && !guestPlus && (!user || !user.email_confirmed_at)) throw new HttpError(401, "login_required");
@@ -76,7 +77,7 @@ Deno.serve(handle(async (req) => {
       if (validated) partnerCode = validated.partnerCode;
     }
   }
-  const price = await ensurePrice(item);
+  const price = await ensurePrice(item, stripe(), currency);
   const customer = user && !guestPlus ? await customerFor(user) : undefined;
   const promo = item === "workbook" && typeof body.code === "string" && /^[A-Za-z0-9]{3,20}$/.test(body.code) ? await ensurePromo(body.code) : null;
   if (!promo && item === "workbook") await ensurePromo("KOMPASS20").catch(() => null); // Code existiert dann auch für manuelle Eingabe

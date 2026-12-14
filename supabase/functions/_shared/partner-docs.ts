@@ -87,7 +87,7 @@ export async function statementPdf(s: StatementDoc): Promise<Uint8Array> {
     right(formatMinor(l.net_minor, s.currency, lang), cols.net + 38, y, { size: 8.5 }); right(pct(l.rate_bps), cols.rate + 28, y, { size: 8.5 });
     right(formatMinor(l.commission_minor, s.currency, lang), cols.comm, y, { size: 8.5 }); y -= 11;
     if (l.provider === "crypto") {
-      text(`${de ? "Zahlung per Krypto" : "Paid in crypto"} ${l.fx_asset || ""}, ${de ? "Kurs" : "rate"} ${l.fx_rate_eur ?? ""}, Tx ${String(l.payment_ref || "").slice(0, 34)}`, cols.what, y, { size: 7, color: grey }); y -= 10;
+      text(`${de ? "Zahlung per Krypto" : "Paid in crypto"} ${l.fx_asset || ""}, ${de ? "Kurs" : "rate"} ${l.fx_rate_eur ?? ""} ${s.currency}, Tx ${String(l.payment_ref || "").slice(0, 34)}`, cols.what, y, { size: 7, color: grey }); y -= 10;
     }
   }
   y -= 6; page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: grey }); y -= 16;
@@ -130,7 +130,7 @@ export async function monthSummaryPdf(period: string, rows: { statement_number: 
 // CSV (UTF-8 mit BOM, Formelschutz): eine Zeile je Beleg-Zeile.
 const csvCell = (v: unknown) => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function statementsCsv(statements: StatementDoc[]): string {
-  const head = ["Belegnummer", "Abrechnungsmonat", "Ausgestellt", "Partner-Code", "Name", "Firma", "Land", "Steuer-ID/USt-IdNr.", "Waehrung", "Datum", "Art", "Tarif", "Laufzeit", "Kunde", "Netto", "Satz_%", "Provision", "Zahlungsweg", "Zahlungsreferenz", "Muenze", "Kurs_je_EUR", "Beleg_Summe", "Auszahlungsstatus", "Auszahlungsreferenz", "Test"];
+  const head = ["Belegnummer", "Abrechnungsmonat", "Ausgestellt", "Partner-Code", "Name", "Firma", "Land", "Steuer-ID/USt-IdNr.", "Waehrung", "Datum", "Art", "Tarif", "Laufzeit", "Kunde", "Netto", "Satz_%", "Provision", "Zahlungsweg", "Zahlungsreferenz", "Muenze", "Kurs", "Beleg_Summe", "Auszahlungsstatus", "Auszahlungsreferenz", "Test"];
   const out = [head.join(";")];
   for (const s of statements) for (const l of s.lines) {
     const p = s.partner_snapshot;

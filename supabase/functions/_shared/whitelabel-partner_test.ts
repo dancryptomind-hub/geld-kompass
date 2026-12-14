@@ -1350,3 +1350,16 @@ Deno.test("Staffel: Abo, Pässe und White-Label geben Stufenpunkte, Arbeitsbuch 
   const approved = [...store.ledger.values()].filter((e: { status: string; note: string | null }) => e.status === "approved" && (e.note === "Arbeitsbuch" || e.note === "Freiheits-Report"));
   assertEquals(approved.length, 3);
 });
+
+Deno.test("Dollar: Krypto-Kauf in USD wird in USD gebucht (Staffelsatz × Netto), Euro-Bestellungen bleiben Euro", async () => {
+  const { store, engine } = setupLocked();
+  const usd = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-USD1", item: "plus_5y", amount_cents: 16900, tx_key: "tx_usd1", currency: "usd", rate_eur: 97000 }), store);
+  assertEquals(usd.entry?.currency, "USD");
+  assertEquals(usd.entry?.commissionMinor, 1690); // 10 % von 169,00 $
+  const wb = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-USD2", item: "workbook", amount_cents: 1199, tx_key: "tx_usd2", currency: "usd", user_id: null, email: "g@privat.example" }), store);
+  assertEquals([wb.entry?.currency, wb.entry?.commissionMinor], ["USD", 120]);
+  const eur = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-EUR1", item: "plus_5y", amount_cents: 14900, tx_key: "tx_eur1" }), store);
+  assertEquals(eur.entry?.currency, "EUR");
+  const rf = await engine.recordRefundOrChargeback({ stripeEventId: "usd-r", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-USD1", stripeRefundId: "usd-r", refundDeltaGrossMinor: 16900 });
+  assertEquals([rf.entry?.currency, rf.entry?.commissionMinor], ["USD", -1690]);
+});

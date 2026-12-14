@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { btcTxToTransfer, buildCryptoReference, decimalsFor, evmLogToTransfer, formatUnits, matchTransfers, quoteUnits, solanaTxToTransfers, WALLETS } from "./crypto.ts";
+import { btcTxToTransfer, buildCryptoReference, decimalsFor, evmLogToTransfer, formatUnits, matchTransfers, quoteUnits, solanaTxToTransfers, WALLETS, assetRate } from "./crypto.ts";
 
 Deno.test("nur erlaubte Münz-Netz-Paare", () => {
   assertEquals(decimalsFor("BTC", "bitcoin"), 8);
@@ -66,4 +66,12 @@ Deno.test("Bitcoin und Solana: Eingang an unsere Adresse", () => {
 
 Deno.test("Bestell-Kennung: 16 Hex-Zeichen", () => {
   assertEquals(buildCryptoReference(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 255])), "GK-CR-01020304050607FF");
+});
+
+Deno.test("Kurs in Dollar fragt das Dollar-Paar ab", async () => {
+  const urls: string[] = [];
+  const fake = ((u: string) => { urls.push(u); return Promise.resolve(new Response(JSON.stringify({ result: { X: { c: [urls.length === 1 ? "98000" : "0.9998"] } } }))); }) as unknown as typeof fetch;
+  await assetRate("BTC", "usd", fake);
+  await assetRate("USDC", "usd", fake);
+  if (!urls[0].endsWith("pair=XBTUSD") || !urls[1].endsWith("pair=USDCUSD")) throw new Error(urls.join(" "));
 });
