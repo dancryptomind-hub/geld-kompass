@@ -39,7 +39,7 @@ fs.mkdirSync(proof, { recursive: true });
         await page.goto(entry.url, { waitUntil: 'domcontentloaded' });
         const root = page.locator('#b2bWebsiteCheck');
         await root.locator('#b2b-website-url').fill(entry.url);
-        await root.locator('input[type="checkbox"]').check();
+        await root.locator('#b2b-check-request').check();
         const response = page.waitForResponse(r => r.url() === endpoint && r.request().method() === 'POST', { timeout: 20000 });
         await root.getByRole('button', { name: lang === 'de' ? 'Meine Website prüfen' : 'Check my website', exact: true }).click();
         const received = await response;
