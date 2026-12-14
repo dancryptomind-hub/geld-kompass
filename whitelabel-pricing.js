@@ -29,9 +29,9 @@ function offerTexts(o){
   banner:o.title[EN?'en':'de']+': '+(EN?'€39 for the first month only, then currently €79 per month. Valid until '+end+' ('+zone+'). Includes applicable indirect taxes.':'39 € nur im ersten Monat, danach derzeit 79 € pro Monat. Gültig bis '+end+' ('+zone+'). Einschließlich anfallender indirekter Steuern.')};
 }
 // Jahreslizenz gibt es nur in Währungen mit festgelegtem Jahrespreis (derzeit EUR); die Aktion gilt nie für Jahreslizenzen.
-function yearlyPrice(plan,cur){return ANNUAL_PRICES[cur]?.[plan]||0;}
+function yearlyPrice(plan,cur){return cur!=='EUR'&&!billing.usdEnabled?0:ANNUAL_PRICES[cur]?.[plan]||0;}
 function render(){
- const cur=select.value,yearlyOk=!!ANNUAL_PRICES[cur];
+ const cur=select.value,yearlyOk=!!yearlyPrice('professional',cur);
  if(!yearlyOk)interval='month';
  const yearly=interval==='year',o=currentOffer,live=!!(o&&cur==='EUR'&&!yearly);
  intervalButtons.forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.wlInterval===interval));if(b.dataset.wlInterval==='year')b.disabled=!yearlyOk;});

@@ -1,6 +1,6 @@
 // Geld-Kompass Pro · gemeinsame Stripe-Helfer für alle Billing-Funktionen.
 // Schlüssel kommen ausschließlich aus Supabase-Secrets (STRIPE_SECRET_KEY als eingeschränkter rk_…-Schlüssel, STRIPE_WEBHOOK_SECRET).
-import { isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
+import { isPrivatePlusSubscription, lookupTier } from "../../../whitelabel-policy.mjs";
 import { whiteLabelSubscription } from "./fulfillment-policy.ts";
 import Stripe from "npm:stripe@23.1.0";
 import postgres from "npm:postgres@3.4.5";
@@ -101,14 +101,17 @@ export function handle(fn: (req: Request) => Promise<Response>) {
 /* tax_code laut Stripe-Steuercode-Liste (geprüft per Tax Codes API): Plus = SaaS privat, Arbeitsbuch = Digitales Buch mit dauerhaftem Zugriff.
    Beide Kategorien sind für Managed Payments (Stripe als Verkäufer, übernimmt EU-Umsatzsteuer) zulässig. */
 export const PRODUCTS: Record<string, { name: string; description: string; tax_code?: string }> = {
-  gk_plus: { name: "Geld-Kompass Plus", description: "Alle Plus-Funktionen: Entnahmeplan, Dividendenkalender, Steuer- und Nomaden-Modus, Kursalarme, eigene Schnellleiste.", tax_code: "txcd_10103000" },
+  gk_plus: { name: "Geld-Kompass Plus", description: "Alle Plus-Funktionen: Entnahmeplan, Steuer- und Nomaden-Modus, Kursalarme, eigene Schnellleiste.", tax_code: "txcd_10103000" },
+  gk_max: { name: "Geld-Kompass Max", description: "Alles aus Plus, dazu Freiheits-Report und Dividendenkalender.", tax_code: "txcd_10103000" },
   gk_plus_pass: { name: "Geld-Kompass Plus · Einmal-Pass", description: "Voller Zugang zu allen Plus-Funktionen für den gewählten Zeitraum ohne automatische Verlängerung.", tax_code: "txcd_10103000" },
   gk_workbook_de: { name: "Arbeitsbuch „Der einfache Weg zur Finanziellen Freiheit“ (PDF)", description: "71 Seiten Übungen zu allen 16 Kapiteln, digital zum Ausdrucken oder Beschriften.", tax_code: "txcd_10302000" },
   gk_freedom_report: { name: "Freiheits-Report (PDF)", description: "Dein persönlicher Report aus deinen Geld-Kompass-Zahlen, erstellt auf deinem Gerät.", tax_code: "txcd_10701411" },
 };
 export const CATALOG: Record<string, { lookup: string; product: string; amount: number; interval?: "month" | "year"; mode: "subscription" | "payment"; needsUser: boolean; enabledEnv?: string }> = {
-  plus_monthly: { lookup: "gk_plus_monthly_eur", product: "gk_plus", amount: 499, interval: "month", mode: "subscription", needsUser: true },
-  plus_yearly: { lookup: "gk_plus_yearly_eur", product: "gk_plus", amount: 3900, interval: "year", mode: "subscription", needsUser: true },
+  plus_monthly: { lookup: "gk_plus_monthly_v2_eur", product: "gk_plus", amount: 599, interval: "month", mode: "subscription", needsUser: true },
+  plus_yearly: { lookup: "gk_plus_yearly_v2_eur", product: "gk_plus", amount: 4900, interval: "year", mode: "subscription", needsUser: true },
+  max_monthly: { lookup: "gk_max_monthly_eur", product: "gk_max", amount: 1299, interval: "month", mode: "subscription", needsUser: true },
+  max_yearly: { lookup: "gk_max_yearly_eur", product: "gk_max", amount: 9900, interval: "year", mode: "subscription", needsUser: true },
   plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14900, mode: "payment", needsUser: true },
   plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24900, mode: "payment", needsUser: true },
   workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 999, mode: "payment", needsUser: false },
@@ -117,7 +120,7 @@ export const CATALOG: Record<string, { lookup: string; product: string; amount: 
 
 /* Dollar-Preise (Dan, 14.12.2026) für die englischen Seiten: je Produkt ein eigener Stripe-Preis; die Euro-Preise bleiben unverändert.
    Aktiv erst mit USD_PRICES_ENABLED=1 (Go von Dan): vorher wird weder angezeigt noch angelegt noch abgerechnet. White-Label hat eigene Marktpreise. */
-export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 599, plus_yearly: 4499, plus_5y: 16900, plus_10y: 27900, workbook: 1199, report: 1799 };
+export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 699, plus_yearly: 5499, max_monthly: 1499, max_yearly: 10900, plus_5y: 16900, plus_10y: 27900, workbook: 1199, report: 1799 };
 export type Currency = "eur" | "usd";
 export const usdPricesEnabled = () => Deno.env.get("USD_PRICES_ENABLED") === "1";
 // Was angezeigt wurde, muss auch berechnet werden: "usd" wird nie still in Euro umgewandelt.
@@ -300,20 +303,24 @@ export async function refreshWhiteLabelEntitlement(userId:string){
   const {data}=await admin().auth.admin.getUserById(userId);
   await admin().auth.admin.updateUserById(userId,{app_metadata:{...(data?.user?.app_metadata||{}),gk_whitelabel}});
 }
-export async function refreshEntitlement(userId: string) {
-  const rows = await sql()`select status, interval, current_period_end, cancel_at_period_end from billing.subscriptions where user_id = ${userId} order by current_period_end desc nulls last`;
-  const live = rows.find((r) => ["active", "trialing", "past_due"].includes(r.status as string));
-  const passes = await sql()`select item, access_until from billing.plus_checkouts where user_id = ${userId} and state = 'complete' and blocked_status is null and access_until > now() order by access_until desc limit 1`;
-  const pass = passes[0];
-  let gk_plus;
-  if (live) {
-    const until = live.current_period_end ? new Date(live.current_period_end as Date).getTime() + 3 * 864e5 : 0; // 3 Tage Kulanz für Zahlungswiederholungen
-    gk_plus = { active: true, status: live.status, interval: live.interval, until, cancel_at_period_end: !!live.cancel_at_period_end };
-  } else if (pass) {
-    gk_plus = { active: true, status: "active", interval: pass.item === "plus_10y" ? "10y" : pass.item === "plus_5y" ? "5y" : "1y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
-  } else {
-    gk_plus = { active: false, status: rows[0]?.status || "none", until: 0 };
+// Höchste Stufe zuerst: Max-Abo, Max-Jahr (Krypto), Plus-Abo, Plus-Pass. "active" gilt für beide Stufen, "tier" trennt sie.
+export function entitlement(live: readonly Record<string, unknown>[], passes: readonly Record<string, unknown>[], lastStatus?: string) {
+  const maxSub = live.find((r) => lookupTier(r.price_lookup_key as string) === "max");
+  const maxPass = passes.find((p) => p.item === "max_yearly");
+  const sub = maxSub || (maxPass ? undefined : live[0]);
+  if (sub) {
+    const until = sub.current_period_end ? new Date(sub.current_period_end as Date).getTime() + 3 * 864e5 : 0; // 3 Tage Kulanz für Zahlungswiederholungen
+    return { active: true, tier: maxSub ? "max" : "plus", status: sub.status, interval: sub.interval, until, cancel_at_period_end: !!sub.cancel_at_period_end };
   }
+  const pass = maxPass || passes[0];
+  if (pass) return { active: true, tier: maxPass ? "max" : "plus", status: "active", interval: pass.item === "plus_10y" ? "10y" : pass.item === "plus_5y" ? "5y" : "1y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
+  return { active: false, tier: "free", status: lastStatus || "none", until: 0 };
+}
+export async function refreshEntitlement(userId: string) {
+  const rows = await sql()`select status, interval, price_lookup_key, current_period_end, cancel_at_period_end from billing.subscriptions where user_id = ${userId} order by current_period_end desc nulls last`;
+  const live = rows.filter((r) => ["active", "trialing", "past_due"].includes(r.status as string));
+  const passes = await sql()`select item, access_until from billing.plus_checkouts where user_id = ${userId} and state = 'complete' and blocked_status is null and access_until > now() order by access_until desc`;
+  const gk_plus = entitlement(live, passes, rows[0]?.status as string | undefined);
   const { data } = await admin().auth.admin.getUserById(userId);
   const meta = { ...(data?.user?.app_metadata || {}), gk_plus };
   await admin().auth.admin.updateUserById(userId, { app_metadata: meta });

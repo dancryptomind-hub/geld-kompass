@@ -1,4 +1,4 @@
-// POST { item: "workbook"|"report"|"plus_yearly"|"plus_5y"|"plus_10y" | plan:"professional"|"business", interval:"month"|"year",
+// POST { item: "workbook"|"report"|"plus_yearly"|"max_yearly"|"plus_5y"|"plus_10y" | plan:"professional"|"business", interval:"month"|"year",
 //        asset:"BTC"|"USDT"|"USDC", network, lang?, email? }
 // → Bestellung mit exaktem Betrag, Adresse, QR-Code und Ablaufzeit. Freischaltung erst nach bestätigtem Eingang (crypto-watch / crypto-status).
 import { isOneTimeItem } from "../../../whitelabel-partner-policy.mjs";
@@ -13,7 +13,7 @@ import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } fro
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 import { cryptoPartnerProduct } from "../_shared/crypto-partner.ts";
 
-const PRODUCTS = ["workbook", "report", "plus_yearly", "plus_5y", "plus_10y"] as const;
+const PRODUCTS = ["workbook", "report", "plus_yearly", "max_yearly", "plus_5y", "plus_10y"] as const;
 
 Deno.serve(handle(async (req) => {
   if (req.method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -43,6 +43,13 @@ Deno.serve(handle(async (req) => {
     item = String(body.item || "");
     if (!(PRODUCTS as readonly string[]).includes(item)) throw new HttpError(400, "unknown_item");
     amountCents = priceOf(item, currency).amount;
+    if (item === "max_yearly") {
+      if (!confirmed) throw new HttpError(401, "login_required");
+      // Laufendes Stripe-Abo: Wechsel nur im Kundenportal. Ein Plus-Pass darf zusätzlich Max kaufen.
+      const active = await sql()`select 1 from billing.subscriptions where user_id=${user!.id} and status in('active','trialing','past_due') and current_period_end>now()
+        union all select 1 from billing.plus_checkouts where user_id=${user!.id} and item='max_yearly' and state='complete' and blocked_status is null and access_until>now() limit 1`;
+      if (active[0]) return json(req, { already: true });
+    }
     if (item.startsWith("plus_")) {
       if (!confirmed) throw new HttpError(401, "login_required");
       const active = await sql()`select 1 from billing.subscriptions where user_id=${user!.id} and status in('active','trialing','past_due') and current_period_end>now()

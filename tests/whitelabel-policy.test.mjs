@@ -17,6 +17,8 @@ a.throws(()=>quote('professional','AUD'));a.throws(()=>quote('__proto__','EUR'))
 const wrap=(product,lookup)=>({items:{data:[{price:{product,lookup_key:lookup}}]}});
 a.equal(isPrivatePlusSubscription(wrap('gk_plus','gk_plus_monthly_eur')),true);
 a.equal(isPrivatePlusSubscription(wrap('gk_plus','gk_plus_yearly_eur')),true);
+a.equal(isPrivatePlusSubscription(wrap('gk_max','gk_max_yearly_usd')),true);
+a.equal(isPrivatePlusSubscription(wrap('gk_plus','gk_max_yearly_usd')),false);
 a.equal(isPrivatePlusSubscription(wrap('gk_whitelabel_professional','gk_plus_monthly_eur')),false);
 a.equal(isPrivatePlusSubscription(wrap('gk_whitelabel_business','gk_whitelabel_business_monthly_eur')),false);
 
@@ -40,7 +42,9 @@ for(const [plan,amount,limit] of [['professional',89900,3],['business',219900,10
   const y=policy.checkoutQuote(plan,'EUR',Date.parse(when),'year');
   a.deepEqual(y,{plan,currency:'EUR',interval:'year',amount,regularAmount:amount,discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:limit,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_yearly_eur`},when);
  }
- for(const currency of ['GBP','CHF','USD','CAD'])a.throws(()=>policy.checkoutQuote(plan,currency,Date.now(),'year'),/invalid_selection/,currency+' hat noch keinen Jahrespreis');
+ for(const currency of ['GBP','CHF','CAD'])a.throws(()=>policy.checkoutQuote(plan,currency,Date.now(),'year'),/invalid_selection/,currency+' hat noch keinen Jahrespreis');
+ // Dollar-Jahreslizenz (14.12.2026); der Server gibt sie nur mit dem Dollar-Schalter frei.
+ a.equal(policy.checkoutQuote(plan,'USD',Date.now(),'year').amount,plan==='professional'?99900:239900,'USD Jahr');
 }
 a.throws(()=>policy.checkoutQuote('agency','EUR',Date.now(),'year'),/invalid_selection/);
 a.throws(()=>policy.checkoutQuote('professional','EUR',Date.now(),'five_years'),/invalid_selection/);

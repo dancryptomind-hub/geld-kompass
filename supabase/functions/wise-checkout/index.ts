@@ -1,4 +1,4 @@
-// POST { item: "workbook"|"report"|"plus_yearly"|"plus_5y"|"plus_10y"|"whitelabel_...", lang?: "de"|"en" }
+// POST { item: "workbook"|"report"|"plus_yearly"|"max_yearly"|"plus_5y"|"plus_10y"|"whitelabel_...", lang?: "de"|"en" }
 // → Wise Business Zahlungsanweisung (Payment Link oder Banküberweisung mit eindeutiger Referenz).
 // Stripe (billing-checkout) bleibt vollständig unverändert erhalten.
 import { handle, json, HttpError, readJson, rateLimit, sql, userFrom } from "../_shared/billing.ts";

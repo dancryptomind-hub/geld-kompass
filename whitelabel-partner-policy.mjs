@@ -12,7 +12,7 @@ export const PARTNER_TIERS = Object.freeze([
   Object.freeze({ id: 'tier_5', minCustomers: 251, maxCustomers: null, rateBps: 2000, percent: 20 }),
 ]);
 // Preise des App-Abos (Geld-Kompass Plus) in Cent; per Test gegen billing-config.js und den Katalog der Kasse geprüft.
-export const PLUS_PRICES_EUR = Object.freeze({ month: 499, year: 3900 });
+export const PLUS_PRICES_EUR = Object.freeze({ month: 599, year: 4900 });
 // White-Label darf empfehlen, wer mindestens Stufe 3 erreicht hat oder von Hand freigeschaltet wurde.
 export const WHITELABEL_MIN_TIER_INDEX = 3;
 
@@ -25,7 +25,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12-h';
+export const PARTNER_TERMS_VERSION = '2026-12-i';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',

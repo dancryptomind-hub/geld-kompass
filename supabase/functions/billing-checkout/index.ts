@@ -1,7 +1,8 @@
-// POST {item: "plus_monthly"|"plus_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
-// Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
+// POST {item: "plus_monthly"|"plus_yearly"|"max_monthly"|"max_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
+// Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus- und Max-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
 import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
+import { lookupTier } from "../../../whitelabel-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency } from "../_shared/billing.ts";
 
@@ -22,14 +23,16 @@ Deno.serve(handle(async (req) => {
   const lang = body.lang === "en" ? "en" : "de";
   const currency = checkoutCurrency(body.currency);
   const user = await userFrom(req);
-  const guestPlus = (item === "plus_monthly" || item === "plus_yearly") && (!user || !user.email_confirmed_at);
+  const isAbo = c.mode === "subscription"; // Plus oder Max, Monat oder Jahr
+  const guestPlus = isAbo && (!user || !user.email_confirmed_at);
   if (c.needsUser && !guestPlus && (!user || !user.email_confirmed_at)) throw new HttpError(401, "login_required");
   if (user && !guestPlus) await rateLimit(req, "checkout_user", 20, 3600, user.id);
 
-  const isPlus = item.startsWith("plus_");
-  if (c.mode === "subscription" && user && !guestPlus) {
-    const live = await sql()`select 1 from billing.subscriptions where user_id = ${user.id} and status in ('active','trialing','past_due') limit 1`;
-    if (live.length) return json(req, { already: true });
+  const isPlus = item.startsWith("plus_"), isMax = item.startsWith("max_"), tierName = isMax ? "Max" : "Plus";
+  if (isAbo && user && !guestPlus) {
+    const live = await sql()`select price_lookup_key from billing.subscriptions where user_id = ${user.id} and status in ('active','trialing','past_due')`;
+    // Laufendes Plus-Abo und Wunsch nach Max: kein zweites Abo, sondern Wechsel im Kundenportal.
+    if (live.length) return json(req, { already: true, ...(isMax && !live.some((r) => lookupTier(r.price_lookup_key as string) === "max") ? { upgrade: item } : {}) });
   }
   let trialDays = 0, plusIntentId: string | null = null;
   if (isPlus && user && !guestPlus) {
@@ -64,12 +67,12 @@ Deno.serve(handle(async (req) => {
     plusIntentId = String(r.id);
     trialDays = Number(r.trial_days) || 0;
   }
-  if (guestPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
+  if (guestPlus && isPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
   // Partner-Programm: Empfehlungscode für Plus-Abos; Einmalprodukte (Pässe, Arbeitsbuch, Report) auch mit schon bestehender Empfehlung des Käufers. Ungültige Codes ändern den Kauf nie.
   let partnerCode: string | null = null;
   if (isOneTimeItem(item)) {
     partnerCode = await resolveOneTimePartner(body.partner_ref, user && user.email_confirmed_at ? { id: user.id, email: user.email } : null).catch(() => null);
-  } else if ((item === "plus_monthly" || item === "plus_yearly") && body.partner_ref) {
+  } else if (isAbo && body.partner_ref) {
     const store = pgPartnerStore();
     if (await isPartnerPilotActive(store).catch(() => false)) {
       const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
@@ -82,7 +85,15 @@ Deno.serve(handle(async (req) => {
   const promo = item === "workbook" && typeof body.code === "string" && /^[A-Za-z0-9]{3,20}$/.test(body.code) ? await ensurePromo(body.code) : null;
   if (!promo && item === "workbook") await ensurePromo("KOMPASS20").catch(() => null); // Code existiert dann auch für manuelle Eingabe
   const mp = managedPayments();
-  const back = isPlus ? `${SITE}/app/?lang=${lang}#plus` : item === "report" ? `${SITE}/app/?lang=${lang}#data` : `${SITE}/arbeitsbuch/`;
+  // Max läuft nicht über die Plus-Reservierung: eine noch offene Kasse wiederverwenden, andere offene Abo-Kassen schließen (kein Doppel-Abo).
+  if (isMax && customer) {
+    const open = await stripe().checkout.sessions.list({ customer, status: "open", limit: 10 });
+    for (const o of open.data.filter((x) => x.mode === "subscription" && x.metadata?.gk_scope !== "whitelabel")) {
+      if (o.metadata?.gk_item === item && o.currency === currency && o.url) return json(req, { url: o.url });
+      await stripe().checkout.sessions.expire(o.id).catch(() => null);
+    }
+  }
+  const back = isPlus || isMax ? `${SITE}/app/?lang=${lang}#plus` : item === "report" ? `${SITE}/app/?lang=${lang}#data` : `${SITE}/arbeitsbuch/`;
   let session;
   try {
     session = await stripe().checkout.sessions.create({
@@ -99,8 +110,8 @@ Deno.serve(handle(async (req) => {
       ...(c.mode === "subscription" ? { subscription_data: { metadata: { ...(guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }), ...(partnerCode ? { gk_partner_ref: partnerCode, ...(normalizeCampaign(body.partner_campaign) ? { gk_partner_campaign: normalizeCampaign(body.partner_campaign)! } : {}) } : {}) }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
       ...(!mp && Deno.env.get("TOS_CONSENT") === "1" ? { consent_collection: { terms_of_service: "required" } } : {}),
       ...checkoutText(mp, lang === "en"
-        ? (isPlus ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : "You can cancel anytime in your account. Plus stays active until the end of the paid period.")) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
-        : (isPlus ? (c.mode === "payment" ? "Plus startet sofort für die volle Laufzeit, ohne automatische Verlängerung." : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : "Jederzeit kündbar im Konto. Plus bleibt bis zum Ende des bezahlten Zeitraums aktiv.")) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
+        ? (isPlus || isMax ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : `You can cancel anytime in your account. ${tierName} stays active until the end of the paid period.`)) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
+        : (isPlus || isMax ? (c.mode === "payment" ? "Plus startet sofort für die volle Laufzeit, ohne automatische Verlängerung." : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : `Jederzeit kündbar im Konto. ${tierName} bleibt bis zum Ende des bezahlten Zeitraums aktiv.`)) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
       metadata: { gk_item: item, ...(partnerCode ? { gk_partner_ref: partnerCode, ...(normalizeCampaign(body.partner_campaign) ? { gk_partner_campaign: normalizeCampaign(body.partner_campaign)! } : {}) } : {}), ...(guestPlus ? { gk_guest: "1", ...(claimHashFrom(body) ? { gk_claim_hash: claimHashFrom(body)! } : {}) } : {}), ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
     }, plusIntentId ? { idempotencyKey: "gk-plus-" + plusIntentId } : undefined);
   } catch (e) {

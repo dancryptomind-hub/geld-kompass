@@ -1,12 +1,15 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
-import { catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS } from "./billing.ts";
+import { catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement } from "./billing.ts";
+import { appSubscriptionTier, isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
 
 Deno.test("Katalog: nur eigene Einträge, keine Prototyp-Namen", () => {
   for (const bad of ["constructor", "__proto__", "toString", "hasOwnProperty", "", null, 5, {}]) eq(catalogItem(bad), null, "akzeptiert " + String(bad));
-  eq(catalogItem("plus_monthly")?.c.amount, 499, "Preis Plus Monat");
-  eq(catalogItem("plus_yearly")?.c.amount, 3900, "Preis Plus Jahr");
+  eq(catalogItem("plus_monthly")?.c.amount, 599, "Preis Plus Monat");
+  eq(catalogItem("plus_yearly")?.c.amount, 4900, "Preis Plus Jahr");
+  eq(catalogItem("max_monthly")?.c.amount, 1299, "Preis Max Monat");
+  eq(catalogItem("max_yearly")?.c.amount, 9900, "Preis Max Jahr");
   eq(catalogItem("plus_5y")?.c.amount, 14900, "Preis Plus 5 Jahre");
   eq(catalogItem("plus_10y")?.c.amount, 24900, "Preis Plus 10 Jahre");
   eq(catalogItem("workbook")?.c.amount, 999, "Preis Arbeitsbuch");
@@ -113,9 +116,9 @@ Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptie
 });
 
 Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, ohne Schalter keine Dollar-Abrechnung", () => {
-  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:599 plus_yearly:4499 plus_5y:16900 plus_10y:27900 workbook:1199 report:1799", "Dan 14.12.2026");
-  eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_usd", "Schlüssel");
-  eq(priceOf("plus_yearly", "eur").amount, 3900, "Euro unverändert");
+  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:699 plus_yearly:5499 max_monthly:1499 max_yearly:10900 plus_5y:16900 plus_10y:27900 workbook:1199 report:1799", "Dan 14.12.2026");
+  eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_v2_usd", "Schlüssel");
+  eq(priceOf("plus_yearly", "eur").amount, 4900, "Euro unverändert");
   eq(priceOf("workbook", "eur").lookup, "gk_workbook_de_eur", "Euro-Schlüssel unverändert");
   Deno.env.delete("USD_PRICES_ENABLED");
   eq(checkoutCurrency(undefined), "eur", "Standard");
@@ -127,4 +130,31 @@ Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro u
   try { code = ""; checkoutCurrency("chf"); } catch (e) { code = (e as Error).message; }
   eq(code, "currency_unavailable", "andere Währung");
   Deno.env.delete("USD_PRICES_ENABLED");
+});
+
+const aboSub = (lookup: string, product: string) => ({ items: { data: [{ price: { lookup_key: lookup, product } }] } });
+
+Deno.test("Stufen: jeder Katalog-Preis eines Abos wird als Abo seiner Stufe erkannt (Euro und Dollar), Fremdes nicht", () => {
+  for (const item of ["plus_monthly", "plus_yearly", "max_monthly", "max_yearly"]) {
+    for (const cur of ["eur", "usd"] as const) {
+      const tier = item.startsWith("max") ? "max" : "plus";
+      eq(appSubscriptionTier(aboSub(priceOf(item, cur).lookup, "gk_" + tier)), tier, item + " " + cur);
+    }
+  }
+  eq(appSubscriptionTier(aboSub("gk_plus_monthly_eur", "gk_plus")), "plus", "altes Plus-Abo bleibt Plus");
+  eq(appSubscriptionTier(aboSub("gk_max_monthly_eur", "gk_plus")), null, "Schlüssel und Produkt passen nicht");
+  eq(appSubscriptionTier(aboSub("gk_whitelabel_business_yearly_eur", "gk_whitelabel_business")), null, "White-Label bleibt getrennt");
+  eq(isPrivatePlusSubscription(aboSub("fremd", "gk_plus")), false, "fremder Schlüssel");
+});
+
+Deno.test("Stufen: höchste bezahlte Stufe gilt, Max-Jahr schlägt Plus-Abo, ohne Zahlung Free", () => {
+  const end = new Date(Date.now() + 864e5), sub = (key: string) => ({ price_lookup_key: key, status: "active", interval: "month", current_period_end: end });
+  const pass = (item: string) => ({ item, access_until: end });
+  const tier = (l: Record<string, unknown>[], p: Record<string, unknown>[]) => { const e = entitlement(l, p); return `${e.active}:${e.tier}`; };
+  eq(tier([sub("gk_plus_monthly_v2_eur")], []), "true:plus", "Plus-Abo");
+  eq(tier([sub("gk_plus_monthly_v2_eur"), sub("gk_max_yearly_usd")], []), "true:max", "Max neben Plus");
+  eq(tier([sub("gk_plus_yearly_v2_eur")], [pass("max_yearly")]), "true:max", "Max-Jahr");
+  eq(tier([], [pass("plus_10y")]), "true:plus", "Plus-Pass");
+  eq(tier([sub("gk_max_monthly_eur")], [pass("plus_10y")]), "true:max", "Max-Abo neben Pass");
+  eq(tier([], []), "false:free", "nichts bezahlt");
 });

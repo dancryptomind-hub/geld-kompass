@@ -3,7 +3,7 @@ import { normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { checkoutQuote } from "../../../whitelabel-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
 import { whiteLabelInvoiceFooter } from "../_shared/fulfillment-policy.ts";
-import { handle,json,HttpError,readJson,rateLimit,userFrom,sql,stripe,customerFor,ensureWhiteLabelPrice,ensureWhiteLabelOfferCoupon,SITE } from "../_shared/billing.ts";
+import { handle,json,HttpError,readJson,rateLimit,userFrom,sql,stripe,customerFor,ensureWhiteLabelPrice,ensureWhiteLabelOfferCoupon,usdPricesEnabled,SITE } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 
@@ -17,6 +17,8 @@ Deno.serve(handle(async(req)=>{
  const offerRevision='first_month_2026';
  let quote;
  try{quote=checkoutQuote(plan,currency,Date.now(),interval);}catch{throw new HttpError(400,"invalid_selection");}
+ // Jahreslizenz in Dollar erst mit dem Dollar-Schalter (die Monatslizenz in Dollar gibt es schon).
+ if(interval==="year"&&currency==="USD"&&!usdPricesEnabled())throw new HttpError(409,"currency_unavailable");
  const user=await userFrom(req);
  // Ohne Konto zahlen: Die Lizenz gehört nach der Zahlung der E-Mail-Adresse, die Stripe erfasst.
  const guest=!user||!user.email_confirmed_at;

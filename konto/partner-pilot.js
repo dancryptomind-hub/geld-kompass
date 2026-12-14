@@ -265,8 +265,8 @@
     copyRow.append(linkInput, copyBtn);
     demo.append(copyRow);
     demo.append(el('p', 'pilot-note', T(
-      'Der App-Link gilt für neue Abos von Geld-Kompass Plus. White-Label-Lizenzen kannst du ab Stufe 3 oder nach Freischaltung empfehlen. Pro Kunde zählt genau eine gültige Empfehlung.',
-      'The app link applies to new Geld-Kompass Plus subscriptions. You can refer white-label licences from tier 3 or after unlocking. Exactly one valid referral counts per customer.'
+      'Der App-Link gilt für neue Abos von Geld-Kompass Plus und Max. White-Label-Lizenzen kannst du ab Stufe 3 oder nach Freischaltung empfehlen. Pro Kunde zählt genau eine gültige Empfehlung.',
+      'The app link applies to new Money Compass Plus and Max subscriptions. You can refer white-label licences from tier 3 or after unlocking. Exactly one valid referral counts per customer.'
     )));
     updateLink(linkLang);
     partnerBox.append(demo);

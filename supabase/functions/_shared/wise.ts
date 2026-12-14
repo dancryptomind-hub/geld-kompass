@@ -31,11 +31,19 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_yearly: {
     code: "P1Y",
-    amountCents: 3900,
+    amountCents: 4900,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (1 Jahr)",
     labelEn: "Money Compass Plus (1 year)",
+  },
+  max_yearly: {
+    code: "M1Y",
+    amountCents: 9900,
+    currency: "EUR",
+    needsUser: true,
+    labelDe: "Geld-Kompass Max (1 Jahr)",
+    labelEn: "Money Compass Max (1 year)",
   },
   plus_5y: {
     code: "P5Y",

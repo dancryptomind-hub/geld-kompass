@@ -38,7 +38,7 @@ export async function processNetwork(network: Network) {
     const r = res[0];
     if (r?.user_id) {
       if (r.kind === "whitelabel") await refreshWhiteLabelEntitlement(r.user_id as string);
-      else if (String(r.kind).startsWith("plus_")) await refreshEntitlement(r.user_id as string);
+      else if (/^(plus|max)_/.test(String(r.kind))) await refreshEntitlement(r.user_id as string);
     }
   }
   await sql()`update billing.crypto_payments set checked_at=now() where network=${network} and status in('pending','detected')`;

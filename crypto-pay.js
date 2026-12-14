@@ -153,6 +153,7 @@
       head(T('Zahlung bestätigt', 'Payment confirmed'));
       body.appendChild(el('<div class="gkc-st ok"><i></i><span>' + T('Danke! Deine Zahlung ist angekommen.', 'Thank you! Your payment has arrived.') + '</span></div>'));
       if (s.download) body.appendChild(el('<a class="btn pri" href="' + esc(s.download) + '">' + T('Arbeitsbuch herunterladen (PDF)', 'Download workbook (PDF)') + '</a>'));
+      else if (/^max_/.test(s.item)) body.appendChild(el('<p class="gkc-sub">' + T('Max ist in deinem Konto freigeschaltet.', 'Max is now unlocked in your account.') + '</p>'));
       else if (/^plus_/.test(s.item)) body.appendChild(el('<p class="gkc-sub">' + T('Plus ist in deinem Konto freigeschaltet.', 'Plus is now unlocked in your account.') + '</p>'));
       else if (/^whitelabel_/.test(s.item)) body.appendChild(el('<p class="gkc-sub">' + T('Deine White-Label-Lizenz ist aktiv. Du kannst jetzt deine Domains eintragen.', 'Your white-label licence is active. You can now add your domains.') + '</p>'));
       var b = el('<button type="button" class="btn">' + T('Fertig', 'Done') + '</button>'); b.onclick = function () { close(); if (opts.onPaid) opts.onPaid(s); }; body.appendChild(b);

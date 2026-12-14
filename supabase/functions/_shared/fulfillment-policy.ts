@@ -27,7 +27,7 @@ export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  const cur=String(price.currency||'').toLowerCase();
  const lookup=`gk_whitelabel_${plan}_${interval==='year'?'yearly':'monthly'}_${cur}`;
  if(!['eur','gbp','chf','usd','cad'].includes(cur)||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
- if(interval==='year'&&cur!=='eur')return null;
+ if(interval==='year'&&cur!=='eur'&&cur!=='usd')return null;
  const status=({active:'active',trialing:'active',past_due:'past_due',unpaid:'past_due',paused:'suspended',canceled:'cancelled',incomplete:'pending',incomplete_expired:'cancelled'} as Record<string,string>)[sub.status||''];
  if(!status)return null;
  return {plan,interval,userId,domainLimit:plan==='professional'?3:10,status,currency:String(price.currency).toUpperCase(),lookup,currentPeriodEnd:item.current_period_end||null,cancelAtPeriodEnd:!!sub.cancel_at_period_end};

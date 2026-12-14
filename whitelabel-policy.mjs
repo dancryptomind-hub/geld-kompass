@@ -1,6 +1,6 @@
-// Jahreslizenz (Dan, 11.12.2026): nur EUR, normales Stripe-Abo mit jährlicher Abbuchung, jederzeit kündbar.
-// Andere Währungen haben noch keinen Jahrespreis. Agency & Reseller wird nie automatisch verkauft.
-export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89900,business:219900})});
+// Jahreslizenz (Dan, 11.12.2026): EUR, dazu USD hinter dem Dollar-Schalter (14.12.2026), normales Stripe-Abo mit jährlicher Abbuchung, jederzeit kündbar.
+// GBP, CHF und CAD haben noch keinen Jahrespreis. Agency & Reseller wird nie automatisch verkauft.
+export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89900,business:219900}),USD:Object.freeze({professional:99900,business:239900})});
 export const INTERVALS = Object.freeze(['month','year']);
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
 export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]});
@@ -45,9 +45,19 @@ export function checkoutQuote(plan,currency,now=Date.now(),interval='month') {
  const regularAmount=yearly?ANNUAL_PRICES[currency][plan]:q.regularAmount;
  return {plan,currency,interval,amount:yearly?regularAmount:q.amount,regularAmount,discountPayments:yearly?0:q.discountPayments,taxBehavior:'inclusive',offer:yearly?null:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_${yearly?'yearly':'monthly'}_${currency.toLowerCase()}`};
 }
-// Explicit allowlist: foreign subscriptions must never be imported into private Plus.
-export function isPrivatePlusSubscription(sub){
+// Explicit allowlist: foreign subscriptions must never be imported into private Plus/Max.
+// Preis-Schlüssel je Stufe. Die alten Plus-Schlüssel (4,99 € / 39 €) bleiben gültig, damit laufende Abos Plus behalten.
+export const APP_SUB_LOOKUPS = Object.freeze({
+ plus:Object.freeze(['gk_plus_monthly_eur','gk_plus_yearly_eur','gk_plus_monthly_v2_eur','gk_plus_yearly_v2_eur','gk_plus_monthly_v2_usd','gk_plus_yearly_v2_usd']),
+ max:Object.freeze(['gk_max_monthly_eur','gk_max_yearly_eur','gk_max_monthly_usd','gk_max_yearly_usd'])
+});
+export const lookupTier = (lookup) => APP_SUB_LOOKUPS.max.includes(lookup) ? 'max' : APP_SUB_LOOKUPS.plus.includes(lookup) ? 'plus' : null;
+export function appSubscriptionTier(sub){
  const items=sub?.items?.data;
- return Array.isArray(items)&&items.length===1&&['gk_plus_monthly_eur','gk_plus_yearly_eur'].includes(items[0]?.price?.lookup_key)&&
- (typeof items[0].price.product==='string'?items[0].price.product:items[0].price.product?.id)==='gk_plus';
+ if(!Array.isArray(items)||items.length!==1)return null;
+ const tier=lookupTier(items[0]?.price?.lookup_key);
+ const product=typeof items[0]?.price?.product==='string'?items[0].price.product:items[0]?.price?.product?.id;
+ return tier&&product===(tier==='max'?'gk_max':'gk_plus')?tier:null;
 }
+// Name aus der Zeit vor Max: meint jedes private App-Abo (Plus oder Max).
+export const isPrivatePlusSubscription = (sub) => appSubscriptionTier(sub)!==null;
