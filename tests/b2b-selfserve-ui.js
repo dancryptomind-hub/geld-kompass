@@ -325,6 +325,9 @@ async function newsletterLinks(page, lang, width, entry) {
     return route.fulfill({ status: mode === 'rate' ? 429 : mode === 'unavailable' ? 503 : mode === 'expired' ? 410 : mode === 'accepted' ? 202 : 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: mode === 'malformed' ? 'invalid' : JSON.stringify({ ok: mode === 'success' || mode === 'accepted' }) });
   });
   const go = async fragment => {
+    // Each email-link case needs a fresh document. Hash-only navigation does not
+    // rerun the script (and a scrubbed URL can otherwise match the next case).
+    await page.goto('about:blank');
     await page.goto(new URL('/newsletter/' + fragment, base).href, { waitUntil: 'load' });
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.locator('header:visible .navapp')).toHaveAttribute('href', lang === 'en' ? '/app/?lang=en' : '/app/');
