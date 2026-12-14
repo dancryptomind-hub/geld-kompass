@@ -101,8 +101,8 @@ export function handle(fn: (req: Request) => Promise<Response>) {
 /* tax_code laut Stripe-Steuercode-Liste (geprüft per Tax Codes API): Plus = SaaS privat, Arbeitsbuch = Digitales Buch mit dauerhaftem Zugriff.
    Beide Kategorien sind für Managed Payments (Stripe als Verkäufer, übernimmt EU-Umsatzsteuer) zulässig. */
 export const PRODUCTS: Record<string, { name: string; description: string; tax_code?: string }> = {
-  gk_plus: { name: "Geld-Kompass Plus", description: "Alle Plus-Funktionen: Entnahmeplan, Steuer- und Nomaden-Modus, Kursalarme, eigene Schnellleiste.", tax_code: "txcd_10103000" },
-  gk_max: { name: "Geld-Kompass Max", description: "Alles aus Plus, dazu Freiheits-Report und Dividendenkalender.", tax_code: "txcd_10103000" },
+  gk_plus: { name: "Geld-Kompass Plus", description: "Alle Plus-Funktionen: Verhaltens-Audit, Nomaden-Modus, Kursalarme, eigene Schnellleiste.", tax_code: "txcd_10103000" },
+  gk_max: { name: "Geld-Kompass Max", description: "Alles aus Plus, dazu Freiheits-Report, Stresstest, Entnahmeplan, Steuer-Cockpit und Dividendenkalender.", tax_code: "txcd_10103000" },
   gk_plus_pass: { name: "Geld-Kompass Plus · Einmal-Pass", description: "Voller Zugang zu allen Plus-Funktionen für den gewählten Zeitraum ohne automatische Verlängerung.", tax_code: "txcd_10103000" },
   gk_workbook_de: { name: "Arbeitsbuch „Der einfache Weg zur Finanziellen Freiheit“ (PDF)", description: "71 Seiten Übungen zu allen 16 Kapiteln, digital zum Ausdrucken oder Beschriften.", tax_code: "txcd_10302000" },
   gk_freedom_report: { name: "Freiheits-Report (PDF)", description: "Dein persönlicher Report aus deinen Geld-Kompass-Zahlen, erstellt auf deinem Gerät.", tax_code: "txcd_10701411" },

@@ -15,6 +15,9 @@ window.GK_BILLING = Object.freeze({
   apikey: "sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc",
   prices: { plus_monthly: 5.99, plus_yearly: 49, max_monthly: 12.99, max_yearly: 99, plus_5y: 149, plus_10y: 249, workbook: 9.99, report: 14.99, whitelabel_pro_yearly: 899, whitelabel_pro_monthly: 79, whitelabel_business_yearly: 2199, whitelabel_business_monthly: 199 },
   /* Dollar-Preise auf den englischen Seiten (Dan, 14.12.2026). Erst auf true, wenn die Live-Preise angelegt sind und der Server USD_PRICES_ENABLED=1 hat. */
+  /* Max-Funktionen, die noch nicht freigegeben sind: Selbstauskunft für Bank/Amt und Monatsvergleich. Aus = kein Knopf, keine Erwähnung. */
+  mappeEnabled: false,
+  monthCompareEnabled: false,
   usdEnabled: false,
   pricesUsd: Object.freeze({ plus_monthly: 6.99, plus_yearly: 54.99, max_monthly: 14.99, max_yearly: 109, plus_5y: 169, plus_10y: 279, workbook: 11.99, report: 17.99 })
 });

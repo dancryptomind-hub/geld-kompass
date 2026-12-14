@@ -61,7 +61,7 @@ const fs = require('fs');
   if (!/Konto erstellen/.test(await p.locator('#plusGo').innerText())) bad.push('Plus-Pass ohne Konto muss zuerst zum Konto führen');
   // Stufe Max: eigener Tarifsatz, kein Gratis-Test, Gastkauf geht als max_yearly zur Kasse.
   await p.goto(base + '/app/?lang=de&stufe=max#plus'); await p.waitForTimeout(1500);
-  await p.click('#plusDlg [data-plan-tier=max]');
+  await p.click('#plusDlg [data-plan-tier=max] >> nth=0');
   const mx = await p.locator('#plusDlg').innerText();
   if (!/99,00\s€ pro Jahr/.test(mx) || !/12,99\s€ pro Monat/.test(mx) || !/Freiheits-Report/.test(mx)) bad.push('Max-Tarife falsch: ' + mx.replace(/\n/g, ' | ').slice(0, 300));
   if (/kostenlos testen/.test(await p.locator('#plusGo').innerText())) bad.push('Max verspricht einen Gratis-Test');
