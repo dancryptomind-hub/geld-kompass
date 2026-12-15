@@ -4,6 +4,7 @@ Zahlungsmonate und Häufigkeit. Ergebnis: data/dividends.json. Läuft wöchentli
 import json, sys, datetime as dt
 from pathlib import Path
 import yfinance as yf
+from dividend_directory import refresh_nasdaq
 
 ROOT = Path(__file__).resolve().parent.parent
 items = json.loads((ROOT / "scripts" / "instruments.json").read_text(encoding="utf-8"))
@@ -37,3 +38,5 @@ for x in items:
         print("fail", x["s"], e, file=sys.stderr)
 (ROOT / "data" / "dividends.json").write_text(json.dumps({"updated": dt.date.today().isoformat(), "d": out}, ensure_ascii=False, indent=0), encoding="utf-8")
 print(len(out), "Werte mit Dividende")
+
+refresh_nasdaq()
