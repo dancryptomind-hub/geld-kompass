@@ -38,6 +38,10 @@
       source.href = snapshot.source;
       source.hidden = false;
     }
+    const fund = snapshot.fund;
+    const disclaimer = fund
+      ? (en ? ` · ${fund} ETF holdings used as a proxy for the index.` : ` · ETF-Bestände von ${fund} als Annäherung an den Index.`)
+      : '';
     const terms = normalize(query.value.trim()).split(/\s+/);
     const matches = snapshot.rows.filter(row => {
       const text = normalize([row.s, row.n, row.i || '', row.c || ''].join(' '));
@@ -47,8 +51,8 @@
       ? (en ? 'Source date ' : 'Datenstand ') + snapshot.asOf
       : (en ? 'Source retrieved ' : 'Quelle abgerufen am ') + snapshot.retrievedOn;
     status.textContent = en
-      ? `${matches.length} of ${snapshot.rows.length} listings · ${date}`
-      : `${matches.length} von ${snapshot.rows.length} Einträgen · ${date}`;
+      ? `${matches.length} of ${snapshot.rows.length} listings · ${date}${disclaimer}`
+      : `${matches.length} von ${snapshot.rows.length} Einträgen · ${date}${disclaimer}`;
     for (const row of matches.slice(0, limit)) {
       const item = document.createElement('li');
       const name = document.createElement('strong');
@@ -82,6 +86,10 @@
     failed = markets.status === 'rejected';
     directory = failed ? {} : markets.value;
     if (payouts.status === 'fulfilled') dividends = payouts.value.d;
+    for (const option of market.options) {
+      const fund = directory[option.value]?.fund;
+      if (fund) option.textContent = option.textContent.split(' · ')[0] + ' · ETF ' + fund;
+    }
     loading = false;
     render();
   });
