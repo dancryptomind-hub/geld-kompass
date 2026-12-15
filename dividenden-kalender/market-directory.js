@@ -40,12 +40,15 @@
     }
     const terms = normalize(query.value.trim()).split(/\s+/);
     const matches = snapshot.rows.filter(row => {
-      const text = normalize([row.s, row.n, row.i || ''].join(' '));
+      const text = normalize([row.s, row.n, row.i || '', row.c || ''].join(' '));
       return terms.every(term => text.includes(term));
     });
+    const date = snapshot.asOf
+      ? (en ? 'Source date ' : 'Datenstand ') + snapshot.asOf
+      : (en ? 'Source retrieved ' : 'Quelle abgerufen am ') + snapshot.retrievedOn;
     status.textContent = en
-      ? `${matches.length} of ${snapshot.rows.length} listings · Source date ${snapshot.asOf}`
-      : `${matches.length} von ${snapshot.rows.length} Einträgen · Datenstand ${snapshot.asOf}`;
+      ? `${matches.length} of ${snapshot.rows.length} listings · ${date}`
+      : `${matches.length} von ${snapshot.rows.length} Einträgen · ${date}`;
     for (const row of matches.slice(0, limit)) {
       const item = document.createElement('li');
       const name = document.createElement('strong');
@@ -55,7 +58,7 @@
       const payout = dividend
         ? `${money.format(dividend.dv)} ${labels.currency} · ${dividend.m.map(m => month.format(new Date(Date.UTC(2020, m - 1, 1)))).join(', ')}`
         : labels.unknown;
-      detail.textContent = [row.s, row.i, payout].filter(Boolean).join(' · ');
+      detail.textContent = [row.s, row.i, row.c, payout].filter(Boolean).join(' · ');
       item.append(name, detail);
       list.append(item);
     }
