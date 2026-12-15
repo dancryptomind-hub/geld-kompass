@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 15.12.2026 · App-Rechner
+
+- `codex/app-rechner-katalog` (`630835e`) ergänzt zehn Rechner in `/app/#calc` in DE/EN über vorhandene Rechner-Embeds. Der App-Währungsrechner mit TradingView deckt die Währungspaare ab. Der Dividenden-Kalender ist direkt verlinkt.
+- Lokal geprüft: CSP, JavaScript-Syntax, DE/EN-Ziele, Öffnen und Wiederöffnen im DOM-Test. Nächster Schritt: GitHub-Prüfungen und Safari-Abnahme.
+
 > Zuletzt aktualisiert: 2026-12-05 (Claude Code). Der Abschnitt „Aktueller Stand“ gilt; alles darunter ist die ältere Geschichte.
 
 ## Aktueller Stand 05.12.2026 (gilt vor allem darunter)
