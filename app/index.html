@@ -2,7 +2,7 @@
 <html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-Z2CU76AqvzXXCXT0LTxpDaezCxWsdaOzojupJ4xtq9w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-Bqta/bNdZX2PtEUjxYmRfiR1RdVLZeDvSRbFsHJf0x0=' 'sha256-GRylY7gq4wWJ98g9dn6zYI7QEM8BXw36LytLXBczNUM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
 <script src="/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geld-Kompass Pro App – Budget, Schulden-Plan, Depot</title>
@@ -289,6 +289,10 @@ details.tool>summary::-webkit-details-marker{display:none}
 details.tool>summary h3{font-size:1rem;font-weight:800}
 details.tool>summary h3::before{content:"+";color:var(--gold);margin-right:9px;font-weight:800}
 details.tool[open]>summary h3::before{content:"–"}
+.calc-library{display:grid;gap:14px;min-width:0}
+.calc-library h2{margin:0}
+.calc-library iframe{display:block;width:100%;height:320px;border:0;border-radius:12px}
+.calc-library>a{justify-self:start;white-space:normal}
 details.tool .in{padding:0 18px 18px;display:flex;flex-direction:column;gap:14px}
 .chap{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
 
@@ -980,6 +984,7 @@ html.gk-modal,html.gk-modal body{overflow:hidden!important;overscroll-behavior:n
       <div class="form"><label class="f">Startbetrag (€)<input id="ciStart" type="number" step="1" min="0" inputmode="decimal"></label><label class="f">Monatlich (€)<input id="ciMon" type="number" step="1" min="0" inputmode="decimal"></label><label class="f">Rendite pro Jahr (%)<input id="ciRate" type="number" step="0.1" min="0" max="15" inputmode="decimal"></label><label class="f">Jahre<input id="ciYears" type="number" step="1" min="1" max="60" inputmode="numeric"></label><label class="f">Inflation pro Jahr (%)<input id="ciInfl" type="number" step="0.1" min="0" max="15" inputmode="decimal"></label></div>
       <div id="ciOut"></div><div data-partner="broker" hidden></div></div></details>
     <details class="tool" id="r-einkommen"><summary><h3>Einkommensquellen</h3><span class="chap">Kapitel 11</span></summary><div class="in"><p class="desc">Wie abhängig bist du von einer einzigen Quelle? Gehalt, Nebenjob, Dividenden, Zinsen und Miete im Überblick.</p><div id="incOut"></div></div></details>
+    <section class="calc-library" id="calcLibrary" aria-labelledby="calcLibraryTitle"></section>
   </section>
 
   <!-- BEISPIELE & LEITFADEN -->
@@ -2631,7 +2636,7 @@ var PAGES={
  debts:["Dashboard","Schulden-Plan","Du schaffst das. Schritt für Schritt.","Reihenfolgen vergleichen und mögliche Rückzahlungszeiten schätzen. Bei einer Monatslücke kommt zuerst ein tragbares Budget."],
  assets:["Dashboard","Vermögen & Depot","Was du besitzt. Was du schuldest.","Dein Depot mit aktuellen Kursen und deine Bilanz."],
  recurring:["Dashboard","Abos & Gewohnheiten","Kleine Beträge. Große Wirkung.","Vergleiche Ausgaben mit möglichen Anlagen. Marken und Branchenbeispiele zeigen passende Unternehmen und ihre Rolle."],
- calc:["Dashboard","Rechner","Rechne deinen Weg durch.","Freiheitsziel, Bezahl dich zuerst, Zinseszins und Einkommensquellen."],
+ calc:["Dashboard","Rechner","Rechne deinen Weg durch.",LG("Währungen umrechnen, sparen, Schulden planen und finanzielle Freiheit berechnen.","Convert currencies, plan savings and debt repayments, and calculate financial freedom.")],
  examples:["Beispiele & Leitfaden","Beispiele","Andere Entscheidungen. Andere Ergebnisse.","Wähle ein Profil und beobachte, wie sich die Zahlen verändern."],
  book:["Zum Buch","Geldbaum & Kapitel","Vom Lesen ins Tun.","Zu jedem Kapitel die Übung, das passende Werkzeug und Platz für Notizen."],
  future:["Dashboard","Zukunft & Szenarien","Wohin führt dein Weg?","Schneeball-Prognose, Was-wäre-wenn, Umzugs-Rechner und Jahresrückblick, mit deinen eigenen Zahlen. Modellrechnungen, keine Anlageberatung."],
@@ -4211,7 +4216,15 @@ var LEX=[
  ["rule-of-72","72er-Regel","Rule of 72","Einfache Überschlagsformel: 72 geteilt durch die jährliche Rendite (in %) zeigt grob, nach wie vielen Jahren sich ein Betrag verdoppelt (z. B. bei 6 % nach rund 12 Jahren). Umgekehrt zeigt 72 geteilt durch die Inflationsrate, nach wie vielen Jahren sich die Kaufkraft etwa halbiert.","Quick mental formula: 72 divided by the annual return (%) estimates how many years it takes for an amount to double (e.g. around 12 years at 6%). Conversely, 72 divided by the inflation rate estimates how many years it takes for purchasing power to roughly halve."],
  ["net-worth-savings-rate","Nettovermögen, Sparquote & Monatsbericht","Net worth, savings rate & monthly report","Nettovermögen = alle Aktiva (Konten, Depot, Immobilien, Sachwerte) minus alle Schulden. Die Sparquote zeigt, welcher Anteil deines Nettoeinkommens jeden Monat für Rücklagen, Tilgung oder Anlagen übrig bleibt. Der Monatsbericht im Geld-Kompass Pro fasst Einnahmen, Ausgaben, Sparquote und Veränderung zum Vormonat zusammen.","Net worth equals all assets (accounts, portfolio, property, tangibles) minus all debts. Your savings rate shows what share of net income goes to reserves, debt reduction or investments each month. The monthly report summarises income, spending, savings rate and month-on-month change."],
  ["weighted-average-cost","Einstandskurs (Durchschnittskaufpreis) & CSV-Import","Average cost basis & CSV import","Kaufst du dasselbe Wertpapier mehrfach zu unterschiedlichen Kursen (oder importierst mehrere Broker-CSVs), fasst der Geld-Kompass Pro identische Positionen automatisch zusammen und berechnet den gewichteten Durchschnittskaufpreis: gesamte Anschaffungskosten geteilt durch gesamte Stückzahl.","When you buy the same security multiple times at different prices (or import multiple broker CSVs), Money Compass Pro automatically merges identical holdings and calculates the weighted average purchase price: total acquisition cost divided by total units."],
- ["debt-counseling","Schuldnerberatung (§ 305 InsO) & Vorfälligkeitsentschädigung","Debt counselling & early repayment fee","Reicht das Einkommen nicht einmal für alle Mindestraten oder drohen Miet- oder Energieschulden, helfen kostenfreie, staatlich anerkannte Schuldnerberatungsstellen (z. B. Caritas, Diakonie, Verbraucherzentrale, meine-schulden.de). Bei vorzeitiger Rückzahlung festverzinslicher Verbraucherkredite (§§ 500, 502 BGB) ist die Entschädigung gesetzlich auf höchstens 1 % (unter 1 Jahr Restlaufzeit: 0,5 %) begrenzt.","If income does not cover all minimum payments or rent/energy arrears threaten, free accredited debt advice services can help. For early repayment of fixed-rate German consumer loans (§§ 500, 502 BGB), any early repayment fee is capped by law at 1% (0.5% with under one year remaining)."]
+ ["debt-counseling","Schuldnerberatung (§ 305 InsO) & Vorfälligkeitsentschädigung","Debt counselling & early repayment fee","Reicht das Einkommen nicht einmal für alle Mindestraten oder drohen Miet- oder Energieschulden, helfen kostenfreie, staatlich anerkannte Schuldnerberatungsstellen (z. B. Caritas, Diakonie, Verbraucherzentrale, meine-schulden.de). Bei vorzeitiger Rückzahlung festverzinslicher Verbraucherkredite (§§ 500, 502 BGB) ist die Entschädigung gesetzlich auf höchstens 1 % (unter 1 Jahr Restlaufzeit: 0,5 %) begrenzt.","If income does not cover all minimum payments or rent/energy arrears threaten, free accredited debt advice services can help. For early repayment of fixed-rate German consumer loans (§§ 500, 502 BGB), any early repayment fee is capped by law at 1% (0.5% with under one year remaining)."],
+ ["exchange-rate","Wechselkurs","Exchange rate","Der Preis einer Währung in einer anderen. Zeigt der Kurs 1 EUR = 1,10 USD, entsprechen 100 EUR genau 110 USD vor Gebühren oder Kursaufschlägen.","The price of one currency in another. At an exchange rate of EUR 1 = USD 1.10, EUR 100 equals USD 110 before fees or markups."],
+ ["savings-plan","Sparplan","Savings plan","Ein Betrag, den du regelmäßig zurücklegst oder anlegst. Das Ergebnis hängt unter anderem von Sparrate, Laufzeit, Rendite und Kosten ab.","An amount you set aside or invest regularly. The outcome depends on factors including the contribution, time horizon, return and fees."],
+ ["opportunity-cost","Opportunitätskosten","Opportunity cost","Der Nutzen, auf den du verzichtest, wenn du dich für eine Alternative entscheidest. Bei einem Abo kann das beispielsweise der mögliche Anlagewert derselben Monatsbeträge sein.","What you give up when you choose one option over another. For a subscription, that could be the potential investment value of the same monthly payments."],
+ ["extra-repayment","Sondertilgung","Extra repayment","Eine Zahlung zusätzlich zur regulären Kreditrate, die die Restschuld senkt. Ob sie möglich ist und was sie kostet, hängt vom Kreditvertrag ab.","A payment on top of the regular instalment that reduces the outstanding loan balance. Availability and any fees depend on the loan agreement."],
+ ["minimum-payment","Mindestzahlung (Kreditkarte)","Minimum payment (credit card)","Der kleinste Betrag, den du bis zum Fälligkeitstermin zahlen musst. Auf dem verbleibenden Saldo können weiter Zinsen anfallen.","The smallest amount due by the payment deadline. The remaining balance may continue to accrue interest."],
+ ["apr","Effektiver Jahreszins","Annual percentage rate (APR)","Ein auf ein Jahr bezogener Prozentsatz für Kreditkosten. Je nach Produkt und Rechtsraum können neben den Zinsen auch bestimmte Gebühren berücksichtigt sein.","An annualised percentage expressing the cost of borrowing. Depending on the product and jurisdiction, it can include certain fees as well as interest."],
+ ["withdrawal-rate","Entnahmerate","Withdrawal rate","Der Anteil eines Portfolios, der innerhalb eines Jahres entnommen wird. Eine anfängliche Entnahme von 4.000 € aus 100.000 € entspricht 4 %.","The share of a portfolio withdrawn over a year. An initial withdrawal of €4,000 from €100,000 represents 4%."],
+ ["capital-gain","Kursgewinn","Capital gain","Die positive Differenz zwischen Verkaufspreis und Einstandspreis eines Vermögenswerts, vor Kosten und Steuern. Solange du nicht verkaufst, ist der Kursgewinn nicht realisiert.","The positive difference between the sale price and cost basis of an asset, before fees and taxes. A gain remains unrealised until you sell."]
 ];
 function lexHTML(){var en=window.GK_LANG==="en",q=(($("lexQ")||{}).value||"").toLowerCase();
   var rows=LEX.slice().sort(function(a,b){return (en?a[2]:a[1]).localeCompare(en?b[2]:b[1]);}).filter(function(x){return !q||(x[1]+" "+x[2]+" "+x[3]+" "+x[4]).toLowerCase().indexOf(q)>-1;});
@@ -4719,5 +4732,68 @@ setTimeout(function(){try{plusLoad();}catch(e){}},0);
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 <!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}'></script>
 <div id="gyBox" class="gy" hidden></div>
+<script src="/embed.js"></script>
+<script>
+(function () {
+  const library = document.getElementById('calcLibrary');
+  const english = window.GK_LANG === 'en';
+  const calculators = [
+    ['Sparplan-Rechner', 'Savings plan calculator', 'sparplan-rechner', 'savings-plan-calculator'],
+    ['Inflationsrechner', 'Inflation calculator', 'inflationsrechner', 'inflation-calculator'],
+    ['Konsument oder Eigentümer?', 'Consumer or owner?', 'abo-als-aktie', 'subscription-as-investment'],
+    ['Schuldenfrei-Rechner', 'Debt-free calculator', 'schuldenfrei-rechner', 'debt-free-calculator'],
+    ['Notgroschen-Rechner', 'Emergency fund calculator', 'notgroschen-rechner', 'emergency-fund-calculator'],
+    ['Freiheitstage-Rechner', 'Freedom days calculator', 'freiheitstage-rechner', 'freedom-days-calculator'],
+    ['Schneeball oder Lawine?', 'Snowball or avalanche?', 'schneeball-lawine-rechner', 'debt-snowball-avalanche-calculator'],
+    ['4-%-Regel-Rechner', '4% rule calculator', 'vier-prozent-regel-rechner', '4-percent-rule-calculator'],
+    ['Kreditkarten-Rechner', 'Credit card payoff calculator', 'kreditkarten-rechner', 'credit-card-payoff-calculator'],
+    ['Steuern nach Wohnsitz', 'Taxes by residence', 'steuern-nach-wohnsitz', 'taxes-by-residence']
+  ];
+  const title = document.createElement('h2');
+  title.id = 'calcLibraryTitle';
+  title.textContent = english ? 'More calculators' : 'Weitere Rechner';
+  library.append(title);
+
+  for (const [nameDE, nameEN, slugDE, slugEN] of calculators) {
+    const name = english ? nameEN : nameDE;
+    const url = english ? '/en/calculators/' + slugEN + '/' : '/rechner/' + slugDE + '/';
+    const tool = document.createElement('details');
+    tool.className = 'tool';
+    const summary = document.createElement('summary');
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    summary.append(heading);
+    const content = document.createElement('div');
+    content.className = 'in';
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = english ? 'Open calculator in a new tab' : 'Rechner in neuem Tab öffnen';
+    content.append(link);
+    tool.append(summary, content);
+    library.append(tool);
+
+    tool.addEventListener('toggle', function loadCalculator() {
+      if (!tool.open) return;
+      tool.removeEventListener('toggle', loadCalculator);
+      const frame = document.createElement('iframe');
+      const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      frame.title = name;
+      frame.setAttribute('data-gk', '');
+      frame.src = url + '?embed=1&theme=' + theme;
+      content.prepend(frame);
+    });
+  }
+
+  const calendar = document.createElement('a');
+  calendar.className = 'btn ghost';
+  calendar.href = english ? '/en/dividend-calendar/' : '/dividenden-kalender/';
+  calendar.target = '_blank';
+  calendar.rel = 'noopener';
+  calendar.textContent = english ? 'Open dividend calendar (new tab)' : 'Dividenden-Kalender öffnen (neuer Tab)';
+  library.append(calendar);
+})();
+</script>
 </body>
 </html>
