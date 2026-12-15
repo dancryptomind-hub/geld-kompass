@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com https://api.country.is https://api.met.no; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Die Erde in Echtzeit · Geld-Kompass Pro</title>
 <meta name="description" content="Interaktiver Satelliten-Globus mit Tag und Nacht, Weltzeiten und Währungen.">
@@ -15,13 +15,13 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/visuals.css?v20261205c">
 <link rel="stylesheet" href="/ui.css?v=1">
-<link rel="stylesheet" href="/globus/globe.css?v4">
+<link rel="stylesheet" href="/globus/globe.css?v20261215b">
 <script src="/i18n.js"></script>
 <script src="/visuals.js?v20261205c" defer></script>
 <script defer src="/vendor/d3-geo/d3-array-3.2.4.min.js"></script>
 <script defer src="/vendor/d3-geo/d3-geo-3.1.1.min.js"></script>
-<script defer src="/globus/earth-surface.js?v3"></script>
-<script defer src="/home-globe.js?v20261206a"></script>
+<script defer src="/globus/earth-surface.js?v20261215b"></script>
+<script defer src="/home-globe.js?v20261215b"></script>
 </head>
 <body class="gk-u globe-full">
 <header class="top gk-chrome">
@@ -49,18 +49,18 @@
       </div>
 
       <div class="nomad-art">
-        <svg data-home-globe viewBox="0 0 600 400" role="group" tabindex="0" aria-label="Weltkugel durch Ziehen oder mit Pfeiltasten drehen">
+        <svg class="globe-backdrop" viewBox="0 0 600 400" aria-hidden="true" focusable="false"><defs><radialGradient id="globe-sun" cx="42%" cy="38%"><stop stop-color="#fffdf0"/><stop offset=".68" stop-color="#ffd78b"/><stop offset="1" stop-color="#e89046"/></radialGradient><radialGradient id="globe-sunlight"><stop offset=".3" stop-color="#ffc37e" stop-opacity=".35"/><stop offset="1" stop-color="#ea8a49" stop-opacity="0"/></radialGradient><radialGradient id="globe-moon" cx="38%" cy="29%"><stop stop-color="#f4efe9"/><stop offset=".65" stop-color="#a7b0c2"/><stop offset="1" stop-color="#383e5a"/></radialGradient></defs><g class="globe-sky" aria-hidden="true" fill="#eee3ff"><circle cx="47" cy="12" r="1.45" opacity="0.25"/><circle cx="178" cy="109" r="0.55" opacity="0.37"/><circle cx="309" cy="206" r="0.55" opacity="0.49"/><circle cx="440" cy="303" r="0.9" opacity="0.61"/><circle cx="571" cy="0" r="0.55" opacity="0.73"/><circle cx="102" cy="97" r="0.55" opacity="0.85"/><circle cx="233" cy="194" r="0.9" opacity="0.25"/><circle cx="364" cy="322" r="0.55" opacity="0.37"/><circle cx="495" cy="19" r="0.55" opacity="0.49"/><circle cx="26" cy="116" r="0.9" opacity="0.61"/><circle cx="157" cy="213" r="0.55" opacity="0.73"/><circle cx="288" cy="310" r="1.45" opacity="0.85"/><circle cx="419" cy="7" r="0.9" opacity="0.25"/><circle cx="550" cy="104" r="0.55" opacity="0.37"/><circle cx="81" cy="232" r="0.55" opacity="0.49"/><circle cx="212" cy="329" r="0.9" opacity="0.61"/><circle cx="343" cy="26" r="0.55" opacity="0.73"/><circle cx="474" cy="123" r="0.55" opacity="0.85"/><circle cx="5" cy="220" r="0.9" opacity="0.25"/><circle cx="136" cy="317" r="0.55" opacity="0.37"/><circle cx="267" cy="14" r="0.55" opacity="0.49"/><circle cx="398" cy="142" r="0.9" opacity="0.61"/><circle cx="529" cy="239" r="1.45" opacity="0.73"/><circle cx="60" cy="336" r="0.55" opacity="0.85"/><circle cx="191" cy="33" r="0.9" opacity="0.25"/><circle cx="322" cy="130" r="0.55" opacity="0.37"/><circle cx="453" cy="227" r="0.55" opacity="0.49"/><circle cx="584" cy="324" r="0.9" opacity="0.61"/><circle cx="115" cy="52" r="0.55" opacity="0.73"/><circle cx="246" cy="149" r="0.55" opacity="0.85"/><circle cx="377" cy="246" r="0.9" opacity="0.25"/><circle cx="508" cy="343" r="0.55" opacity="0.37"/><circle cx="39" cy="40" r="0.55" opacity="0.49"/><circle cx="170" cy="137" r="1.45" opacity="0.61"/><circle cx="301" cy="234" r="0.55" opacity="0.73"/><circle cx="432" cy="362" r="0.55" opacity="0.85"/><circle cx="563" cy="59" r="0.9" opacity="0.25"/><circle cx="94" cy="156" r="0.55" opacity="0.37"/><circle cx="225" cy="253" r="0.55" opacity="0.49"/><circle cx="356" cy="350" r="0.9" opacity="0.61"/><circle cx="487" cy="47" r="0.55" opacity="0.73"/><circle cx="18" cy="144" r="0.55" opacity="0.85"/><circle cx="149" cy="272" r="0.9" opacity="0.25"/><circle cx="280" cy="369" r="0.55" opacity="0.37"/><circle cx="411" cy="66" r="1.45" opacity="0.49"/><circle cx="542" cy="163" r="0.9" opacity="0.61"/><circle cx="73" cy="260" r="0.55" opacity="0.73"/><circle cx="204" cy="357" r="0.55" opacity="0.85"/><circle cx="335" cy="54" r="0.9" opacity="0.25"/><circle cx="466" cy="182" r="0.55" opacity="0.37"/><circle cx="597" cy="279" r="0.55" opacity="0.49"/><circle cx="128" cy="376" r="0.9" opacity="0.61"/><circle cx="259" cy="73" r="0.55" opacity="0.73"/><circle cx="390" cy="170" r="0.55" opacity="0.85"/><circle cx="521" cy="267" r="0.9" opacity="0.25"/><circle cx="52" cy="364" r="1.45" opacity="0.37"/><circle cx="183" cy="92" r="0.55" opacity="0.49"/><circle cx="314" cy="189" r="0.9" opacity="0.61"/><circle cx="445" cy="286" r="0.55" opacity="0.73"/><circle cx="576" cy="383" r="0.55" opacity="0.85"/><circle cx="107" cy="80" r="0.9" opacity="0.25"/><circle cx="238" cy="177" r="0.55" opacity="0.37"/><circle cx="369" cy="274" r="0.55" opacity="0.49"/><circle cx="500" cy="2" r="0.9" opacity="0.61"/><circle cx="31" cy="99" r="0.55" opacity="0.73"/><circle cx="162" cy="196" r="0.55" opacity="0.85"/><circle cx="293" cy="293" r="1.45" opacity="0.25"/><circle cx="424" cy="390" r="0.55" opacity="0.37"/><circle cx="555" cy="87" r="0.55" opacity="0.49"/><circle cx="86" cy="184" r="0.9" opacity="0.61"/><circle cx="217" cy="312" r="0.55" opacity="0.73"/><circle cx="348" cy="9" r="0.55" opacity="0.85"/><circle cx="479" cy="106" r="0.9" opacity="0.25"/><circle cx="10" cy="203" r="0.55" opacity="0.37"/><circle cx="141" cy="300" r="0.55" opacity="0.49"/><circle cx="272" cy="397" r="0.9" opacity="0.61"/><circle cx="403" cy="94" r="0.55" opacity="0.73"/><circle cx="534" cy="222" r="1.45" opacity="0.85"/><circle cx="65" cy="319" r="0.9" opacity="0.25"/><circle cx="196" cy="16" r="0.55" opacity="0.37"/><circle cx="327" cy="113" r="0.55" opacity="0.49"/><circle cx="458" cy="210" r="0.9" opacity="0.61"/><circle cx="589" cy="307" r="0.55" opacity="0.73"/><circle cx="120" cy="4" r="0.55" opacity="0.85"/><circle cx="251" cy="132" r="0.9" opacity="0.25"/><circle cx="382" cy="229" r="0.55" opacity="0.37"/><circle cx="513" cy="326" r="0.55" opacity="0.49"/><circle cx="44" cy="23" r="0.9" opacity="0.61"/><circle cx="175" cy="120" r="1.45" opacity="0.73"/><circle cx="306" cy="217" r="0.55" opacity="0.85"/><circle cx="513" cy="76" r="43" fill="url(#globe-sunlight)"/><circle cx="513" cy="76" r="18" fill="url(#globe-sun)"/><circle cx="104" cy="304" r="15" fill="url(#globe-moon)"/><circle cx="100" cy="301" r="3.6" fill="#8691aa" opacity=".26"/><circle cx="106" cy="309" r="2" fill="#545e77" opacity=".28"/></g></svg><svg data-home-globe viewBox="0 0 600 400" role="group" tabindex="0" aria-label="Weltkugel durch Ziehen oder mit Pfeiltasten drehen">
           <defs>
             <radialGradient id="globe-water" cx="35%" cy="25%" r="85%"><stop stop-color="#244363"/><stop offset=".55" stop-color="#132c49"/><stop offset="1" stop-color="#081527"/></radialGradient>
             <linearGradient id="globe-land" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ebcf8d"/><stop offset=".45" stop-color="#bd9c61"/><stop offset="1" stop-color="#6e725b"/></linearGradient>
             <radialGradient id="globe-shade" cx="30%" cy="28%" r="76%"><stop offset=".4" stop-color="#040d1c" stop-opacity="0"/><stop offset="1" stop-color="#040d1c" stop-opacity=".75"/></radialGradient>
-            <radialGradient id="globe-aura"><stop offset=".6" stop-color="#37abac" stop-opacity=".1"/><stop offset="1" stop-color="#37abac" stop-opacity="0"/></radialGradient>
+            
             <clipPath id="globe-cut"><circle cx="300" cy="199" r="158"/></clipPath>
           </defs>
           <ellipse cx="300" cy="367" rx="119" ry="12" fill="#030a17" opacity=".4"/>
-          <circle cx="300" cy="199" r="195" fill="url(#globe-aura)"/>
-          <ellipse cx="300" cy="199" rx="224" ry="63" transform="rotate(-24 300 199)" fill="none" stroke="#c9a969" stroke-opacity=".19"/>
-          <circle cx="300" cy="199" r="174" fill="none" stroke="#d8b875" stroke-opacity=".15" stroke-dasharray="1 9"/>
+          
+          
+          
           <circle cx="300" cy="199" r="158" fill="url(#globe-water)"/>
           <g clip-path="url(#globe-cut)">
             <path data-globe-grid fill="none" stroke="#8baeb8" stroke-opacity=".18" stroke-width=".7"/>
@@ -83,12 +83,12 @@
     <aside class="earth-panel" aria-label="Ausgewählte Stadt und Städteverzeichnis">
       <div class="earth-selected">
         <div class="globe-readout" data-globe-readout aria-live="polite">
-          <div class="er-city"><small>Stadt</small><b data-globe-city>Lissabon</b></div>
-          <div class="er-country"><small>Land</small><b data-globe-country-name>Portugal</b></div>
-          <div class="er-cur"><small>Währung</small><b data-globe-currency>EUR</b></div>
+          <div class="er-city"><small>Stadt</small><b data-globe-city>—</b></div>
+          <div class="er-country"><small>Land</small><b data-globe-country-name>—</b></div>
+          <div class="er-cur"><small>Währung</small><b data-globe-currency>—</b></div>
         </div>
 
-        <div class="globe-details" data-globe-details>
+        <p class="globe-location" data-globe-location role="status"></p><div class="globe-details" data-globe-details><div><small data-earth-en="Temperature at selected city">Temperatur am gewählten Ort</small><b data-geo-temp>—</b><a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a></div>
           <div class="ed-time">
             <small data-earth-en="Local time">Ortszeit</small>
             <b data-geo-clock></b>

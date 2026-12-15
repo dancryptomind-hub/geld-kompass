@@ -119,3 +119,18 @@ body.gk-u.globe-full>main.earth-shell{max-width:1360px!important;margin:0 auto;p
   .globe-full .globe-details .ed-time b{grid-row:auto;font-size:26px}
   .globe-full .globe-tabs button{grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;padding:8px 10px}
 }
+
+.lp-globe .nomad-art,.globe-full .nomad-art{
+  background:radial-gradient(ellipse at 74% 17%,#79404650,transparent 34%),
+    radial-gradient(ellipse at 27% 74%,#6342a35c,transparent 49%),
+    linear-gradient(145deg,#070710,#120c23 52%,#050811);
+  border-radius:18px;
+}
+.globe-sky{pointer-events:none}
+.globe-location{color:var(--muted,#708096);font-size:.82rem;margin:.4rem 0}
+.globe-location:empty{display:none}
+.globe-details a{color:inherit;text-decoration:underline}
+
+.nomad-art .globe-backdrop{position:absolute;inset:0 0 auto;width:100%;height:auto;pointer-events:none}
+.nomad-art .earth-surface{z-index:1}
+.nomad-art [data-home-globe]{position:relative;z-index:2}
