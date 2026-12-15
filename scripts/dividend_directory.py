@@ -8,6 +8,8 @@ import csv
 import datetime as dt
 import io
 import json
+import re
+from collections import Counter
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlparse
@@ -77,6 +79,68 @@ def refresh_nasdaq():
         save_snapshot("nasdaq", nasdaq_snapshot(text))
     except (URLError, TimeoutError, KeyError, TypeError, ValueError) as exc:
         print(f"Nasdaq directory refresh failed; previous snapshot retained: {exc}")
+
+
+
+# Public fund holdings provide broad coverage, with a distinct source label.
+RUSSELL_FUNDS = {
+    "r1000": ("IWB", 239707, "ishares-russell-1000-etf"),
+    "r2000": ("IWM", 239710, "ishares-russell-2000-etf"),
+}
+US_EXCHANGES = {"NASDAQ", "NYSE", "NYSE Arca", "NYSE American", "Cboe BZX", "Nyse Mkt Llc"}
+
+
+def fund_snapshot(market, text, source):
+    fund = RUSSELL_FUNDS[market][0]
+    records = csv.reader(io.StringIO(text))
+    date, header = None, None
+    for header in records:
+        if header and header[0] == "Ticker":
+            break
+        if header and header[0] == "Fund Holdings as of":
+            date = header[1]
+    if date is None or not header or header[0] != "Ticker":
+        raise ValueError(f"{fund}: missing holdings header or date")
+    as_of = dt.datetime.strptime(date, "%b %d, %Y").date().isoformat()
+    rows = []
+    for record in records:
+        if not record:
+            break
+        if len(record) != len(header):
+            raise ValueError(f"{fund}: malformed fund holdings row")
+        item = dict(zip(header, record))
+        if item["Asset Class"] != "Equity":
+            continue
+        symbol, name = item["Ticker"], item["Name"]
+        if not symbol or not name:
+            raise ValueError(f"{fund}: missing ticker or name")
+        row = {"s": symbol, "n": name, "c": item["Location"]}
+        if item["Exchange"] in US_EXCHANGES and re.fullmatch(r"[A-Z0-9]+(?:[ .-][A-Z])?", symbol):
+            row["d"] = symbol.replace(" ", "-").replace(".", "-")
+        rows.append(row)
+    low, high = MARKETS[market]
+    if not low <= len(rows) <= high or len({(r["s"], r["n"]) for r in rows}) != len(rows):
+        raise ValueError(f"{fund}: unexpected count or duplicate security ({len(rows)})")
+    symbol_counts = Counter(row["s"] for row in rows)
+    for row in rows:
+        if symbol_counts[row["s"]] > 1:
+            row.pop("d", None)
+    rows.sort(key=lambda row: (row["n"].casefold(), row["s"]))
+    return {"asOf": as_of, "source": source, "fund": fund, "rows": rows}
+
+
+def refresh_russell_funds():
+    for market, (fund, product, slug) in RUSSELL_FUNDS.items():
+        current = json.loads(TARGET.read_text(encoding="utf-8")).get(market) if TARGET.exists() else None
+        if current and not current.get("fund"):
+            continue
+        source = f"https://www.blackrock.com/us/individual/products/{product}/{slug}/latest-holdings.csv"
+        try:
+            with urlopen(source, timeout=25) as response:
+                text = response.read(3_000_000).decode("utf-8-sig")
+            save_snapshot(market, fund_snapshot(market, text, source))
+        except (URLError, TimeoutError, KeyError, TypeError, ValueError, StopIteration, csv.Error) as exc:
+            print(f"{fund} directory refresh failed; previous snapshot retained: {exc}")
 
 
 if __name__ == "__main__":
