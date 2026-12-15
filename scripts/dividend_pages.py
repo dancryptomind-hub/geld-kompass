@@ -113,6 +113,12 @@ def page(lang):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(bc_ld, ensure_ascii=False)}</script>
 <style>.mf{{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}}.mf button{{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(219,227,250,.18);font-size:.85rem}}.mf button.on{{background:#e3b55a;color:#0e1730;border-color:#e3b55a;font-weight:700}}
+#marketDirectory label{{display:block;font-weight:700;margin-top:12px}}
+#marketDirectory select,#marketQuery{{width:100%;max-width:440px;padding:8px 10px;font:inherit}}
+#marketDirectory ul{{list-style:none;padding:0}}
+#marketDirectory li{{border-bottom:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}}
+#marketDirectory li p{{margin:2px 0}}
+#marketDirectory [hidden]{{display:none}}
 #dq{{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(219,227,250,.18);background:rgba(255,255,255,.04);color:inherit;font:inherit;margin-bottom:8px}}
 .dt{{width:100%;border-collapse:collapse}}.dt td,.dt th{{padding:10px 6px;border-bottom:1px solid rgba(219,227,250,.1);vertical-align:top;text-align:left}}.dt .n{{text-align:right;white-space:nowrap}}.dt th{{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7}}
 .ent{{display:flex;gap:10px;align-items:flex-start}}.ent img{{border-radius:7px;background:#fff;flex:none}}.ent .lg{{width:28px;height:28px;border-radius:7px;background:rgba(227,181,90,.2);display:grid;place-items:center;font-weight:800;flex:none}}.ent small{{display:block;opacity:.7;font-size:.78rem}}.ent .inf{{opacity:.8;margin-top:4px;max-width:46ch}}
@@ -123,6 +129,21 @@ def page(lang):
 <script src="/i18n.js"></script><link rel=stylesheet href=/visuals.css?v20261104a><script src=/visuals.js?v20261104a></script></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Geld-<span>Kompass</span> <span class="pro">Pro</span></b></a><nav><a href="{app}">{"Zum Geld-Kompass Pro" if de else "Open the Geld-Kompass Pro"}</a> · {other}</nav></div></header>
 <main class="wrap"><div class="eyebrow">{t["eyebrow"]}</div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
+<details class="card" id="marketDirectory">
+<summary><strong>{"Unternehmen nach Börse oder Index suchen" if de else "Find companies by exchange or index"}</strong></summary>
+<p>{"Das Verzeichnis enthält auch Werte ohne erfasste Dividende. Bei einer vorhandenen Ausschüttung zeigen die Monate den Ex-Tag." if de else "The directory also lists securities without recorded payouts. When payout data is available, the months refer to the ex-dividend date."}</p>
+<label for="marketIndex">{"Börse oder Index" if de else "Exchange or index"}</label>
+<select id="marketIndex">
+<option value="nasdaq">Nasdaq</option><option value="r1000">Russell 1000</option>
+<option value="r2000">Russell 2000</option><option value="sxxp">STOXX Europe 600</option>
+</select>
+<label for="marketQuery">{"Name, Kürzel oder ISIN" if de else "Name, ticker or ISIN"}</label>
+<input id="marketQuery" type="search">
+<p id="marketStatus" role="status"></p>
+<a id="marketSource" hidden target="_blank" rel="noopener noreferrer">{"Datenquelle" if de else "Data source"}</a>
+<ul id="marketResults"></ul>
+<button id="marketMore" type="button" hidden>{"Weitere anzeigen" if de else "Show more"}</button>
+</details>
 <div class="mf" id="mf"><button type="button" data-f="0" class="on">{t["all"]}</button>{months}</div>
 <input id="dq" type="search" placeholder="{t["q"]}" aria-label="{t["q"]}">
 <div style="overflow-x:auto"><table class="dt"><thead><tr><th>{t["th"][0]}</th><th>{t["th"][1]}</th><th class="n">{t["th"][2]}<br><small>{t["per"]}</small></th><th class="n">{t["th"][3]}</th></tr></thead><tbody id="dtb">{"".join(trs)}</tbody></table></div>
@@ -134,6 +155,7 @@ def page(lang):
 <script>(function(){{var f=0,q="",rows=[].slice.call(document.querySelectorAll("#dtb tr"));function run(){{rows.forEach(function(r){{var ok=(!f||(" "+r.getAttribute("data-m")+" ").indexOf(" "+f+" ")>-1)&&(!q||r.getAttribute("data-q").indexOf(q)>-1);r.style.display=ok?"":"none";}});}}
 document.getElementById("mf").addEventListener("click",function(e){{var b=e.target.closest("button");if(!b)return;f=+b.getAttribute("data-f");[].forEach.call(this.children,function(x){{x.classList.toggle("on",x===b);}});run();}});
 document.getElementById("dq").addEventListener("input",function(e){{q=e.target.value.toLowerCase().trim();run();}});var m=(location.hash.match(/m=(\\d+)/)||[])[1];if(m){{var b=document.querySelector('#mf [data-f="'+m+'"]');if(b)b.click();}}}})();</script>
+<script src="/dividenden-kalender/market-directory.js" defer></script>
 <script src="/partner.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>'''
