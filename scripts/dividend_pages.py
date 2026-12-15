@@ -57,6 +57,25 @@ def rows():
     return out
 
 
+def market_summary(lang):
+    file = os.path.join(ROOT, "dividenden-kalender", "market-directory.json")
+    if not os.path.isfile(file):
+        return ""
+    data = J("dividenden-kalender/market-directory.json")
+    labels = {"nasdaq": "Nasdaq", "sxxp": "STOXX Europe 600", "r1000": "Russell 1000", "r2000": "Russell 2000"}
+    parts = []
+    for market, label in labels.items():
+        snapshot = data.get(market)
+        if not snapshot:
+            continue
+        number = num(len(snapshot["rows"]), lang, 0)
+        unit = ("Wertpapiere" if lang == "de" else "securities")
+        if snapshot.get("fund"):
+            unit = ("Aktienpositionen im ETF " if lang == "de" else "equity holdings in ETF ") + snapshot["fund"]
+        parts.append(f"<li><strong>{esc(label)}</strong> · {number} {esc(unit)}</li>")
+    return '<ul class="market-overview">' + "".join(parts) + "</ul>" if parts else ""
+
+
 def page(lang):
     R = rows()
     de = lang == "de"
@@ -65,13 +84,13 @@ def page(lang):
     monthly = [r for r in R if len(r["m"]) >= 12]
     t = {
         "title": "Dividenden-Kalender: Wer zahlt wann? Monate, Rendite, Dividenden-Könige | Geld-Kompass Pro" if de else "Dividend calendar: who pays when? Months, yield, Dividend Kings | Geld-Kompass Pro",
-        "desc": f"Kostenloser Dividenden-Kalender für {len(R)} Aktien und ETFs: in welchem Monat gezahlt wird, Dividendenrendite, Monatszahler, Dividenden-Könige und Aristokraten. Wöchentlich aktualisiert." if de else f"Free dividend calendar for {len(R)} stocks and ETFs: which month they pay, dividend yield, monthly payers, Dividend Kings and Aristocrats. Updated weekly.",
+        "desc": f"Dividenden-Kalender mit Ausschüttungsdaten zu {len(R)} Aktien und ETFs. Ex-Dividendenmonate, Rendite, Könige und Aristokraten." if de else f"Dividend calendar with payout data for {len(R)} stocks and ETFs. Ex-dividend months, yields, Dividend Kings and Aristocrats.",
         "eyebrow": "Kostenloser Dividenden-Kalender" if de else "Free dividend calendar",
         "h1": "Dividenden-Kalender: Wer zahlt wann?" if de else "Dividend calendar: who pays when?",
-        "lead": (f"{len(R)} Aktien und ETFs mit ihren Zahlungsmonaten, der Dividende der letzten 12 Monate und der Rendite zum aktuellen Kurs. Tippe auf einen Monat, um nur die Zahler dieses Monats zu sehen. Stand: {upd}." if de else
-                 f"{len(R)} stocks and ETFs with their payment months, the dividend of the last 12 months and the yield at the current price. Tap a month to see only that month’s payers. Updated: {upd}."),
+        "lead": (f"Für {len(R)} Aktien und ETFs sind Ausschüttungen erfasst. Die Monatsansicht zeigt den Ex-Tag, der tatsächliche Zahltag kann in einem anderen Monat liegen. Stand der Ausschüttungsdaten: {upd}." if de else
+                 f"Payout data is available for {len(R)} stocks and ETFs. The month filter uses the ex-dividend date, and the actual payment can fall in a different month. Payout data as of {upd}."),
         "all": "Alle" if de else "All", "q": "Name oder Kürzel suchen" if de else "Search name or ticker",
-        "th": ["Wertpapier", "Zahlungsmonate", "Dividende / Jahr", "Rendite"] if de else ["Security", "Payment months", "Dividend / year", "Yield"],
+        "th": ["Wertpapier", "Ex-Dividendenmonate", "Dividende / 12 Monate", "Rendite"] if de else ["Security", "Ex-dividend months", "Dividend / 12 months", "Yield"],
         "per": "je Anteil, in Euro" if de else "per share, in euro",
         "cta_b": "Deinen eigenen Dividenden-Kalender planen" if de else "Plan your own dividend calendar",
         "cta_s": "Trag deine Aktien im kostenlosen Geld-Kompass Pro ein: Du siehst Monat für Monat, wie viel passives Einkommen kommt. Ohne Anmeldung." if de else "Add your stocks to the free Geld-Kompass Pro and see month by month how much passive income arrives. No sign-up.",
@@ -81,12 +100,12 @@ def page(lang):
             ("Was ist ein Dividenden-Aristokrat?", "Ein Unternehmen aus dem US-Index S&P 500 mit mindestens 25 Jahren ununterbrochener Dividendenerhöhung, zum Beispiel Realty Income, McDonald’s oder ExxonMobil."),
             ("Welche Aktien zahlen monatlich?", (", ".join(r["n"] for r in monthly) or "In dieser Liste keine") + ". Mit drei Quartalszahlern, die in unterschiedlichen Monaten zahlen, kommt ebenfalls jeden Monat Geld."),
             ("Wie wird die Rendite berechnet?", "Summe der Ausschüttungen der letzten 12 Monate je Anteil, umgerechnet in Euro, geteilt durch den aktuellen Kurs. Künftige Dividenden können sinken oder ausfallen."),
-            ("Wie plane ich jeden Monat Dividenden?", "Kombiniere Werte mit unterschiedlichen Zahlungsmonaten, zum Beispiel Quartalszahler aus Januar/April/Juli/Oktober, Februar/Mai/August/November und März/Juni/September/Dezember. Im Geld-Kompass Pro siehst du das Ergebnis für dein Depot.")] if de else
+            ("Wie plane ich jeden Monat Dividenden?", "Prüfe in den Bekanntmachungen der Unternehmen die tatsächlichen Zahltage. Der Ex-Tag in dieser Tabelle zeigt, ab wann ein Kauf keinen Anspruch auf die angekündigte Dividende mehr gibt.")] if de else
            [("What is a Dividend King?", f"A company that has raised its dividend for at least 50 consecutive years. In this list: {', '.join(r['n'] for r in kings)}. It shows a very stable business but does not guarantee future increases."),
             ("What is a Dividend Aristocrat?", "A company in the US S&P 500 index with at least 25 consecutive years of dividend increases, for example Realty Income, McDonald’s or ExxonMobil."),
             ("Which stocks pay monthly?", (", ".join(r["n"] for r in monthly) or "None in this list") + ". Three quarterly payers paying in different months also give you money every month."),
             ("How is the yield calculated?", "Sum of the last 12 months of payouts per share, converted to euro, divided by the current price. Future dividends may fall or be cancelled."),
-            ("How do I get dividends every month?", "Combine holdings with different payment months, e.g. quarterly payers in Jan/Apr/Jul/Oct, Feb/May/Aug/Nov and Mar/Jun/Sep/Dec. The Geld-Kompass Pro shows the result for your portfolio.")])
+            ("How do I get dividends every month?", "Check the payment dates in company announcements. The ex-dividend dates in this table show when buying the stock no longer entitles you to the announced dividend.")])
     trs = []
     for r in R:
         name = r["n"] if de else r["n"].replace("(ausschüttend)", "(distributing)").replace("(thesaurierend)", "(accumulating)")
@@ -132,6 +151,7 @@ def page(lang):
 <details class="card" id="marketDirectory">
 <summary><strong>{"Unternehmen nach Börse oder Index suchen" if de else "Find companies by exchange or index"}</strong></summary>
 <p>{"Das Verzeichnis enthält auch Werte ohne erfasste Dividende. Bei einer vorhandenen Ausschüttung zeigen die Monate den Ex-Tag." if de else "The directory also lists securities without recorded payouts. When payout data is available, the months refer to the ex-dividend date."}</p>
+{market_summary(lang)}
 <label for="marketIndex">{"Börse oder Index" if de else "Exchange or index"}</label>
 <select id="marketIndex">
 <option value="nasdaq">Nasdaq</option><option value="r1000">Russell 1000</option>
@@ -144,6 +164,7 @@ def page(lang):
 <ul id="marketResults"></ul>
 <button id="marketMore" type="button" hidden>{"Weitere anzeigen" if de else "Show more"}</button>
 </details>
+<p><a href="{"/app/#lexikon" if de else "/app/?lang=en#lexikon"}">{"Dividendenbegriffe im Glossar" if de else "Dividend terms in the glossary"}</a></p>
 <div class="mf" id="mf"><button type="button" data-f="0" class="on">{t["all"]}</button>{months}</div>
 <input id="dq" type="search" placeholder="{t["q"]}" aria-label="{t["q"]}">
 <div style="overflow-x:auto"><table class="dt"><thead><tr><th>{t["th"][0]}</th><th>{t["th"][1]}</th><th class="n">{t["th"][2]}<br><small>{t["per"]}</small></th><th class="n">{t["th"][3]}</th></tr></thead><tbody id="dtb">{"".join(trs)}</tbody></table></div>
