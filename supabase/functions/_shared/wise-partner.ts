@@ -1,10 +1,10 @@
-// Wise-Zahlung → Partnerbuchung (nur 5-/10-Jahres-Pakete von Plus). Gleiche Regeln wie Karte und Krypto:
+// Wise-Zahlung → Partnerbuchung (5-/10-Jahres-Pakete von Plus, Arbeitsbuch, Freiheits-Report). Gleiche Regeln wie Karte und Krypto:
 // Staffelsatz × Netto, einmalig je Kauf, 30-Tage-Prüfung, Erstattung = Minusbuchung.
 // Wise-Zahlungen laufen ohne Umsatzsteuer und ohne Abzug: Netto = Betrag (wie bei Krypto).
-// Kennungen: Rechnung = "wise:<Referenz>", Empfehlung = "wise-sub:<Nutzer>:plus-pass:<Referenz>".
+// Kennungen: Rechnung = "wise:<Referenz>", Empfehlung = "wise-sub:<Nutzer|guest>:once:<Referenz>".
 import { sql } from "./billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./whitelabel-partner.ts";
-import { isOneTimePass } from "../../../whitelabel-partner-policy.mjs";
+import { isOneTimeItem, oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
 
 export type WisePaymentRow = {
   reference: string; user_id: string | null; email: string | null; item: string; amount_cents: number; currency: string;
@@ -12,13 +12,13 @@ export type WisePaymentRow = {
 };
 
 export function wisePartnerParams(row: WisePaymentRow, livemode = true) {
-  if (!isOneTimePass(row.item) || !row.partner_code || !row.user_id || !row.wise_transfer_id || row.currency !== "EUR") return null;
+  if (!isOneTimeItem(row.item) || !row.partner_code || (!row.user_id && !row.email) || !row.wise_transfer_id || row.currency !== "EUR") return null;
   const paidAtIso = row.paid_at ? new Date(row.paid_at).toISOString() : new Date().toISOString();
   const base = {
     partnerCodeRaw: row.partner_code,
-    stripeSubscriptionId: `wise-sub:${row.user_id}:plus-pass:${row.reference}`,
-    stripeCustomerId: `wise-cust:${row.user_id}:plus-pass:${row.reference}`,
-    customerUserId: row.user_id,
+    stripeSubscriptionId: `wise-sub:${row.user_id ?? "guest"}:once:${row.reference}`,
+    stripeCustomerId: `wise-cust:${row.user_id ?? "guest"}:once:${row.reference}`,
+    customerUserId: row.user_id ?? null,
     customerEmail: row.email,
     companyTaxId: null as string | null,
     companyLabel: row.email,
@@ -27,6 +27,7 @@ export function wisePartnerParams(row: WisePaymentRow, livemode = true) {
     livemode,
     stripeEventId: `wise:${row.reference}`,
     campaign: row.partner_campaign || null,
+    onceNote: oneTimeNote(row.item),
   };
   return {
     base,

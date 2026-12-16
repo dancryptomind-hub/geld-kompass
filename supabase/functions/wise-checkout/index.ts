@@ -2,9 +2,8 @@
 // → Wise Business Zahlungsanweisung (Payment Link oder Banküberweisung mit eindeutiger Referenz).
 // Stripe (billing-checkout) bleibt vollständig unverändert erhalten.
 import { handle, json, HttpError, readJson, rateLimit, sql, userFrom } from "../_shared/billing.ts";
-import { isOneTimePass, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
-import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
-import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
+import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
+import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { buildWiseReference, resolveWiseInstruction, wiseCatalogItem, wiseEnabledError, whiteLabelWiseItem } from "../_shared/wise.ts";
 
 Deno.serve(handle(async (req) => {
@@ -43,16 +42,11 @@ Deno.serve(handle(async (req) => {
     if(live[0]&&(live[0].provider!=='wise'||live[0].plan!==body.plan))return json(req,{already:true,plan:live[0].plan});
   }
 
-  // Partner-Programm: Empfehlungscode nur für Plus-5-/10-Jahres-Pakete; ein ungültiger Code ändert den Kauf nicht.
+  // Partner-Programm: Empfehlungscode für Einmalprodukte (Pässe, Arbeitsbuch, Report); ein ungültiger Code ändert den Kauf nicht.
   let partnerCode: string | null = null;
   const partnerCampaign = normalizeCampaign(body.partner_campaign) || null;
-  if (!wl && user && body.partner_ref && isOneTimePass(found.key)) {
-    const store = pgPartnerStore();
-    if (await isPartnerPilotActive(store).catch(() => false)) {
-      const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
-        .validateCheckoutReferral({ rawPartnerCode: body.partner_ref, buyerUser: { id: user.id, email: user.email }, plan: "plus" }).catch(() => null);
-      if (validated) partnerCode = validated.partnerCode;
-    }
+  if (!wl && isOneTimeItem(found.key)) {
+    partnerCode = await resolveOneTimePartner(body.partner_ref, user && user.email_confirmed_at ? { id: user.id, email: user.email } : null).catch(() => null);
   }
 
   const reference = buildWiseReference(found.item.code);

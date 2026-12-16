@@ -102,3 +102,16 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
   assertM.match(terms, /Werbehinweis/, 'Werbehinweis bleibt in den Bedingungen (DE)');
   assertM.match(terms, /advertising disclosure/, 'Werbehinweis bleibt in den Bedingungen (EN)');
 }
+
+// Dan 13.12.2026: Arbeitsbuch und Report schicken den Partnercode mit zur Kasse (Karte, Wise; Krypto macht crypto-pay.js).
+{
+  const { readFileSync } = await import('node:fs');
+  const assertM = (await import('node:assert/strict')).default;
+  for (const f of ['arbeitsbuch/index.html', 'en/workbook/index.html']) {
+    const h = readFileSync(f, 'utf8');
+    assertM.match(h, /<script src="\/partner-ref\.js" defer><\/script>/, `${f}: Code aus dem Link wird gemerkt`);
+    assertM.match(h, /GK_billingCall\('billing-checkout',\{body:Object\.assign\(\{item:'workbook'[^)]*\},gkp\(\)\)\}\)/, `${f}: Stripe-Aufruf schickt partner_ref`);
+    assertM.match(h, /GK_billingCall\('wise-checkout',\{body:Object\.assign\(\{item:'workbook'[^)]*\},gkp\(\)\)\}\)/, `${f}: Wise-Aufruf schickt partner_ref`);
+  }
+  assertM.match(readFileSync('app/index.html', 'utf8'), /item:"report"[^}]*\},\(function\(\)\{try\{var v=String\(localStorage\.getItem\("gk-wl-partner-ref"\)/, 'App: Report-Kauf schickt partner_ref');
+}

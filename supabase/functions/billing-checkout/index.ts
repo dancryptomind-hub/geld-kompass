@@ -1,6 +1,7 @@
 // POST {item: "plus_monthly"|"plus_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
 // Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
-import { isOneTimePass, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
+import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
+import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
 import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE } from "../_shared/billing.ts";
 
@@ -63,9 +64,11 @@ Deno.serve(handle(async (req) => {
     trialDays = Number(r.trial_days) || 0;
   }
   if (guestPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
-  // Partner-Programm: Empfehlungscode nur für Plus-Abos (nie für Arbeitsbuch, Report oder Einmal-Pässe); ungültige Codes ändern den Kauf nicht.
+  // Partner-Programm: Empfehlungscode für Plus-Abos; Einmalprodukte (Pässe, Arbeitsbuch, Report) auch mit schon bestehender Empfehlung des Käufers. Ungültige Codes ändern den Kauf nie.
   let partnerCode: string | null = null;
-  if ((item === "plus_monthly" || item === "plus_yearly" || isOneTimePass(item)) && body.partner_ref) {
+  if (isOneTimeItem(item)) {
+    partnerCode = await resolveOneTimePartner(body.partner_ref, user && user.email_confirmed_at ? { id: user.id, email: user.email } : null).catch(() => null);
+  } else if ((item === "plus_monthly" || item === "plus_yearly") && body.partner_ref) {
     const store = pgPartnerStore();
     if (await isPartnerPilotActive(store).catch(() => false)) {
       const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
