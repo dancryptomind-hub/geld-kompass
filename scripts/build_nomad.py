@@ -92,6 +92,8 @@ def page(lang):
 <h2>{esc(t['cmp_h'])}</h2><p class="desc">{esc(t['cmp_sub'])}</p><div class="nm-cmp">{''.join('<a href="%s"><b>%s →</b><span>%s</span></a>' % (u, esc(n), esc(s)) for n, s, u in t['cmps'])}</div>
 <p class="note">{t['fx']}</p>
 <div data-partner="fx" hidden></div>
+<div data-partner="nomad" hidden></div>
+<div data-partner="esim" hidden></div>
 <h2>{esc(t['faqh'])}</h2>{faq}
 </main>
 <footer><div class="wrap">{t['foot']}</div></footer>
