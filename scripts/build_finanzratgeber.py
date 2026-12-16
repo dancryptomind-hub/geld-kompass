@@ -1013,8 +1013,32 @@ ARTICLES = [
 ]
 
 
+EN_SLUGS = {
+    'notgroschen-berechnen': 'emergency-fund',
+    'schulden-abbauen-schneeball-lawine': 'debt-snowball-vs-avalanche',
+    'inflation-und-kaufkraft': 'inflation-and-purchasing-power',
+    'etf-sparplan-verstehen': 'etf-savings-plan',
+    'vier-prozent-regel-entnahmeplan': 'four-percent-rule-withdrawal-plan',
+}
+
+
 def render_article(a):
     url = BASE + 'ratgeber/' + a['slug'] + '/'
+    en_slug = EN_SLUGS.get(a['slug'])
+    en_url = BASE + 'en/guides/' + en_slug + '/' if en_slug else ''
+    hreflang = (
+        f'<link rel="alternate" hreflang="de" href="{url}">'
+        f'<link rel="alternate" hreflang="en" href="{en_url}">'
+        f'<link rel="alternate" hreflang="x-default" href="{url}">'
+    ) if en_url else ''
+    header_html = (
+        '<header class="top gk-chrome"><div class="wrap">'
+        '<a class="logo" href="/">' + LOGO + '<b>Geld-<span>Kompass</span> <span class="pro">Pro</span></b></a>'
+        '<nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a>'
+        + (f'<a class="langsw" href="/en/guides/{en_slug}/?lang=en" hreflang="en">English</a>' if en_slug else '')
+        + '<a class="navapp" href="/app/"><span class="l">App öffnen</span><span class="s">App</span></a></nav>'
+        '</div></header>'
+    )
     stand_iso = a.get('stand_iso', STAND_ISO)
     stand_de = a.get('stand_de', STAND_DE)
     art_ld = {
@@ -1059,7 +1083,7 @@ def render_article(a):
     return f"""<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(a['title'])} | Geld-Kompass Pro</title><meta name="description" content="{esc(a['desc'])}">
-<link rel="canonical" href="{url}"><meta name="theme-color" content="#0E1730">
+<link rel="canonical" href="{url}">{hreflang}<meta name="theme-color" content="#0E1730">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(a['title'])}"><meta property="og:description" content="{esc(a['desc'])}"><meta property="og:url" content="{url}"><meta property="og:locale" content="de_DE"><meta property="og:image" content="{BASE}screens/desktop-de.webp">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(a['title'])}"><meta name="twitter:description" content="{esc(a['desc'])}"><meta name="twitter:image" content="{BASE}screens/desktop-de.webp">
 <link rel="stylesheet" href="/rechner/rechner.css"><link rel="manifest" href="/manifest.webmanifest">
@@ -1069,7 +1093,7 @@ def render_article(a):
 <script type="application/ld+json">{json.dumps(faq_ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(bc_ld, ensure_ascii=False)}</script>
 {VIS}<link rel="stylesheet" href="/ui.css?v=1"></head><body>
-{HEADER}
+{header_html}
 <main class="wrap">
 <nav class="rg-bc" aria-label="Brotkrumen"><a href="/">Startseite</a><span aria-hidden="true">›</span><a href="/ratgeber/">Ratgeber</a><span aria-hidden="true">›</span><span>{esc(a['short'])}</span></nav>
 <div class="eyebrow">Ratgeber · Finanzgrundlagen</div>
