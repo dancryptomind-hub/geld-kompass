@@ -49,7 +49,9 @@ def main():
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,follow">
 <title>{h(title)} | {brand}</title>
+<link rel="stylesheet" href="/visuals.css">
 <link rel="stylesheet" href="/partner-demo/demo.css">
+<script defer src="/visuals.js"></script>
 <script defer src="/embed.js"></script>
 </head>
 <body>
