@@ -6,6 +6,9 @@ import { handle, json, HttpError, readJson, rateLimit, sql, userFrom, CATALOG } 
 import { whiteLabelWiseItem } from "../_shared/wise.ts";
 import { addressFor, buildCryptoReference, decimalsFor, eurRate, formatUnits, NETWORKS, paymentUri, quoteUnits, WINDOW_MIN, type Asset, type Network } from "../_shared/crypto.ts";
 import { latestBlock } from "../_shared/crypto-chain.ts";
+import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
+import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
+import { cryptoPartnerProduct } from "../_shared/crypto-partner.ts";
 
 const PRODUCTS = ["workbook", "report", "plus_yearly", "plus_5y", "plus_10y"] as const;
 
@@ -47,6 +50,17 @@ Deno.serve(handle(async (req) => {
       }
     }
   }
+  // Partner-Programm: Empfehlungscode nur für Plus-Jahr und White-Label; ein ungültiger Code ändert den Kauf nicht.
+  let partnerCode: string | null = null;
+  const product = cryptoPartnerProduct({ item, plan, interval });
+  if (product && body.partner_ref && user) {
+    const store = pgPartnerStore();
+    if (await isPartnerPilotActive(store).catch(() => false)) {
+      const validated = await new PartnerPilotEngine(store, isPartnerSandboxAllowed())
+        .validateCheckoutReferral({ rawPartnerCode: body.partner_ref, buyerUser: { id: user.id, email: user.email }, plan: product.plan }).catch(() => null);
+      if (validated) partnerCode = validated.partnerCode;
+    }
+  }
   const email = confirmed ? user!.email!.toLowerCase() : String(body.email || "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw new HttpError(400, "email_required");
   if (user) await rateLimit(req, "crypto_checkout_user", 20, 3600, user.id);
@@ -76,8 +90,8 @@ Deno.serve(handle(async (req) => {
     const units = quoteUnits(asset, decimals, amountCents, rate, tag);
     const amountText = formatUnits(units, decimals);
     try {
-      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at)
-        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires})`;
+      await sql()`insert into billing.crypto_payments(reference,user_id,email,item,amount_cents,asset,network,address,amount_units,decimals,amount_text,rate_eur,scan_from,lang,plan,interval,whitelabel_checkout_id,expires_at,partner_code)
+        values(${reference},${user?.id ?? null},${email},${item},${amountCents},${asset},${network},${address},${units.toString()},${decimals},${amountText},${rate},${scanFrom},${lang},${plan},${interval},${checkoutId},${expires},${partnerCode})`;
     } catch (e) {
       if (String((e as Error).message).includes("crypto_payments_open_amount_idx")) continue;
       throw e;

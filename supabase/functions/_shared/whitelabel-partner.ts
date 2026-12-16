@@ -134,6 +134,11 @@ export interface LedgerEntryRecord {
   payoutId: string | null;
   isTest: boolean;
   note: string | null;
+  // Herkunft der Zahlung. Krypto: payment_ref = Transaktion, fx_* = Münze und Kurs der Bestellung.
+  paymentProvider?: "stripe" | "crypto";
+  paymentRef?: string | null;
+  fxAsset?: string | null;
+  fxRateEur?: number | null;
   createdAt: string;
   approvedAt: string | null;
   paidAt: string | null;
@@ -165,6 +170,8 @@ export interface PartnerStore {
   findPartnerByCode(code: string): Promise<PartnerRecord | null>;
   findPartnerById(id: string): Promise<PartnerRecord | null>;
   hasExistingWhiteLabelHistory(params: {
+    // Lizenzen, die erst nach diesem Zeitpunkt entstanden sind, stammen aus dem gerade gebuchten Kauf (Krypto) und zählen nicht als Vorgeschichte.
+    ignoreLicensesCreatedAfter?: string | null;
     stripeCustomerId?: string | null;
     userId?: string | null;
     email?: string | null;
@@ -304,6 +311,7 @@ export class PartnerPilotEngine {
     interval?: "month" | "year";
     livemode: boolean;
     stripeEventId: string;
+    ignoreLicensesCreatedAfter?: string | null;
   }): Promise<{ referral: ReferralRecord | null; reason?: string }> {
     const existingBySub = await this.store.findReferralBySubscription(params.stripeSubscriptionId);
     const incomingCode = normalizePartnerCode(params.partnerCodeRaw);
@@ -407,6 +415,7 @@ export class PartnerPilotEngine {
       userId: params.customerUserId,
       email: params.customerEmail,
       excludeSubscriptionId: params.stripeSubscriptionId,
+      ignoreLicensesCreatedAfter: params.ignoreLicensesCreatedAfter || null,
     });
     if (existingCustomer) {
       await this.store.logAudit({
@@ -557,6 +566,8 @@ export class PartnerPilotEngine {
       created?: number;
     };
     paidAtIso?: string;
+    ignoreLicensesCreatedAfter?: string | null;
+    payment?: { provider: "stripe" | "crypto"; ref?: string | null; fxAsset?: string | null; fxRateEur?: number | null };
   }, attempt = 0): Promise<{ booked: boolean; duplicate?: boolean; reason?: string; entry?: LedgerEntryRecord }> {
     const currency = String(params.invoice.currency || "").toUpperCase();
     if (!PARTNER_POLICY.allowedCurrencies.includes(currency)) {
@@ -592,6 +603,7 @@ export class PartnerPilotEngine {
       interval,
       livemode: params.livemode,
       stripeEventId: params.stripeEventId,
+      ignoreLicensesCreatedAfter: params.ignoreLicensesCreatedAfter || null,
     });
     if (!ensured.referral) return { booked: false, reason: ensured.reason };
     const ref = ensured.referral;
@@ -681,6 +693,10 @@ export class PartnerPilotEngine {
       sourceEntryId: null,
       payoutId: null,
       isTest: !params.livemode,
+      paymentProvider: params.payment?.provider || "stripe",
+      paymentRef: params.payment?.ref || null,
+      fxAsset: params.payment?.fxAsset || null,
+      fxRateEur: params.payment?.fxRateEur ?? null,
       note: lifetime && !isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime: false })
         ? `Zahlung ${nextMonthIndex} (lebenslang)`
         : interval === "year"
@@ -809,6 +825,10 @@ export class PartnerPilotEngine {
       sourceEntryId: source.id,
       payoutId: null,
       isTest: source.isTest || !params.livemode,
+      paymentProvider: source.paymentProvider || "stripe",
+      paymentRef: source.paymentRef || null,
+      fxAsset: source.fxAsset || null,
+      fxRateEur: source.fxRateEur ?? null,
       note:
         params.reasonNote ||
         (params.kind === "chargeback"

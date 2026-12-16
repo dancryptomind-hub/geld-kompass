@@ -1,0 +1,77 @@
+// Krypto-Zahlung → Partnerbuchung. Gleiche Regeln wie bei Kartenzahlung (Satz, Zahlungsnummer, 30-Tage-Prüfung, Nettobetrag);
+// nur die Kennungen sind eigene: Rechnung = "crypto:<Bestellung>", Abo = "crypto-sub:<Nutzer>:<Tarif>" (bleibt bei Verlängerung gleich).
+import { sql } from "./billing.ts";
+import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./whitelabel-partner.ts";
+
+export type CryptoPaymentRow = {
+  reference: string; user_id: string | null; email: string | null; item: string; plan: string | null; interval: string | null;
+  amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null;
+};
+
+// Nur Plus-Jahr und White-Label-Laufzeiten sind provisionspflichtig. 5-/10-Jahres-Pässe, Arbeitsbuch und Report nicht.
+export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan" | "interval">): { plan: "plus" | "professional" | "business"; interval: "month" | "year" } | null {
+  if (row.plan === "professional" || row.plan === "business") return { plan: row.plan, interval: row.interval === "year" ? "year" : "month" };
+  if (row.item === "plus_yearly") return { plan: "plus", interval: "year" };
+  return null;
+}
+
+export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
+  const product = cryptoPartnerProduct(row);
+  if (!product || !row.partner_code || !row.user_id || !row.tx_key) return null;
+  const paidAtIso = row.paid_at ? new Date(row.paid_at).toISOString() : new Date().toISOString();
+  const base = {
+    partnerCodeRaw: row.partner_code,
+    stripeSubscriptionId: `crypto-sub:${row.user_id}:${product.plan}`,
+    stripeCustomerId: `crypto-cust:${row.user_id}:${product.plan}`,
+    customerUserId: row.user_id,
+    customerEmail: row.email,
+    companyTaxId: null as string | null,
+    companyLabel: row.email,
+    plan: product.plan,
+    interval: product.interval,
+    livemode,
+    stripeEventId: `crypto:${row.reference}`,
+  };
+  return {
+    base,
+    invoice: {
+      id: `crypto:${row.reference}`, status: "paid", currency: "EUR", amount_paid: Number(row.amount_cents),
+      tax: 0, total_taxes: null, charge: null, created: Math.floor(Date.parse(paidAtIso) / 1000),
+    },
+    payment: { provider: "crypto" as const, ref: row.tx_key, fxAsset: row.asset, fxRateEur: Number(row.rate_eur) },
+    paidAtIso,
+    // Die Lizenz dieser Zahlung entsteht kurz nach der Bestellung; nur ältere Lizenzen sind Vorgeschichte.
+    ignoreLicensesCreatedAfter: row.created_at ? new Date(row.created_at).toISOString() : null,
+  };
+}
+
+export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: PartnerStore, allowSandbox = false) {
+  const p = cryptoPartnerParams(row);
+  if (!p) return { booked: false, reason: "not_partner_eligible" };
+  const engine = new PartnerPilotEngine(store, allowSandbox);
+  const res = await engine.recordInvoicePaid({ ...p.base, invoice: p.invoice, payment: p.payment, paidAtIso: p.paidAtIso, ignoreLicensesCreatedAfter: p.ignoreLicensesCreatedAfter });
+  await engine.confirmLicenseActivation({
+    partnerCodeRaw: p.base.partnerCodeRaw, stripeSubscriptionId: p.base.stripeSubscriptionId, stripeCustomerId: p.base.stripeCustomerId,
+    licenseId: null, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
+    companyLabel: p.base.companyLabel, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
+  });
+  return res;
+}
+
+// Bezahlte Bestellungen mit Empfehlungscode, die noch nicht gebucht sind (auch nach einem Fehlschlag beim ersten Versuch).
+export async function bookOpenCryptoPartnerPayments(store: PartnerStore, limit = 25): Promise<number> {
+  if (!await isPartnerPilotActive(store).catch(() => false)) return 0;
+  const rows = await sql()`select reference,user_id,email,item,plan,interval,amount_cents,created_at,asset,rate_eur,tx_key,paid_at,partner_code
+    from billing.crypto_payments where status='paid' and partner_code is not null and partner_booked_at is null order by paid_at limit ${limit}`;
+  let n = 0;
+  for (const r of rows) {
+    try {
+      const res = await bookCryptoPartnerPayment(r as unknown as CryptoPaymentRow, store);
+      await sql()`update billing.crypto_payments set partner_booked_at=now(),partner_result=${res.booked ? "booked" : String(res.reason || "skipped")} where reference=${r.reference as string}`;
+      n++;
+    } catch (e) {
+      console.error("crypto_partner_booking_failed", r.reference, String((e as Error).message || e));
+    }
+  }
+  return n;
+}

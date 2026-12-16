@@ -91,6 +91,10 @@ function mapLedger(r: Record<string, unknown>): LedgerEntryRecord {
     payoutId: r.payout_id ? String(r.payout_id) : null,
     isTest: Boolean(r.is_test),
     note: r.note ? String(r.note) : null,
+    paymentProvider: r.payment_provider === "crypto" ? "crypto" : "stripe",
+    paymentRef: r.payment_ref ? String(r.payment_ref) : null,
+    fxAsset: r.fx_asset ? String(r.fx_asset) : null,
+    fxRateEur: r.fx_rate_eur == null ? null : Number(r.fx_rate_eur),
     createdAt: iso(r.created_at) || new Date().toISOString(),
     approvedAt: iso(r.approved_at),
     paidAt: iso(r.paid_at),
@@ -170,11 +174,12 @@ export function pgPartnerStore(): PartnerStore {
       `;
       return rows[0] ? mapPartner(rows[0] as Record<string, unknown>) : null;
     },
-    async hasExistingWhiteLabelHistory({ stripeCustomerId, userId, email, excludeSubscriptionId }) {
+    async hasExistingWhiteLabelHistory({ stripeCustomerId, userId, email, excludeSubscriptionId, ignoreLicensesCreatedAfter }) {
       const mail = email ? email.trim().toLowerCase() : null;
       const rows = await db`
         select 1 from billing.whitelabel_licenses
         where (${excludeSubscriptionId || null}::text is null or provider_reference <> ${excludeSubscriptionId || ""})
+          and (${ignoreLicensesCreatedAfter || null}::timestamptz is null or created_at < ${ignoreLicensesCreatedAfter || null}::timestamptz)
           and (
             (${stripeCustomerId || null}::text is not null and stripe_customer_id = ${stripeCustomerId || ""})
             or (${userId || null}::uuid is not null and user_id = ${userId || null}::uuid)
@@ -255,13 +260,14 @@ export function pgPartnerStore(): PartnerStore {
           stripe_invoice_id, stripe_charge_id, stripe_refund_id, stripe_dispute_id,
           billing_month_index, billing_interval, lifetime, currency, gross_minor, tax_minor, net_minor,
           rate_bps, commission_minor, status, source_entry_id, payout_id,
-          is_test, note, approved_at, paid_at
+          is_test, note, approved_at, paid_at, payment_provider, payment_ref, fx_asset, fx_rate_eur
         ) values (
           ${input.partnerId}::uuid, ${input.referralId}::uuid, ${input.entryType}, ${input.idempotencyKey}, ${input.stripeEventId},
           ${input.stripeInvoiceId}, ${input.stripeChargeId}, ${input.stripeRefundId}, ${input.stripeDisputeId},
           ${input.billingMonthIndex}, ${input.billingInterval === "year" ? "year" : "month"}, ${input.lifetime === true}, ${input.currency}, ${input.grossMinor}, ${input.taxMinor}, ${input.netMinor},
           ${input.rateBps}, ${input.commissionMinor}, ${input.status}, ${input.sourceEntryId}::uuid, ${input.payoutId}::uuid,
-          ${input.isTest}, ${input.note}, ${input.approvedAt}, ${input.paidAt}
+          ${input.isTest}, ${input.note}, ${input.approvedAt}, ${input.paidAt},
+          ${input.paymentProvider === "crypto" ? "crypto" : "stripe"}, ${input.paymentRef ?? null}, ${input.fxAsset ?? null}, ${input.fxRateEur ?? null}
         ) returning *
       `;
       return mapLedger(rows[0] as Record<string, unknown>);
