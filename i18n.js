@@ -1,26 +1,32 @@
-/* Shared German/English interface. All translation stays on this device. */
+/* Shared German/English interface (extensible via window.GK_LANGS / window.GK_LANG_PACKS for e.g. ru). All translation stays on this device. */
 (function(){'use strict';
  var KEY='geld-kompass-lang',lang='de',saved=null;
+ var LANGS=Object.assign({de:{name:'Deutsch',locale:'de-DE'},en:{name:'English',locale:'en-GB'}},window.GK_LANGS||{});
+ var PACKS=window.GK_LANG_PACKS=window.GK_LANG_PACKS||{};
+ window.GK_LANGS=LANGS;
+ function hasLang(c){return !!(c&&Object.prototype.hasOwnProperty.call(LANGS,c));}
  try{saved=localStorage.getItem(KEY);}catch(e){}
- /* Reihenfolge: eigene Wahl (Sprachknopf) > Sprache aus Link (?lang=de/en, nur solange noch nichts gewählt ist) > Browsersprache.
+ /* Reihenfolge: eigene Wahl (Sprachknopf) > Sprache aus Link (?lang=…, nur solange noch nichts gewählt ist) > Browsersprache.
     Links und der Startlink der installierten App überschreiben eine gewählte Sprache nie mehr. */
  var q=null;try{q=new URLSearchParams(location.search).get('lang');}catch(e){}
- if(saved!=='de'&&saved!=='en'&&(q==='de'||q==='en')){saved=q;try{localStorage.setItem(KEY,q);}catch(e){}}
- lang=saved==='en'||saved==='de'?saved:((navigator.language||'de').toLowerCase().indexOf('en')===0?'en':'de');
+ if(!hasLang(saved)&&hasLang(q)){saved=q;try{localStorage.setItem(KEY,q);}catch(e){}}
+ var nav2=String(navigator.language||'de').toLowerCase().slice(0,2);
+ lang=hasLang(saved)?saved:(hasLang(nav2)?nav2:(nav2==='de'?'de':'en'));
  /* Sprachlinks (?lang=…) mit data-setlang oder class=langsw speichern die Wahl beim Anklicken */
- document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a.langsw,a[data-setlang],a[hreflang]');if(!a||!a.href)return;var m=/[?&]lang=(de|en)\b/.exec(a.href)||[null,a.getAttribute('hreflang')];if(m[1]==='de'||m[1]==='en'){try{localStorage.setItem(KEY,m[1]);}catch(e){}}},true);
+ document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a.langsw,a[data-setlang],a[hreflang]');if(!a||!a.href)return;var m=/[?&]lang=([a-z]{2})\b/.exec(a.href)||[null,a.getAttribute('hreflang')];if(hasLang(m[1])){try{localStorage.setItem(KEY,m[1]);}catch(e){}}},true);
  /* Seiten mit fester Sprache (z. B. /arbeitsbuch/ und /en/workbook/): ohne eigene Wahl gilt die Seitensprache, mit Wahl geht es zur passenden Sprachversion */
  var pageLang=document.documentElement.getAttribute('data-page-lang');
- if(pageLang&&!q&&saved!=='de'&&saved!=='en')lang=pageLang;
+ if(pageLang&&!q&&!hasLang(saved))lang=pageLang;
  if(pageLang&&pageLang!==lang){try{var alt0=document.querySelector('link[rel=alternate][hreflang="'+lang+'"]');if(alt0){var u0=new URL(alt0.href);if(u0.pathname!==location.pathname){location.replace(u0.pathname+location.hash);return;}}}catch(e){}}
- window.GK_LANG=lang;window.GK_LOCALE=lang==='en'?'en-GB':'de-DE';
- window.GK_setLang=function(l){if(l!=='de'&&l!=='en')return;try{localStorage.setItem(KEY,l);}catch(e){}try{var a1=document.querySelector('link[rel=alternate][hreflang="'+l+'"]');if(pageLang&&a1){var u1=new URL(a1.href);if(u1.pathname!==location.pathname){location.href=u1.pathname+location.hash;return;}}}catch(e){}location.reload();};
+ window.GK_LANG=lang;window.GK_LOCALE=(LANGS[lang]&&LANGS[lang].locale)||(lang==='en'?'en-GB':'de-DE');
+ window.GK_setLang=function(l){if(!hasLang(l))return;try{localStorage.setItem(KEY,l);}catch(e){}try{var a1=document.querySelector('link[rel=alternate][hreflang="'+l+'"]');if(pageLang&&a1){var u1=new URL(a1.href);if(u1.pathname!==location.pathname){location.href=u1.pathname+location.hash;return;}}}catch(e){}location.reload();};
+ window.GK_registerLang=function(code,meta,dict){if(!code)return;LANGS[code]=Object.assign({name:code.toUpperCase(),locale:code},meta||{});if(dict)PACKS[code]=Object.assign(PACKS[code]||{},dict);};
  document.documentElement.lang=lang;
  if(lang==='en'){try{var mf=document.querySelector('link[rel=manifest]');if(mf)mf.setAttribute('href','/manifest.en.webmanifest');var at=document.querySelector('meta[name=apple-mobile-web-app-title]');if(at)at.setAttribute('content','Money Compass Pro');}catch(e){}}
  function common(){
-  if(lang==='en'){var md=document.querySelector('meta[name=description]');if(md){var t0=tr(md.getAttribute('content')||'');if(t0)md.setAttribute('content',t0);}}
-  if(!document.getElementById('langBtn')){var nav=document.createElement('nav');nav.className='gk-language';nav.setAttribute('aria-label',lang==='en'?'Language':'Sprache');
-   ['de','en'].forEach(function(l){var b=document.createElement('button');b.type='button';b.textContent=l==='de'?'Deutsch':'English';b.setAttribute('aria-pressed',String(lang===l));b.addEventListener('click',function(){window.GK_setLang(l);});nav.appendChild(b);});
+  if(lang!=='de'){var md=document.querySelector('meta[name=description]');if(md){var t0=tr(md.getAttribute('content')||'');if(t0)md.setAttribute('content',t0);}}
+  if(!document.getElementById('langBtn')){var nav=document.createElement('nav');nav.className='gk-language';nav.setAttribute('aria-label',lang==='de'?'Sprache':'Language');
+   Object.keys(LANGS).forEach(function(l){var b=document.createElement('button');b.type='button';b.textContent=LANGS[l].name||l.toUpperCase();b.setAttribute('aria-pressed',String(lang===l));b.addEventListener('click',function(){window.GK_setLang(l);});nav.appendChild(b);});
    var host=document.querySelector('header nav')||document.querySelector('header')||document.querySelector('main')||document.body;host.appendChild(nav);
    var style=document.createElement('style');style.textContent='.gk-language{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.gk-language button{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line,#b4bccb);border-radius:6px;background:var(--surface,transparent);color:var(--ink,inherit);cursor:pointer}.gk-language button[aria-pressed=true]{border-color:var(--gold,#a8740f);color:var(--gold,#a8740f)}.gk-language button:focus-visible{outline:2px solid var(--gold,#a8740f);outline-offset:3px}';document.head.appendChild(style);
   }
@@ -48,8 +54,9 @@
    var kt=toks(k);if(!kt.length)continue;var j=0,k2=k.replace(PTOK,function(){return '{'+(j++)+'}';});if(DICTN[k2]!=null)continue;
    var mi=[],ni={};kt.forEach(function(x,idx){if(x.m)mi.push(idx);else ni[x.n]=idx;});var mc=0,ok=true;
    var v2=String(DICT[k]).replace(PTOK,function(m,mo,n){var idx=mo?mi[mc++]:ni[n];if(idx==null){ok=false;return m;}return '{'+idx+'}';});if(ok)DICTN[k2]=v2;}return DICTN;}
+ function activeDict(){return (lang!=='de'&&lang!=='en'&&PACKS[lang])||DICT;}
  function tr(s){if(!s)return s;var t=s.trim();if(!t||!/[A-Za-zÄÖÜäöüß]/.test(t))return s;
-  var nums=[],i=0,key=t.replace(NUM,function(m){nums.push(m);return '{'+(i++)+'}';});var v=DICT[t];if(v!=null)return s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0];v=DICT[key];
+  var d=activeDict(),nums=[],i=0,key=t.replace(NUM,function(m){nums.push(m);return '{'+(i++)+'}';});var v=d[t];if(v==null&&d!==DICT)v=DICT[t];if(v!=null)return s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0];v=d[key];if(v==null&&d!==DICT)v=DICT[key];
   /* Beträge mit Währungszeichen („€720“ oder „720 €“) als Ganzes behandeln, unabhängig von Zahlenformat und Währung */
   if(v==null){var i2=0;nums=[];var keyC=t.replace(TOK,function(m,mo){nums.push(mo?enMonth(m):m);return '{'+(i2++)+'}';});v=dn()[keyC];}
   if(v==null)return s;
@@ -60,8 +67,8 @@
  var ATTR=['placeholder','title','aria-label','alt'];
  function el(e){if(e.nodeType!==1)return;ATTR.forEach(function(a){if(e.hasAttribute&&e.hasAttribute(a)){var v=e.getAttribute(a),o=tr(v);if(o!==v)e.setAttribute(a,o);}});}
  function walk(root){if(root.nodeType===3){text(root);return;}if(root.nodeType!==1)return;el(root);var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),n;while((n=w.nextNode())){if(n.nodeType===3)text(n);else el(n);}}
- window.GK_t=function(s){return lang==='en'?tr(String(s)):String(s);};
- if(lang!=='en')return;
+ window.GK_t=function(s){return lang!=='de'?tr(String(s)):String(s);};
+ if(lang==='de')return;
  function start(){walk(document.body);document.title=tr(document.title);
   document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]').forEach(function(e){e.content=tr(e.content);});
   var og=document.querySelector('meta[property="og:locale"]');if(og)og.content='en_GB';
