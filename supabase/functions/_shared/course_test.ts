@@ -1,6 +1,6 @@
 // Regeln für Videofortschritt, Gäste, Prüfungsziehung, Bewertung, Wartezeit. Nur erfundene Fragen.
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { bewerte, darfSehen, fuerClient, gesehen, meldung, MODULE, pruefungBestanden, wartenBis, zertifikatNummer, ziehe, ziehePruefung, type Frage, type Sitzung, type Spanne, lektionen, stand, videoOffen } from "./course.ts";
+import { ausgeblendet, bewerte, darfSehen, fuerClient, gesehen, meldung, MODULE, pruefungBestanden, wartenBis, zertifikatNummer, ziehe, ziehePruefung, type Frage, type Sitzung, type Spanne, lektionen, stand, videoOffen } from "./course.ts";
 
 const s0 = (t = 0): Sitzung => ({ start: t, pos: 0, zeit: t, spielt: true, gutS: 0 });
 
@@ -102,4 +102,19 @@ Deno.test("Reihenfolge: nächste Lektion erst nach Videos UND Quiz der vorherige
   assertEquals(videoOffen("intro", "intro", s([])), true);
   assertEquals(videoOffen("M02.1.1", "M02.1", s([])), false);
   assertEquals(stand([], new Set(), new Set(), new Set()).alles, false);
+});
+
+Deno.test("Ausgeblendetes Modul: M12 ist ohne Einstellung weg; Prüfung zieht keine Frage daraus; leere Einstellung zeigt alles", () => {
+  assertEquals([...ausgeblendet()], ["M12"]);
+  assertEquals([...ausgeblendet("")], []);
+  assertEquals([...ausgeblendet(" M12, M13 ")], ["M12", "M13"]);
+  const aktiv = MODULE.filter((m) => !ausgeblendet().has(m));
+  const ohne = pool.filter((f) => f.module !== "M12");
+  for (let n = 0; n < 50; n++) {
+    const f = ziehePruefung(ohne, Math.random, aktiv)!;
+    assertEquals(f.length, 30);
+    assert(!f.some((x) => x.module === "M12"));
+    for (const m of aktiv) assert(f.some((x) => x.module === m), m);
+  }
+  assertEquals(ziehePruefung(ohne), null); // ohne den Schalter fehlte M12 und niemand könnte prüfen
 });

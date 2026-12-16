@@ -2,15 +2,16 @@
 // Abschlussprüfung: erst nach allen Videos, 30 Fragen, 80 % und alle Pflichtfragen, nächster Versuch nach 24 Stunden.
 // Zertifikat mit zufälliger Nummer; bleibt nach dem Ausstieg gültig, nur bei Missbrauch sperrt die Verwaltung.
 import { handle, HttpError, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
-import { bewerte, fehlt, fuerClient, MODULE, pruefungBestanden, wartenBis, WARTEZEIT_H, zertifikatNummer, ziehe, zufallSicher, ziehePruefung, type Gezogen } from "../_shared/course.ts";
-import { completedVideos, lessonState, questionsBy, requirePartner, uuid, type Partner } from "../_shared/course-db.ts";
+import { bewerte, fehlt, fuerClient, pruefungBestanden, wartenBis, WARTEZEIT_H, zertifikatNummer, ziehe, zufallSicher, ziehePruefung, type Gezogen } from "../_shared/course.ts";
+import { completedVideos, lessonState, MODULE_AKTIV, questionsBy, requirePartner, sichtbar, uuid, type Partner } from "../_shared/course-db.ts";
 
 async function missing(partnerId: string) {
   const v = await sql()`select video_id,module_id from billing.partner_course_videos where video_id not in ('intro','ende')`;
-  const vorhanden = new Set(v.map((x) => x.module_id as string));
+  const aktiv = v.filter((x) => sichtbar(x.module_id as string));
+  const vorhanden = new Set(aktiv.map((x) => x.module_id as string));
   // Fehlt ein Modul in der Videoliste, kann niemand prüfen (statt still zu wenig zu verlangen).
-  if (MODULE.some((m) => !vorhanden.has(m))) throw new HttpError(503, "course_not_configured");
-  return fehlt(v.map((x) => x.video_id as string), await completedVideos(partnerId));
+  if (MODULE_AKTIV.some((m) => !vorhanden.has(m))) throw new HttpError(503, "course_not_configured");
+  return fehlt(aktiv.map((x) => x.video_id as string), await completedVideos(partnerId));
 }
 
 // Die Prüfung öffnet erst, wenn auch jedes Abschnitts-Quiz bestanden ist.
@@ -65,7 +66,7 @@ Deno.serve(handle(async (req) => {
     }
     const wait = wartenBis(await lastStart(partner), Date.now());
     if (wait > 0) return json(req, { error: "wait", wait_ms: wait }, 429);
-    const fragen = ziehePruefung(await questionsBy());
+    const fragen = ziehePruefung(await questionsBy(), zufallSicher, MODULE_AKTIV);
     if (!fragen) throw new HttpError(503, "course_not_configured");
     const gezogen = fragen.map((f) => ziehe(f, zufallSicher));
     const a = await sql()`insert into billing.partner_quiz_attempts(partner_id,kind,questions) values(${partner.id}::uuid,'exam',${sql().json(gezogen)}) returning id`;

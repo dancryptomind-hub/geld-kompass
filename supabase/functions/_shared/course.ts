@@ -14,6 +14,11 @@ export const WARTEZEIT_H = 24;
 export const QUIZ_BESTANDEN_ANTEIL = 0.8;
 export const MODULE = [...Array.from({ length: 16 }, (_, i) => `M${String(i + 1).padStart(2, "0")}`), "P"];
 
+// Vorerst ausgeblendete Module (Dan, 16.12.: "Bezahlte Werbung" auslassen). Der Kursbestand bleibt vollständig in der Datenbank.
+// Server-Einstellung COURSE_HIDDEN_MODULES: nicht gesetzt = M12; leer = alles sichtbar. Anzeige-Nummern rücken nach, die Kennungen bleiben.
+export const AUSGEBLENDET_STANDARD = "M12";
+export const ausgeblendet = (einstellung?: string) => new Set((einstellung ?? AUSGEBLENDET_STANDARD).split(",").map((m) => m.trim()).filter(Boolean));
+
 export type Spanne = [number, number];
 export type Sitzung = { start: number; pos: number; zeit: number; spielt: boolean; gutS: number };
 
@@ -94,16 +99,16 @@ export const zufallSicher = () => crypto.getRandomValues(new Uint32Array(1))[0] 
 export const ziehe = (f: Frage, zufall: () => number): Gezogen => ({ id: f.id, order: mischen(f.answers.map((_, i) => i), zufall) });
 
 // 30 Fragen: alle Pflichtfragen, aus jedem Modul mindestens eine, Wissen 10 / Anwenden 12 / Urteilen 8 soweit der Pool reicht.
-export function ziehePruefung(pool: Frage[], zufall: () => number = zufallSicher): Frage[] | null {
+export function ziehePruefung(pool: Frage[], zufall: () => number = zufallSicher, module: string[] = MODULE): Frage[] | null {
   if (pool.length < PRUEFUNG_FRAGEN) return null;
-  if (MODULE.some((m) => !pool.some((f) => f.module === m))) return null;
+  if (module.some((m) => !pool.some((f) => f.module === m))) return null;
   const quote: Record<string, number> = { W: 10, A: 12, U: 8 };
   const gewaehlt = new Map<string, Frage>();
   const nimm = (f: Frage) => { gewaehlt.set(f.id, f); quote[f.kind]--; };
   for (const f of pool.filter((x) => x.mandatory)) nimm(f);
   if (gewaehlt.size > PRUEFUNG_FRAGEN) return null;
   const rest = () => mischen(pool.filter((f) => !gewaehlt.has(f.id)), zufall).sort((a, b) => quote[b.kind] - quote[a.kind]);
-  for (const m of mischen(MODULE, zufall)) {
+  for (const m of mischen(module, zufall)) {
     if (![...gewaehlt.values()].some((f) => f.module === m)) {
       const k = rest().find((f) => f.module === m);
       if (k) nimm(k);

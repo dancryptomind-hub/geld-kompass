@@ -3,7 +3,7 @@
 // Videos kommen als befristete Links aus dem privaten Speicher "partner-course"; Gäste nur Einführung und Modul 1, ohne Anrechnung.
 import { admin, handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
 import { darfSehen, meldung, type Spanne } from "../_shared/course.ts";
-import { completedVideos, credit, lessonState, partnerFrom, requireOpenLesson, requireOpenVideo, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
+import { completedVideos, credit, lessonState, partnerFrom, requireOpenLesson, requireOpenVideo, requirePartner, sichtbar, uuid, VERSTECKT, videoById } from "../_shared/course-db.ts";
 
 Deno.serve(handle(async (req) => {
   if (req.method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -27,6 +27,7 @@ Deno.serve(handle(async (req) => {
     // Übungstexte: Partner alle, Gäste nur Modul 1. Die Texte stehen nur in der Datenbank.
     await rateLimit(req, "course_exercise", 120, 600);
     const section = String(body.section_id || "");
+    if (!sichtbar(section)) throw new HttpError(404, "exercise_unknown");
     const { partner } = await partnerFrom(req);
     if (!partner && !section.startsWith("M01.")) throw new HttpError(403, "partner_required");
     if (partner) await requireOpenLesson(partner.id, section);
@@ -40,7 +41,7 @@ Deno.serve(handle(async (req) => {
 
   if (action === "progress") {
     const st = await lessonState(partner.id);
-    return json(req, { completed: [...await completedVideos(partner.id)].sort(), lessons_open: [...st.offen], lessons_done: [...st.fertig], quiz_passed: [...st.bestanden].sort() });
+    return json(req, { completed: [...await completedVideos(partner.id)].sort(), lessons_open: [...st.offen], lessons_done: [...st.fertig], quiz_passed: [...st.bestanden].sort(), hidden_modules: [...VERSTECKT] });
   }
 
   const pos = Number(body.pos);

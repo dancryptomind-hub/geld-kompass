@@ -2,11 +2,11 @@
 // Abschnitts-Quiz erst nach allen Videos des Abschnitts (beim Abrufen UND Abgeben geprüft). Lösungen verlassen den Server nie.
 import { handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
 import { bewerte, fehlt, fuerClient, QUIZ_BESTANDEN_ANTEIL, ziehe, zufallSicher, mischen, type Gezogen } from "../_shared/course.ts";
-import { completedVideos, questionsBy, requireOpenLesson, requirePartner, uuid } from "../_shared/course-db.ts";
+import { completedVideos, questionsBy, requireOpenLesson, requirePartner, sichtbar, uuid } from "../_shared/course-db.ts";
 
 async function missing(partnerId: string, section: string) {
   const v = await sql()`select video_id from billing.partner_course_videos where section_id=${section}`;
-  if (!v.length) throw new HttpError(404, "section_unknown");
+  if (!v.length || !sichtbar(section)) throw new HttpError(404, "section_unknown");
   return fehlt(v.map((x) => x.video_id as string), await completedVideos(partnerId));
 }
 
