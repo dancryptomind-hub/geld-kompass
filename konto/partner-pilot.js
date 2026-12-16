@@ -165,8 +165,8 @@
       var termsWrap = el('div', 'pilot-demo');
       termsWrap.id = 'gkPartnerTermsBox';
       var tIntro = el('p', null, T(
-        'Du bist zum B2B-White-Label-Partnerpiloten eingeladen. Bitte lies die vollständigen Bedingungen (Staffel, Option B, 30 Tage Prüffrist, erste 3 bezahlte Monate auf Nettoerlös ohne USt., manuelle monatliche Abrechnung) und bestätige sie zur Freischaltung:',
-        'You are invited to the B2B White-Label partner pilot. Please review the full terms (tiers, Option B, 30-day review period, first 3 paid months on net revenue excl. VAT, manual monthly settlement) and confirm to activate:'
+        'Du bist zum B2B-White-Label-Partnerpiloten eingeladen. Bitte lies die vollständigen Bedingungen (Staffel, Option B, 30 Tage Prüffrist, Nettoerlös ohne USt., monatliche Abrechnung) und bestätige sie zur Freischaltung:',
+        'You are invited to the B2B White-Label partner pilot. Please review the full terms (tiers, Option B, 30-day review period, net revenue excl. VAT, monthly statement) and confirm to activate:'
       ));
       var tLinkP = el('p', 'pilot-note');
       var tLink = el('a', 'pilot-link', T('Partner-Teilnahmebedingungen (Fassung ' + termsVer + ') öffnen', 'Open Partner Pilot Terms (version ' + termsVer + ')'));
@@ -769,8 +769,8 @@
     var footNote = el('p', 'pilot-note');
     footNote.append(
       document.createTextNode(T(
-        'Regeln: Auszahlung nur für die ersten 3 tatsächlich bezahlten Monate je Neukunde auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Monatliche Abrechnung ab 25 je Währung. ',
-        'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Monthly statement from 25 per currency. '
+        'Regeln: Monatsabo die ersten 3 bezahlten Monate je Neukunde, Jahresabo die erste Jahresrechnung, Pakete, Arbeitsbuch und Report einmalig; jeweils auf den Nettoerlös ohne Umsatzsteuer, nach 30 Tagen Prüffrist ohne vollständige Erstattung oder Streitfall. Monatliche Abrechnung ab 25 je Währung. ',
+        'Rules: monthly plan the first 3 paid months per new customer, annual plan the first annual invoice, packages, Workbook and Report once; each on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Monthly statement from 25 per currency. '
       ))
     );
     var capY = (policy.maxPaidPayments && policy.maxPaidPayments.year) || 1;
