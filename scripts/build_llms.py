@@ -83,6 +83,7 @@ for r in listdirs('en/calculators', skip=('taxes-by-residence', 'currency-conver
     out.append(line('en/calculators/' + r))
 out.append(line('en/calculators/currency-converter'))
 out.append(line('en/calculators/taxes-by-residence', 'Taxes by residence: overview of about 90 countries'))
+out.append(line('en/guides', 'Financial guides (English)'))
 for r in listdirs('en/guides'):
     out.append(line('en/guides/' + r))
 out.append(line('en/expat-money-app'))
