@@ -67,7 +67,7 @@ function init(){
     {id:"bishkek",code:"KG",flag:"🇰🇬",city:en?"Bishkek":"Bischkek",country:en?"Kyrgyzstan":"Kirgisistan",currency:"KGS",capital:1,coord:[74.57,42.87],tz:"Asia/Bishkek"},
     {id:"dushanbe",code:"TJ",flag:"🇹🇯",city:en?"Dushanbe":"Duschanbe",country:en?"Tajikistan":"Tadschikistan",currency:"TJS",capital:1,coord:[68.79,38.56],tz:"Asia/Dushanbe"},
     {id:"ashgabat",code:"TM",flag:"🇹🇲",city:en?"Ashgabat":"Aschgabat",country:en?"Turkmenistan":"Turkmenistan",currency:"TMT",capital:1,coord:[58.38,37.96],tz:"Asia/Ashgabat"}
-  ],lon=10,lat=20,zoom=158,selected=cities[0],land=null,drag=null,frame=0;
+  ],lon=10,lat=20,zoom=158,selected={id:''},land=null,drag=null,frame=0;
   var projection=d3.geoOrthographic().translate([300,199]).scale(158).clipAngle(90),path=d3.geoPath(projection),grid=d3.geoGraticule10(),landNode=svg.querySelector('[data-globe-land]'),gridNode=svg.querySelector('[data-globe-grid]'),routes=svg.querySelector('[data-globe-route]'),pins=svg.querySelector('[data-globe-pins]'),tabs=document.querySelector('[data-globe-tabs]');
   var zoomBox=document.createElement('div');zoomBox.className='globe-zoom';zoomBox.setAttribute('role','group');zoomBox.setAttribute('aria-label',en?'Zoom globe':'Weltkugel zoomen');zoomBox.innerHTML='<button type="button" data-globe-zoom="in" aria-label="'+(en?'Zoom in':'Vergrößern')+'">+</button><button type="button" data-globe-zoom="out" aria-label="'+(en?'Zoom out':'Verkleinern')+'" disabled>−</button><button type="button" data-globe-zoom="reset" aria-label="'+(en?'Show whole globe':'Gesamtansicht')+'">↺</button>';svg.parentNode.insertBefore(zoomBox,svg);
   if(en){var help=document.querySelector('.globe-help'),readLabels=document.querySelectorAll('[data-globe-readout] small');if(help)help.textContent='Drag the globe or choose a city marker.';if(tabs)tabs.setAttribute('aria-label','Choose a city');['City','Country','Currency'].forEach(function(t,i){if(readLabels[i])readLabels[i].textContent=t;});}
@@ -88,7 +88,7 @@ function init(){
       var city=cities.find(function(c){return c.id===n.dataset.cityClock;});
       if(city)n.textContent=format(city,'clock').format(now);
     });
-    if(!detail)return;
+    if(!detail||!selected.tz)return;
     detail.querySelector('[data-geo-clock]').textContent=format(selected,'clock').format(now);
     detail.querySelector('[data-geo-date]').textContent=format(selected,'detail').format(now);
     detail.querySelector('[data-geo-zone]').textContent=selected.tz;
@@ -196,7 +196,7 @@ function init(){
         ring.setAttribute('r','8.5');ring.setAttribute('fill','none');ring.setAttribute('stroke','#f8e2a4');ring.setAttribute('stroke-width','1.15');ring.setAttribute('opacity','.85');g.appendChild(ring);
         var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
         dot.setAttribute('r','4.2');dot.setAttribute('fill','#fae29c');dot.setAttribute('stroke','#0a1428');dot.setAttribute('stroke-width','1.6');g.appendChild(dot);
-        var clockStr=format(c,'clock').format(now),labelStr=c.city+' · '+clockStr;
+        var labelStr=c.countryOnly?c.country:c.city+' · '+format(c,'clock').format(now);
         var bw=Math.max(76,labelStr.length*6.7+18),flip=xy[0]>415,bx=flip?-(bw+12):12,by=-12;
         var pill=document.createElementNS('http://www.w3.org/2000/svg','rect');
         pill.setAttribute('x',bx.toFixed(1));pill.setAttribute('y',by);pill.setAttribute('width',bw.toFixed(1));pill.setAttribute('height','24');pill.setAttribute('rx','7');
@@ -219,7 +219,92 @@ function init(){
     });
   }
   function setZoom(value){zoom=Math.max(158,Math.min(880,value));draw();document.querySelectorAll('[data-globe-zoom]').forEach(function(b){if(b.dataset.globeZoom==='in')b.disabled=zoom>=880;if(b.dataset.globeZoom==='out')b.disabled=zoom<=158;});}
-  function choose(id){var city=cities.find(function(c){return c.id===id;});if(!city)return;selected=city;document.querySelectorAll('[data-globe-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.globeCity===id));});var read=document.querySelector('[data-globe-readout]');read.querySelector('[data-globe-city]').textContent=city.city;read.querySelector('[data-globe-country-name]').textContent=city.country;read.querySelector('[data-globe-currency]').textContent=city.currency;updateTimes();var a=lon,b=lat,end=city.coord[0],targetLat=Math.max(-78,Math.min(78,city.coord[1])),delta=((end-a+540)%360)-180,start=performance.now();cancelAnimationFrame(frame);if(matchMedia('(prefers-reduced-motion:reduce)').matches){lon=end;lat=targetLat;draw();return;}function tick(now){var t=Math.min(1,(now-start)/650),ease=1-Math.pow(1-t,3);lon=a+delta*ease;lat=b+(targetLat-b)*ease;draw();if(t<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
+
+  const status=document.querySelector('[data-globe-location]');
+  const temperature=document.querySelector('[data-geo-temp]');
+  const globe=svg.closest('.lp-globe')||document.body;
+  const weather=new Map();
+  let interacted=false,weatherVersion=0;
+  for(const type of ['pointerdown','keydown']){
+    globe.addEventListener(type,e=>{
+      if(e.target.closest('[data-home-globe],[data-globe-city],[data-globe-zoom],.earth-city-search'))interacted=true;
+    },true);
+  }
+  async function request(url,format){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),4500);
+    try{
+      const response=await fetch(url,{signal:controller.signal,credentials:'omit'});
+      if(!response.ok)throw Error('Globe data unavailable');
+      return await response[format]();
+    }finally{clearTimeout(timer);}
+  }
+  async function updateWeather(city){
+    if(!temperature)return;
+    const version=++weatherVersion;
+    temperature.textContent='—';
+    if(city.countryOnly)return;
+    try{
+      let entry=weather.get(city.id);
+      if(!entry||Date.now()-entry.at>1800000){
+        const [lon,lat]=city.coord;
+        const url='https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+lat.toFixed(4)+'&lon='+lon.toFixed(4);
+        entry={at:Date.now(),value:request(url,'json').then(data=>{
+          const unit=data.properties?.meta?.units?.air_temperature;
+          const degrees=data.properties?.timeseries?.[0]?.data?.instant?.details?.air_temperature;
+          if(unit!=='celsius'||!Number.isFinite(degrees))throw Error('Invalid temperature');
+          return degrees;
+        })};
+        weather.set(city.id,entry);
+      }
+      const value=await entry.value;
+      if(version===weatherVersion)temperature.textContent=new Intl.NumberFormat(en?'en-GB':'de-DE',{maximumFractionDigits:1}).format(value)+' °C';
+    }catch(error){if(version===weatherVersion)temperature.textContent=en?'Unavailable':'Nicht verfügbar';}
+  }
+  function validCountry(value){
+    return typeof value==='string'&&/^[A-Z]{2}$/.test(value)&&!['XX','EU'].includes(value);
+  }
+  async function detectCountry(){
+    try{
+      const trace=await request('/cdn-cgi/trace','text');
+      const match=trace.match(/^loc=([A-Z]{2})\r?$/m);
+      if(match&&validCountry(match[1]))return match[1];
+    }catch(error){}
+    try{
+      const result=await request('https://api.country.is/','json');
+      if(validCountry(result.country))return result.country;
+    }catch(error){}
+    return '';
+  }
+  async function focusCountry(){
+    const code=await detectCountry();
+    if(interacted)return;
+    if(!code){
+      if(status)status.textContent=en?'Choose a city on the globe.':'Wähle eine Stadt auf dem Globus.';
+      return;
+    }
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const matches=cities.filter(city=>city.code===code);
+    const city=matches.find(city=>city.tz===zone)||matches.find(city=>city.capital)||matches[0];
+    if(city)choose(city.id);
+    else{
+      try{
+        const centres=await request('/data/globe-country-centres.json','json');
+        if(interacted)return;
+        const coord=centres[code];
+        if(!Array.isArray(coord)||coord.length!==2||!coord.every(Number.isFinite))throw Error('Unknown country');
+        const country=new Intl.DisplayNames(en?'en':'de',{type:'region'}).of(code);
+        cities.push({id:'ip-country',code,city:'—',country,currency:'—',tz:'',coord,countryOnly:true});
+        choose('ip-country');
+      }catch(error){
+        if(status)status.textContent=en?'Choose a city on the globe.':'Wähle eine Stadt auf dem Globus.';
+        return;
+      }
+    }
+    if(status)status.textContent=en?'Country from IP · approximate':'Land anhand der IP · ungefähr';
+  }
+
+  function choose(id){var city=cities.find(function(c){return c.id===id;});if(!city)return;selected=city;document.querySelectorAll('[data-globe-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.globeCity===id));});var read=document.querySelector('[data-globe-readout]');read.querySelector('[data-globe-city]').textContent=city.city;read.querySelector('[data-globe-country-name]').textContent=city.country;read.querySelector('[data-globe-currency]').textContent=city.currency;if(status)status.textContent='';if(city.countryOnly&&detail)detail.querySelectorAll('[data-geo-clock],[data-geo-date],[data-geo-zone],[data-geo-sun],[data-geo-moon]').forEach(node=>{node.textContent='—';});updateTimes();updateWeather(city);var a=lon,b=lat,end=city.coord[0],targetLat=Math.max(-78,Math.min(78,city.coord[1])),delta=((end-a+540)%360)-180,start=performance.now();cancelAnimationFrame(frame);if(matchMedia('(prefers-reduced-motion:reduce)').matches){lon=end;lat=targetLat;draw();return;}function tick(now){var t=Math.min(1,(now-start)/650),ease=1-Math.pow(1-t,3);lon=a+delta*ease;lat=b+(targetLat-b)*ease;draw();if(t<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
   pins.addEventListener('click',function(e){var p=e.target.closest('[data-globe-pin]');if(p)choose(p.dataset.globePin);});
   pins.addEventListener('keydown',function(e){var p=e.target.closest('[data-globe-pin]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(p.dataset.globePin);}});
   document.querySelectorAll('[data-globe-zoom]').forEach(function(b){b.addEventListener('click',function(){var action=b.dataset.globeZoom;if(action==='in')setZoom(zoom*1.35);else if(action==='out')setZoom(zoom/1.35);else setZoom(158);});});
@@ -253,7 +338,7 @@ function init(){
     if(points.size===1){var first=points.entries().next().value;drag={id:first[0],x:first[1].x,y:first[1].y,lon:lon,lat:lat};}
   }
   svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);svg.addEventListener('lostpointercapture',stop);
-  svg.setAttribute('aria-label',en?'Rotate the globe by dragging or using the arrow keys. Zoom and select a visible city marker.':'Weltkugel durch Ziehen oder mit Pfeiltasten drehen, zoomen und einen sichtbaren Stadtpunkt auswählen.');buildTabs();updateTimes();setInterval(function(){updateTimes();if(drawSurface)drawSurface(lon,lat,zoom);},15000);setZoom(158);fetch('/data/land-110m.json').then(function(r){if(!r.ok)throw Error('land');return r.json();}).then(function(data){land=data;draw();svg.dataset.globeReady='true';}).catch(function(){svg.dataset.globeReady='fallback';var hint=document.querySelector('.globe-help');if(hint)hint.textContent=en?'Choose a city to explore its currency context.':'Wähle eine Stadt und entdecke die zugehörige Währung.';});
+  svg.setAttribute('aria-label',en?'Rotate the globe by dragging or using the arrow keys. Zoom and select a visible city marker.':'Weltkugel durch Ziehen oder mit Pfeiltasten drehen, zoomen und einen sichtbaren Stadtpunkt auswählen.');buildTabs();updateTimes();focusCountry();setInterval(function(){updateTimes();if(drawSurface)drawSurface(lon,lat,zoom);},15000);setZoom(158);fetch('/data/land-110m.json').then(function(r){if(!r.ok)throw Error('land');return r.json();}).then(function(data){land=data;draw();svg.dataset.globeReady='true';}).catch(function(){svg.dataset.globeReady='fallback';var hint=document.querySelector('.globe-help');if(hint)hint.textContent=en?'Choose a city to explore its currency context.':'Wähle eine Stadt und entdecke die zugehörige Währung.';});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

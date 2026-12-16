@@ -125,7 +125,7 @@ function licensePanel(data,access){
  if(!panel){panel=document.createElement('section');panel.id='wlLicensePanel';panel.className='eb-risk';document.getElementById('ebPricing')?.before(panel);}
  panel.replaceChildren();
  const heading=document.createElement('h2');heading.textContent=EN?'Your white-label licence':'Deine White-Label-Lizenz';panel.append(heading);
- const info=document.createElement('p');info.textContent=`${data.license.plan==='business'?'Business':'Professional'} · ${data.license.status} · ${data.domains.length}/${data.license.domainLimit} ${EN?'domains':'Domains'}`;panel.append(info);
+ const info=document.createElement('p');info.textContent=`${data.license.plan==='business'?'Business':'Professional'} · ${data.license.status} · ${data.license.currency} · ${data.domains.length}/${data.license.domainLimit} ${EN?'domains':'Domains'}`;panel.append(info);
  const end=data.license.currentPeriodEnd?new Date(data.license.currentPeriodEnd):null;
  if(end&&!Number.isNaN(end.getTime())){const when=document.createElement('p'),day=new Intl.DateTimeFormat(EN?'en-GB':'de-DE',{day:'numeric',month:'long',year:'numeric'}).format(end);when.id='wlLicenseTerm';const term=data.license.interval==='year'?(EN?'Annual licence':'Jahreslizenz'):(EN?'Monthly licence':'Monatslizenz');when.textContent=term+' · '+(data.license.cancelAtPeriodEnd?(EN?'ends on '+day:'endet am '+day):(EN?'renews on '+day:'verlängert sich am '+day));panel.append(when);}
  if(data.license.provider==='stripe'){
