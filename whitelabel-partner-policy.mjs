@@ -25,7 +25,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12-b';
+export const PARTNER_TERMS_VERSION = '2026-12-c';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',
@@ -184,6 +184,23 @@ export function partnerDemoLink(partnerCode, lang = 'de', site = 'https://geld-k
   const base = String(site || 'https://geld-kompass.com').replace(/\/+$/, '');
   const path = lang === 'en' ? '/en/embed/' : '/einbinden/';
   return `${base}${path}?ref=${encodeURIComponent(code)}`;
+}
+
+/** Auszahlungswährungen: nur die Währung der Kundenzahlung, nur diese drei, keine Umrechnung durch uns. */
+export const PAYOUT_CURRENCIES = Object.freeze(['EUR', 'GBP', 'USD']);
+
+/**
+ * Länder, in die Stripe Connect von einer US-Plattform auszahlen kann (grenzüberschreitende Auszahlungen: US, UK, EWR, CA, CH).
+ * Alle anderen Länder: Auszahlung nur auf Anfrage per Überweisung, nicht zugesagt.
+ */
+export const CONNECT_COUNTRIES = Object.freeze([
+  'US', 'CA', 'GB', 'CH',
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'IS', 'LI', 'NO',
+]);
+export function payoutRoute(countryRaw) {
+  const c = String(countryRaw || '').trim().toUpperCase();
+  return CONNECT_COUNTRIES.includes(c) ? 'connect' : 'manual';
 }
 
 /** Kampagnenname eines Partner-Links: klein geschrieben, nur a-z 0-9 _ -, höchstens 32 Zeichen; sonst null. */

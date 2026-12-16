@@ -3,9 +3,10 @@ import { HttpError, SITE, handle, json, rateLimit, readJson, sql, userFrom } fro
 import { isPartnerPilotActive } from "../_shared/whitelabel-partner.ts";
 import { pgPartnerStore } from "../_shared/whitelabel-partner-db.ts";
 import { validateProfile } from "../_shared/partner-profile.ts";
-import { canReferWhiteLabel, normalizeCampaign, partnerCampaignLink } from "../../../whitelabel-partner-policy.mjs";
+import { payoutRoute, canReferWhiteLabel, normalizeCampaign, partnerCampaignLink } from "../../../whitelabel-partner-policy.mjs";
 import { statementPdf } from "../_shared/partner-docs.ts";
 import { b64, toDoc } from "../_shared/partner-statements.ts";
+import { ConnectError, connectActive, createOnboardingLink, createRecipientAccount, refreshConnect, stripeV2Fetch } from "../_shared/partner-connect.ts";
 
 Deno.serve(handle(async (req) => {
   if (req.method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -24,7 +25,7 @@ Deno.serve(handle(async (req) => {
   if (action === "get_profile") {
     const r = await db`select kind,legal_name,company_name,street,postal_code,city,country,tax_id,vat_registered,lang,updated_at from billing.whitelabel_partner_profiles where partner_id=${partnerId}::uuid`;
     const cfg = await db`select min_payout_minor from billing.whitelabel_partner_config where id='default'`;
-    return json(req, { profile: r[0] || null, min_payout_minor: Number(cfg[0]?.min_payout_minor) || 2500 });
+    return json(req, { profile: r[0] || null, min_payout_minor: Number(cfg[0]?.min_payout_minor) || 2500, payout_route: r[0] ? payoutRoute(String(r[0].country)) : null });
   }
   if (action === "save_profile") {
     const v = validateProfile(body);
@@ -90,6 +91,34 @@ Deno.serve(handle(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "invalid_link_id");
     await db`update billing.whitelabel_partner_links set archived_at=now() where id=${id}::uuid and partner_id=${partnerId}::uuid`;
     return json(req, { ok: true });
+  }
+  if (action === "connect_status" || action === "connect_onboard") {
+    if (!await connectActive()) return json(req, { enabled: false });
+    if (action === "connect_status") {
+      let rd = null;
+      if (body.refresh === true) rd = await refreshConnect(partnerId).catch(() => null);
+      const r = await db`select stripe_account_id,transfers_active,payouts_active,requirements_due from billing.whitelabel_partner_connect where partner_id=${partnerId}::uuid`;
+      const c = r[0];
+      return json(req, { enabled: true, state: !c ? "none" : (rd ? rd.ready : (c.transfers_active && c.payouts_active && !c.requirements_due)) ? "ready" : "onboarding" });
+    }
+    const prof = await db`select kind,legal_name,company_name,country,lang from billing.whitelabel_partner_profiles where partner_id=${partnerId}::uuid`;
+    if (!prof[0]) throw new HttpError(409, "profile_missing");
+    if (payoutRoute(String(prof[0].country)) !== "connect") throw new HttpError(409, "country_not_supported");
+    try {
+      let row = (await db`select stripe_account_id from billing.whitelabel_partner_connect where partner_id=${partnerId}::uuid`)[0];
+      if (!row) {
+        const pr = await db`select contact_email from billing.whitelabel_partners where id=${partnerId}::uuid`;
+        const id = await createRecipientAccount(stripeV2Fetch, { email: String(pr[0].contact_email), name: String(prof[0].company_name || prof[0].legal_name), country: String(prof[0].country), kind: prof[0].kind === "company" ? "company" : "private", lang: prof[0].lang === "en" ? "en" : "de", partnerId });
+        const live = !(Deno.env.get("STRIPE_SECRET_KEY") || "").startsWith("sk_test") && !(Deno.env.get("STRIPE_SECRET_KEY") || "").startsWith("rk_test");
+        await db`insert into billing.whitelabel_partner_connect(partner_id,stripe_account_id,country,livemode) values(${partnerId}::uuid,${id},${String(prof[0].country)},${live}) on conflict (partner_id) do nothing`;
+        row = (await db`select stripe_account_id from billing.whitelabel_partner_connect where partner_id=${partnerId}::uuid`)[0];
+      }
+      const url = await createOnboardingLink(stripeV2Fetch, String(row.stripe_account_id), prof[0].lang === "en" ? "en" : "de");
+      return json(req, { enabled: true, url });
+    } catch (e) {
+      if (e instanceof ConnectError) throw new HttpError(502, e.code);
+      throw e;
+    }
   }
   throw new HttpError(400, "invalid_action");
 }));
