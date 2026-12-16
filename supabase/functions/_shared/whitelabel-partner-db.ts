@@ -92,7 +92,7 @@ function mapLedger(r: Record<string, unknown>): LedgerEntryRecord {
     payoutId: r.payout_id ? String(r.payout_id) : null,
     isTest: Boolean(r.is_test),
     note: r.note ? String(r.note) : null,
-    paymentProvider: r.payment_provider === "crypto" ? "crypto" : "stripe",
+    paymentProvider: r.payment_provider === "crypto" ? "crypto" : r.payment_provider === "wise" ? "wise" : "stripe",
     paymentRef: r.payment_ref ? String(r.payment_ref) : null,
     fxAsset: r.fx_asset ? String(r.fx_asset) : null,
     fxRateEur: r.fx_rate_eur == null ? null : Number(r.fx_rate_eur),
@@ -268,7 +268,7 @@ export function pgPartnerStore(): PartnerStore {
           ${input.billingMonthIndex}, ${input.billingInterval === "year" ? "year" : input.billingInterval === "once" ? "once" : "month"}, ${input.lifetime === true}, ${input.currency}, ${input.grossMinor}, ${input.taxMinor}, ${input.netMinor},
           ${input.rateBps}, ${input.commissionMinor}, ${input.status}, ${input.sourceEntryId}::uuid, ${input.payoutId}::uuid,
           ${input.isTest}, ${input.note}, ${input.approvedAt}, ${input.paidAt},
-          ${input.paymentProvider === "crypto" ? "crypto" : "stripe"}, ${input.paymentRef ?? null}, ${input.fxAsset ?? null}, ${input.fxRateEur ?? null}
+          ${input.paymentProvider === "crypto" ? "crypto" : input.paymentProvider === "wise" ? "wise" : "stripe"}, ${input.paymentRef ?? null}, ${input.fxAsset ?? null}, ${input.fxRateEur ?? null}
         ) returning *
       `;
       return mapLedger(rows[0] as Record<string, unknown>);
