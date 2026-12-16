@@ -1,6 +1,7 @@
+import type postgres from "npm:postgres@3.4.5";
 // Postgres-Adapter für den B2B-White-Label-Partnerpiloten (nutzt parametrisierte Queries über billing.ts sql()).
 import { PARTNER_REFERRAL_UNLOCK, PARTNER_TIERS } from "../../../whitelabel-partner-policy.mjs";
-import { sql } from "./billing.ts";
+import { sql, type BillingTransaction } from "./billing.ts";
 import type {
   LedgerEntryRecord,
   PartnerRecord,
@@ -109,8 +110,11 @@ function mapPayout(r: Record<string, unknown>): PayoutRecord {
   };
 }
 
-export function pgPartnerStore(): PartnerStore {
-  const db = sql();
+export function pgPartnerStore(tx?: BillingTransaction): PartnerStore {
+  const db = tx ?? sql();
+  // Partner code deliberately recovers from unique conflicts; a savepoint keeps the transaction usable.
+  const insert = <T,>(fn: (connection: postgres.Sql | BillingTransaction) => Promise<T>) =>
+    tx ? tx.savepoint(fn) : fn(db);
   return {
     async isPilotEnabled() {
       const rows = await db`select pilot_enabled from billing.whitelabel_partner_config where id = 'default' limit 1`;
@@ -192,7 +196,7 @@ export function pgPartnerStore(): PartnerStore {
       return rows[0] ? mapReferral(rows[0] as Record<string, unknown>) : null;
     },
     async createReferral(input) {
-      const rows = await db`
+      const rows = await insert(async (connection) => await connection`
         insert into billing.whitelabel_partner_referrals (
           partner_id, partner_code, company_key, stripe_customer_id, stripe_subscription_id,
           checkout_session_id, customer_user_id, customer_email_hash, company_label,
@@ -206,7 +210,7 @@ export function pgPartnerStore(): PartnerStore {
           ${input.paymentConfirmed}, ${input.firstPaidAt}, ${input.reviewEligibleAt}, ${input.status},
           ${input.confirmedCustomerRank}, ${input.lockedRateBps}, ${input.confirmedAt}, ${input.paidMonthsCounted}
         ) returning *
-      `;
+      `);
       return mapReferral(rows[0] as Record<string, unknown>);
     },
     async updateReferral(id, patch) {
@@ -244,7 +248,7 @@ export function pgPartnerStore(): PartnerStore {
       return rows.map((r) => mapLedger(r as Record<string, unknown>));
     },
     async insertLedgerEntry(input) {
-      const rows = await db`
+      const rows = await insert(async (connection) => await connection`
         insert into billing.whitelabel_partner_ledger (
           partner_id, referral_id, entry_type, idempotency_key, stripe_event_id,
           stripe_invoice_id, stripe_charge_id, stripe_refund_id, stripe_dispute_id,
@@ -258,7 +262,7 @@ export function pgPartnerStore(): PartnerStore {
           ${input.rateBps}, ${input.commissionMinor}, ${input.status}, ${input.sourceEntryId}::uuid, ${input.payoutId}::uuid,
           ${input.isTest}, ${input.note}, ${input.approvedAt}, ${input.paidAt}
         ) returning *
-      `;
+      `);
       return mapLedger(rows[0] as Record<string, unknown>);
     },
     async updateLedgerEntry(id, patch) {
@@ -308,3 +312,4 @@ export function pgPartnerStore(): PartnerStore {
 }
 
 export { mapLedger, mapPartner, mapPayout, mapReferral };
+
