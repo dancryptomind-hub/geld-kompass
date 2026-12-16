@@ -50,7 +50,14 @@ module.exports = async function () {
       // Ohne E-Mail geht es nicht weiter.
       await dlg.locator('.gkc-opt', { hasText: 'USDT' }).click();
       check((await dlg.locator('.gkc-opt').count()) === 3 && p.orders.length === 0, path + ': ohne E-Mail weitergegangen');
+      // Der Grund muss sichtbar dastehen, sonst wirkt der Knopf kaputt (auch bei "a@b": da zeigt der Browser selbst nichts).
+      const why = dlg.locator('[role=alert]');
+      check(await why.isVisible() && (de ? /E-Mail-Adresse ein/ : /enter your email/).test(await why.innerText()), path + ': leere E-Mail ohne sichtbaren Hinweis');
+      await dlg.locator('input[type=email]').fill('kunde@example');
+      await dlg.locator('.gkc-opt', { hasText: 'Bitcoin' }).click();
+      check(await why.isVisible() && (de ? /unvollständig/ : /incomplete/).test(await why.innerText()) && p.orders.length === 0, path + ': unvollständige E-Mail ohne sichtbaren Hinweis');
       await dlg.locator('input[type=email]').fill('kunde@example.com');
+      check(!(await why.isVisible()), path + ': Hinweis bleibt nach Korrektur stehen');
       await dlg.locator('.gkc-opt', { hasText: 'USDT' }).click();
       const nets = (await dlg.locator('.gkc-opt b').allInnerTexts()).join('|');
       check(nets === 'Solana|BNB Chain|Optimism|Ethereum', path + ': USDT-Netze falsch: ' + nets);
