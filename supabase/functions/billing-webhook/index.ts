@@ -2,7 +2,7 @@
 // Signatur wird geprüft, jedes Ereignis nur einmal verarbeitet (billing.webhook_events).
 import type Stripe from "npm:stripe@23.1.0";
 import { handleBillingEventOnce } from "../_shared/billing-webhook-transaction.ts";
-import { expectedStripeLiveMode, settledRefundForLedger } from "../_shared/billing-webhook-policy.ts";
+import { expectedStripeLiveMode, sweepInvoiceRefunds, scanSettledChargeRefunds } from "../_shared/billing-webhook-policy.ts";
 import { purchaseProduct, whiteLabelSubscription, paidWhiteLabelCheckout } from "../_shared/fulfillment-policy.ts";
 import { stripe, cryptoProvider, sql, type BillingTransaction, syncSubscription, syncWhiteLabelSubscription, refreshEntitlement, refreshWhiteLabelEntitlement } from "../_shared/billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
@@ -56,12 +56,21 @@ async function suspendWhiteLabel(db: BillingTransaction, subId:string|null,reaso
 }
 async function invoiceFromCharge(ch: Stripe.Charge, retryOnFailure = false): Promise<Stripe.Invoice | null> {
   const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
-  if (!pi) return null;
-  const payments = await stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: pi }, limit: 1, expand: ["data.invoice"] }).catch((error) => {
+  return pi ? await invoiceForPaymentIntent(pi, retryOnFailure) : null;
+}
+async function invoiceForPaymentIntent(pi: string, retryOnFailure: boolean): Promise<Stripe.Invoice | null> {
+  const payments = await stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: pi }, limit: retryOnFailure ? 2 : 1, ...(retryOnFailure ? { status: "paid" as const } : {}), expand: ["data.invoice"] }).catch((error) => {
     if (retryOnFailure) throw error;
     return null;
   });
+  if (retryOnFailure && (payments?.has_more || (payments?.data.length ?? 0) > 1)) {
+    throw new Error("stripe_refund_invoice_mapping_ambiguous");
+  }
   const invoice = payments?.data[0]?.invoice;
+  if (retryOnFailure && typeof invoice === "string") {
+    const expanded = await stripe().invoices.retrieve(invoice);
+    return expanded.deleted ? null : expanded;
+  }
   return !invoice || typeof invoice === "string" || invoice.deleted ? null : invoice;
 }
 async function subscriptionFromCharge(ch:Stripe.Charge){
@@ -126,7 +135,7 @@ async function recordPartnerInvoice(db: BillingTransaction, inv: Stripe.Invoice,
   const invExt = inv as Stripe.Invoice & { tax?: number | null; total_taxes?: Array<{ amount: number }> | null; charge?: string | Stripe.Charge | null };
   const chargeId = typeof invExt.charge === "string" ? invExt.charge : invExt.charge?.id || null;
   const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
-  await engine.recordInvoicePaid({
+  const invoiceEntry = await engine.recordInvoicePaid({
     stripeEventId: eventId,
     livemode,
     partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
@@ -165,10 +174,41 @@ async function recordPartnerInvoice(db: BillingTransaction, inv: Stripe.Invoice,
       stripeEventId: eventId,
     });
   }
+  // A refund can arrive before invoice.paid. Once the commission exists, reconcile
+  // any successful refunds from the invoice's Stripe payments under the same lock.
+  if (invoiceEntry.entry) {
+    await sweepInvoiceRefunds(
+      stripe().invoicePayments.list({ invoice: inv.id, status: "paid", limit: 100 }),
+      chargeId,
+      async (pi) => (await stripe().paymentIntents.retrieve(pi)).latest_charge,
+      async (charge, paymentIntentId) => {
+        let verifiedOwner = false;
+        await scanSettledChargeRefunds(stripe().refunds.list({ charge, limit: 100 }),
+          async (refund) => {
+            if (paymentIntentId && !verifiedOwner) {
+              const owner = await invoiceForPaymentIntent(paymentIntentId, true);
+              if (owner?.id !== inv.id) throw new Error("stripe_refund_invoice_mapping_unverified");
+              verifiedOwner = true;
+            }
+            await recordRefundAdjustment(engine, inv.id, charge, refund, eventId, livemode);
+          });
+      },
+    );
+  }
 }
 async function lockPartnerInvoice(db: BillingTransaction, id: string) {
   const lock = await db`select pg_try_advisory_xact_lock(hashtextextended(${"billing:stripe:invoice:" + id}, 0)) as acquired`;
   if (!lock[0]?.acquired) throw new Error("partner_invoice_busy");
+}
+
+async function recordRefundAdjustment(
+  engine: PartnerPilotEngine, invoiceId: string, chargeId: string,
+  refund: { id: string; amount: number }, eventId: string, livemode: boolean,
+) {
+  await engine.recordRefundOrChargeback({
+    stripeEventId: eventId, livemode, kind: "refund", stripeInvoiceId: invoiceId,
+    stripeChargeId: chargeId, stripeRefundId: refund.id, refundDeltaGrossMinor: refund.amount,
+  });
 }
 
 async function applySettledRefunds(db: BillingTransaction, ch: Stripe.Charge, eventId: string, livemode: boolean) {
@@ -177,21 +217,12 @@ async function applySettledRefunds(db: BillingTransaction, ch: Stripe.Charge, ev
   const partnerEnabled = invoice && await isPartnerPilotActive(store);
   if (partnerEnabled) await lockPartnerInvoice(db, invoice.id);
   const engine = partnerEnabled ? new PartnerPilotEngine(store, isPartnerSandboxAllowed()) : null;
-  let grossRefunded = 0;
-  // Stripe supplies each refund, including those beyond the first page.
-  for await (const refund of stripe().refunds.list({ charge: ch.id, limit: 100 })) {
-    if (!settledRefundForLedger(refund)) continue;
-    grossRefunded += refund.amount;
-    if (engine && invoice) await engine.recordRefundOrChargeback({
-      stripeEventId: eventId,
-      livemode,
-      kind: "refund",
-      stripeInvoiceId: invoice.id,
-      stripeChargeId: ch.id,
-      stripeRefundId: refund.id,
-      refundDeltaGrossMinor: refund.amount,
-    });
-  }
+  const grossRefunded = await scanSettledChargeRefunds(
+    stripe().refunds.list({ charge: ch.id, limit: 100 }),
+    async (refund) => {
+      if (engine && invoice) await recordRefundAdjustment(engine, invoice.id, ch.id, refund, eventId, livemode);
+    },
+  );
   if (ch.amount > 0 && grossRefunded >= ch.amount &&
       !await suspendWhiteLabel(db, invoice ? subFromInvoice(invoice) : null, "refunded:" + ch.id)) {
     const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;

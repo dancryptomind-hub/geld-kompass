@@ -5,6 +5,7 @@
 // Selbstempfehlung (inkl. nach Gast-Claim), Bestandskunde, Testkauf-Sperre, manuelle Auszahlung & Datenschutz.
 import { assertEquals, assertExists } from "jsr:@std/assert@1";
 import Stripe from "npm:stripe@23.1.0";
+import { scanSettledChargeRefunds, sweepInvoiceRefunds } from "./billing-webhook-policy.ts";
 import {
   PARTNER_REFERRAL_UNLOCK,
   PARTNER_TIERS,
@@ -988,4 +989,51 @@ Deno.test("Andere Speicherfehler werden nicht als erfolgreiche Wiederholung vers
     await engine.confirmLicenseActivation({ partnerCodeRaw: "partner-alpha", stripeSubscriptionId: "sub_db_error", stripeCustomerId: "cus_db_error", plan: "professional", currency: "EUR", livemode: false, stripeEventId: "evt_db_error", licenseId: null, licenseActive: true });
   } catch (error) { message = (error as Error).message; }
   assertEquals(message, "database_unavailable");
+});
+
+
+Deno.test("late invoice reconciles two individual refunds and replay remains neutral", async () => {
+  const { store, engine } = setup();
+  const day0 = "2026-12-02T10:00:00.000Z";
+  const refunds = [
+    { id: "re_late_a", amount: 2000, status: "succeeded" },
+    { id: "re_late_b", amount: 3000, status: "succeeded" },
+    { id: "re_late_pending", amount: 1000, status: "pending" },
+    { id: "re_late_failed", amount: 900, status: "failed" },
+  ];
+  const apply = (refund: { id: string; amount: number }, eventId: string) =>
+    engine.recordRefundOrChargeback({
+      stripeEventId: eventId, livemode: false, kind: "refund",
+      stripeInvoiceId: "in_late_refunds", stripeChargeId: "ch_late_refunds",
+      stripeRefundId: refund.id, refundDeltaGrossMinor: refund.amount,
+    });
+  assertEquals((await apply(refunds[0], "evt_refund_precedes_invoice")).reason, "source_entry_not_found");
+
+  const invoice = await engine.recordInvoicePaid({
+    stripeEventId: "evt_late_invoice", livemode: false, partnerCodeRaw: "partner-alpha",
+    stripeSubscriptionId: "sub_late_refunds", stripeCustomerId: "cus_late_refunds",
+    customerEmail: "billing@example.org", plan: "professional",
+    invoice: { id: "in_late_refunds", status: "paid", currency: "eur", amount_paid: 7900, tax: 0 },
+    paidAtIso: day0,
+  });
+  assertEquals(invoice.entry?.commissionMinor, 790);
+  async function* payments() {
+    yield { status: "paid", payment: { type: "payment_intent", payment_intent: "pi_late_refunds" } };
+    yield { status: "paid", payment: { type: "charge", charge: "ch_late_refunds" } };
+    yield { status: "open", payment: { type: "charge", charge: "ch_open" } };
+  }
+  async function* settled() { yield* [...refunds, refunds[0]]; }
+  let scans = 0;
+  for (const eventId of ["evt_late_invoice", "evt_late_replay"]) {
+    await sweepInvoiceRefunds(payments(), "ch_late_refunds", async () => "ch_late_refunds",
+      async (charge) => {
+        assertEquals(charge, "ch_late_refunds");
+        scans++;
+        assertEquals(await scanSettledChargeRefunds(settled(), async refund => { await apply(refund, eventId); }), 5000);
+      });
+  }
+  assertEquals(scans, 2);
+  const entries = store.ledger.filter(entry => entry.stripeInvoiceId === "in_late_refunds");
+  assertEquals(entries.map(entry => entry.grossMinor), [7900, -2000, -3000]);
+  assertEquals(entries.reduce((sum, entry) => sum + entry.commissionMinor, 0), 290);
 });

@@ -52,3 +52,45 @@ Deno.test("parallel delivery and replay commit once; failures retain the observa
     await db.end({ timeout: 5 });
   }
 });
+
+Deno.test("account metadata commits with its license and preserves unrelated flags", async () => {
+  const { refreshWhiteLabelEntitlement } = await import("../supabase/functions/_shared/billing.ts");
+  const db = postgres(url, { max: 3, prepare: false, connect_timeout: 5 });
+  try {
+    await db`create schema if not exists billing`;
+    await db`create schema if not exists auth`;
+    await db`create table if not exists auth.users (
+      id uuid primary key, raw_app_meta_data jsonb, updated_at timestamptz
+    )`;
+    await db`create table if not exists billing.whitelabel_licenses (
+      id uuid primary key, user_id uuid, plan text, status text, domain_limit integer,
+      current_period_end timestamptz, grace_until timestamptz, cancel_at_period_end boolean
+    )`;
+    const uid = crypto.randomUUID();
+    const licenseId = crypto.randomUUID();
+    await db`insert into auth.users (id, raw_app_meta_data) values
+      (${uid}::uuid, '{"provider":"email","gk_plus":{"active":true}}'::jsonb)`;
+    const activate = async (tx: postgres.TransactionSql) => {
+      await tx`insert into billing.whitelabel_licenses
+        (id, user_id, plan, status, domain_limit, current_period_end, cancel_at_period_end)
+        values (${licenseId}::uuid,${uid}::uuid,'professional','active',3,now() + interval '30 days',false)`;
+      await refreshWhiteLabelEntitlement(uid, tx);
+    };
+    const error = await db.begin(async (tx) => {
+      await activate(tx);
+      throw new Error("fixture_abort_activation");
+    }).then(() => null, (e: Error) => e.message);
+    equal(error, "fixture_abort_activation");
+    const before = (await db<{raw_app_meta_data: {gk_whitelabel?: unknown}}[]>`select raw_app_meta_data from auth.users where id = ${uid}::uuid`)[0].raw_app_meta_data;
+    equal(before.gk_whitelabel, undefined);
+    equal((await db`select count(*)::int as n from billing.whitelabel_licenses where id = ${licenseId}::uuid`)[0].n, 0);
+    await db.begin(activate);
+    const after = (await db<{raw_app_meta_data: {gk_whitelabel: {active: boolean; domain_limit: number}; provider: string; gk_plus: {active: boolean}}}[]>`select raw_app_meta_data from auth.users where id = ${uid}::uuid`)[0].raw_app_meta_data;
+    equal(after.gk_whitelabel.active, true);
+    equal(after.gk_whitelabel.domain_limit, 3);
+    equal(after.provider, "email");
+    equal(after.gk_plus.active, true);
+  } finally {
+    await db.end({ timeout: 5 });
+  }
+});

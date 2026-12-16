@@ -308,8 +308,8 @@ export async function refreshEntitlement(userId: string, tx?: BillingTransaction
 }
 
 // Webhook authorization metadata must be committed with its matching billing rows.
-async function writeWebhookMetadata(db: BillingTransaction, userId: string, key: "gk_whitelabel" | "gk_plus", value: Record<string, unknown>) {
-  const metadata = JSON.stringify({ [key]: value });
+async function writeWebhookMetadata(db: BillingTransaction, userId: string, key: "gk_whitelabel" | "gk_plus", value: postgres.JSONValue) {
+  const metadata = db.json({ [key]: value });
   const affected = await db`update auth.users
     set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || ${metadata}::jsonb, updated_at = now()
     where id = ${userId}::uuid returning id`;
