@@ -54,15 +54,22 @@
       head(T('Mit Krypto zahlen', 'Pay with crypto'), esc(opts.title || '') + (opts.eur ? ' · ' + esc(String(opts.eur).replace('.', en ? '.' : ',')) + ' €' : ''));
       if (needEmail) {
         var f = el('<label class="gkc-field">' + T('Deine E-Mail-Adresse (für Beleg und Download)', 'Your email address (for receipt and download)') + '<input type="email" autocomplete="email" required></label>');
-        f.querySelector('input').value = email; f.querySelector('input').oninput = function () { email = this.value.trim(); };
-        body.appendChild(f);
+        var warn = el('<p class="gkc-err" id="gkc-mail-err" role="alert" hidden></p>'), input = f.querySelector('input');
+        input.value = email; input.setAttribute('aria-describedby', 'gkc-mail-err');
+        input.oninput = function () { email = this.value.trim(); warn.hidden = true; this.removeAttribute('aria-invalid'); };
+        body.appendChild(f); body.appendChild(warn);
       }
       var list = el('<div class="gkc-list"></div>');
       ['BTC', 'USDT', 'USDC'].forEach(function (c) {
         var sub = c === 'BTC' ? T('Bitcoin-Netzwerk', 'Bitcoin network') : T(NETS[c].length + ' Netzwerke zur Wahl', NETS[c].length + ' networks to choose from');
         var b = el('<button type="button" class="gkc-opt">' + icon(c) + '<span><b>' + COIN[c].n + ' · ' + COIN[c].s + '</b><small>' + sub + '</small></span><span class="gkc-go">›</span></button>');
         b.onclick = function () {
-          if (needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { var i = body.querySelector('input'); i.focus(); i.reportValidity && i.reportValidity(); return; }
+          // Der Grund steht sichtbar unter dem Feld: die Browser-Blase fehlt in vielen Handy-Browsern und bei "a@b" ganz.
+          if (needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            warn.textContent = email ? T('Die E-Mail-Adresse ist unvollständig, zum Beispiel name@beispiel.de.', 'The email address is incomplete, for example name@example.com.')
+              : T('Bitte gib zuerst oben deine E-Mail-Adresse ein.', 'Please enter your email address above first.');
+            warn.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus(); warn.scrollIntoView({ block: 'nearest' }); return;
+          }
           if (c === 'BTC') create('BTC', 'bitcoin'); else stepNet(c);
         };
         list.appendChild(b);
