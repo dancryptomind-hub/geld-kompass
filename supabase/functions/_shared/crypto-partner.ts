@@ -5,7 +5,7 @@ import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./w
 
 export type CryptoPaymentRow = {
   reference: string; user_id: string | null; email: string | null; item: string; plan: string | null; interval: string | null;
-  amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null;
+  amount_cents: number; created_at?: string | Date | null; asset: string; rate_eur: number | string; tx_key: string | null; paid_at: string | null; partner_code: string | null; partner_campaign?: string | null;
 };
 
 // Nur Plus-Jahr und White-Label-Laufzeiten sind provisionspflichtig. 5-/10-Jahres-Pässe, Arbeitsbuch und Report nicht.
@@ -31,6 +31,7 @@ export function cryptoPartnerParams(row: CryptoPaymentRow, livemode = true) {
     interval: product.interval,
     livemode,
     stripeEventId: `crypto:${row.reference}`,
+    campaign: row.partner_campaign || null,
   };
   return {
     base,
@@ -52,7 +53,7 @@ export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: Par
   const res = await engine.recordInvoicePaid({ ...p.base, invoice: p.invoice, payment: p.payment, paidAtIso: p.paidAtIso, ignoreLicensesCreatedAfter: p.ignoreLicensesCreatedAfter });
   await engine.confirmLicenseActivation({
     partnerCodeRaw: p.base.partnerCodeRaw, stripeSubscriptionId: p.base.stripeSubscriptionId, stripeCustomerId: p.base.stripeCustomerId,
-    licenseId: null, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
+    licenseId: null, campaign: p.base.campaign, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
     companyLabel: p.base.companyLabel, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
   });
   return res;
@@ -61,7 +62,7 @@ export async function bookCryptoPartnerPayment(row: CryptoPaymentRow, store: Par
 // Bezahlte Bestellungen mit Empfehlungscode, die noch nicht gebucht sind (auch nach einem Fehlschlag beim ersten Versuch).
 export async function bookOpenCryptoPartnerPayments(store: PartnerStore, limit = 25): Promise<number> {
   if (!await isPartnerPilotActive(store).catch(() => false)) return 0;
-  const rows = await sql()`select reference,user_id,email,item,plan,interval,amount_cents,created_at,asset,rate_eur,tx_key,paid_at,partner_code
+  const rows = await sql()`select reference,user_id,email,item,plan,interval,amount_cents,created_at,asset,rate_eur,tx_key,paid_at,partner_code,partner_campaign
     from billing.crypto_payments where status='paid' and partner_code is not null and partner_booked_at is null order by paid_at limit ${limit}`;
   let n = 0;
   for (const r of rows) {

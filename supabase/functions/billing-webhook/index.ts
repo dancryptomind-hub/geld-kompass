@@ -107,6 +107,7 @@ async function confirmPartnerLicense(subId: string, eventId: string, livemode: b
   const engine = new PartnerPilotEngine(store, isPartnerSandboxAllowed());
   await engine.confirmLicenseActivation({
     partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+    campaign: sub.metadata?.gk_partner_campaign || null,
     stripeSubscriptionId: sub.id,
     stripeCustomerId: customerId,
     licenseId: lic ? String(lic.id) : null,
@@ -142,6 +143,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
     stripeEventId: eventId,
     livemode,
     partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+    campaign: sub.metadata?.gk_partner_campaign || null,
     stripeSubscriptionId: sub.id,
     stripeCustomerId: customerId,
     customerUserId: (lic?.user_id as string | null) || wl.userId || null,
@@ -164,6 +166,7 @@ async function recordPartnerInvoice(inv: Stripe.Invoice, eventId: string, livemo
   if (wl.plan === "plus" ? wl.active : lic?.status === "active") {
     await engine.confirmLicenseActivation({
       partnerCodeRaw: sub.metadata?.gk_partner_ref || null,
+      campaign: sub.metadata?.gk_partner_campaign || null,
       stripeSubscriptionId: sub.id,
       stripeCustomerId: customerId,
       licenseId: String(lic.id),

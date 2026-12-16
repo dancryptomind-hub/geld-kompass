@@ -186,6 +186,34 @@ export function partnerDemoLink(partnerCode, lang = 'de', site = 'https://geld-k
   return `${base}${path}?ref=${encodeURIComponent(code)}`;
 }
 
+/** Kampagnenname eines Partner-Links: klein geschrieben, nur a-z 0-9 _ -, höchstens 32 Zeichen; sonst null. */
+export function normalizeCampaign(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(s) ? s : null;
+}
+
+/**
+ * Empfehlungslink mit Kampagne. product: 'plus' (App) oder 'whitelabel' (Einbinden-Seite).
+ * @param {string} partnerCode
+ * @param {string} [product]
+ * @param {string|null} [campaign]
+ * @param {string} [lang]
+ * @param {string} [site]
+ */
+export function partnerCampaignLink(partnerCode, product = 'plus', campaign = null, lang = 'de', site = 'https://geld-kompass.com') {
+  const code = normalizePartnerCode(partnerCode);
+  if (!code) throw new Error('invalid_partner_code');
+  const camp = campaign ? normalizeCampaign(campaign) : null;
+  if (campaign && !camp) throw new Error('invalid_campaign');
+  const base = String(site || 'https://geld-kompass.com').replace(/\/+$/, '');
+  const path = product === 'whitelabel' ? (lang === 'en' ? '/en/embed/' : '/einbinden/') : '/app/';
+  const q = [];
+  if (product !== 'whitelabel' && lang === 'en') q.push('lang=en');
+  q.push('ref=' + encodeURIComponent(code));
+  if (camp) q.push('c=' + encodeURIComponent(camp));
+  return `${base}${path}?${q.join('&')}`;
+}
+
 /** Empfehlungslink für das App-Abo (Geld-Kompass Plus). */
 export function partnerAppLink(partnerCode, lang = 'de', site = 'https://geld-kompass.com') {
   const code = normalizePartnerCode(partnerCode);
