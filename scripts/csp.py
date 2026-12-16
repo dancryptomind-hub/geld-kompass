@@ -70,7 +70,7 @@ def policy(hashes, rel=""):
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
-        "connect-src " + " ".join(CONNECT),
+        "connect-src " + " ".join(CONNECT + (["https://api.country.is", "https://api.met.no"] if rel in {"index.html", "globus/index.html"} else [])),
         "frame-src " + " ".join(FRAME + PAGE_HOSTS.get(rel, []) + PAGE_FRAME.get(rel, [])),
         "worker-src 'self'",
         "manifest-src 'self'",

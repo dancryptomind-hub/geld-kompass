@@ -57,6 +57,25 @@ def rows():
     return out
 
 
+def market_summary(lang):
+    file = os.path.join(ROOT, "dividenden-kalender", "market-directory.json")
+    if not os.path.isfile(file):
+        return ""
+    data = J("dividenden-kalender/market-directory.json")
+    labels = {"nasdaq": "Nasdaq", "sxxp": "STOXX Europe 600", "r1000": "Russell 1000", "r2000": "Russell 2000"}
+    parts = []
+    for market, label in labels.items():
+        snapshot = data.get(market)
+        if not snapshot:
+            continue
+        number = num(len(snapshot["rows"]), lang, 0)
+        unit = ("Wertpapiere" if lang == "de" else "securities")
+        if snapshot.get("fund"):
+            unit = ("Aktienpositionen im ETF " if lang == "de" else "equity holdings in ETF ") + snapshot["fund"]
+        parts.append(f"<li><strong>{esc(label)}</strong> · {number} {esc(unit)}</li>")
+    return '<ul class="market-overview">' + "".join(parts) + "</ul>" if parts else ""
+
+
 def page(lang):
     R = rows()
     de = lang == "de"
@@ -65,13 +84,13 @@ def page(lang):
     monthly = [r for r in R if len(r["m"]) >= 12]
     t = {
         "title": "Dividenden-Kalender: Wer zahlt wann? Monate, Rendite, Dividenden-Könige | Geld-Kompass Pro" if de else "Dividend calendar: who pays when? Months, yield, Dividend Kings | Geld-Kompass Pro",
-        "desc": f"Kostenloser Dividenden-Kalender für {len(R)} Aktien und ETFs: in welchem Monat gezahlt wird, Dividendenrendite, Monatszahler, Dividenden-Könige und Aristokraten. Wöchentlich aktualisiert." if de else f"Free dividend calendar for {len(R)} stocks and ETFs: which month they pay, dividend yield, monthly payers, Dividend Kings and Aristocrats. Updated weekly.",
+        "desc": f"Dividenden-Kalender mit Ausschüttungsdaten zu {len(R)} Aktien und ETFs. Ex-Dividendenmonate, Rendite, Könige und Aristokraten." if de else f"Dividend calendar with payout data for {len(R)} stocks and ETFs. Ex-dividend months, yields, Dividend Kings and Aristocrats.",
         "eyebrow": "Kostenloser Dividenden-Kalender" if de else "Free dividend calendar",
         "h1": "Dividenden-Kalender: Wer zahlt wann?" if de else "Dividend calendar: who pays when?",
-        "lead": (f"{len(R)} Aktien und ETFs mit ihren Zahlungsmonaten, der Dividende der letzten 12 Monate und der Rendite zum aktuellen Kurs. Tippe auf einen Monat, um nur die Zahler dieses Monats zu sehen. Stand: {upd}." if de else
-                 f"{len(R)} stocks and ETFs with their payment months, the dividend of the last 12 months and the yield at the current price. Tap a month to see only that month’s payers. Updated: {upd}."),
+        "lead": (f"Für {len(R)} Aktien und ETFs sind Ausschüttungen erfasst. Die Monatsansicht zeigt den Ex-Tag, der tatsächliche Zahltag kann in einem anderen Monat liegen. Stand der Ausschüttungsdaten: {upd}." if de else
+                 f"Payout data is available for {len(R)} stocks and ETFs. The month filter uses the ex-dividend date, and the actual payment can fall in a different month. Payout data as of {upd}."),
         "all": "Alle" if de else "All", "q": "Name oder Kürzel suchen" if de else "Search name or ticker",
-        "th": ["Wertpapier", "Zahlungsmonate", "Dividende / Jahr", "Rendite"] if de else ["Security", "Payment months", "Dividend / year", "Yield"],
+        "th": ["Wertpapier", "Ex-Dividendenmonate", "Dividende / 12 Monate", "Rendite"] if de else ["Security", "Ex-dividend months", "Dividend / 12 months", "Yield"],
         "per": "je Anteil, in Euro" if de else "per share, in euro",
         "cta_b": "Deinen eigenen Dividenden-Kalender planen" if de else "Plan your own dividend calendar",
         "cta_s": "Trag deine Aktien im kostenlosen Geld-Kompass Pro ein: Du siehst Monat für Monat, wie viel passives Einkommen kommt. Ohne Anmeldung." if de else "Add your stocks to the free Geld-Kompass Pro and see month by month how much passive income arrives. No sign-up.",
@@ -81,19 +100,20 @@ def page(lang):
             ("Was ist ein Dividenden-Aristokrat?", "Ein Unternehmen aus dem US-Index S&P 500 mit mindestens 25 Jahren ununterbrochener Dividendenerhöhung, zum Beispiel Realty Income, McDonald’s oder ExxonMobil."),
             ("Welche Aktien zahlen monatlich?", (", ".join(r["n"] for r in monthly) or "In dieser Liste keine") + ". Mit drei Quartalszahlern, die in unterschiedlichen Monaten zahlen, kommt ebenfalls jeden Monat Geld."),
             ("Wie wird die Rendite berechnet?", "Summe der Ausschüttungen der letzten 12 Monate je Anteil, umgerechnet in Euro, geteilt durch den aktuellen Kurs. Künftige Dividenden können sinken oder ausfallen."),
-            ("Wie plane ich jeden Monat Dividenden?", "Kombiniere Werte mit unterschiedlichen Zahlungsmonaten, zum Beispiel Quartalszahler aus Januar/April/Juli/Oktober, Februar/Mai/August/November und März/Juni/September/Dezember. Im Geld-Kompass Pro siehst du das Ergebnis für dein Depot.")] if de else
+            ("Wie plane ich jeden Monat Dividenden?", "Prüfe in den Bekanntmachungen der Unternehmen die tatsächlichen Zahltage. Der Ex-Tag in dieser Tabelle zeigt, ab wann ein Kauf keinen Anspruch auf die angekündigte Dividende mehr gibt.")] if de else
            [("What is a Dividend King?", f"A company that has raised its dividend for at least 50 consecutive years. In this list: {', '.join(r['n'] for r in kings)}. It shows a very stable business but does not guarantee future increases."),
             ("What is a Dividend Aristocrat?", "A company in the US S&P 500 index with at least 25 consecutive years of dividend increases, for example Realty Income, McDonald’s or ExxonMobil."),
             ("Which stocks pay monthly?", (", ".join(r["n"] for r in monthly) or "None in this list") + ". Three quarterly payers paying in different months also give you money every month."),
             ("How is the yield calculated?", "Sum of the last 12 months of payouts per share, converted to euro, divided by the current price. Future dividends may fall or be cancelled."),
-            ("How do I get dividends every month?", "Combine holdings with different payment months, e.g. quarterly payers in Jan/Apr/Jul/Oct, Feb/May/Aug/Nov and Mar/Jun/Sep/Dec. The Geld-Kompass Pro shows the result for your portfolio.")])
+            ("How do I get dividends every month?", "Check the payment dates in company announcements. The ex-dividend dates in this table show when buying the stock no longer entitles you to the announced dividend.")])
     trs = []
     for r in R:
+        name = r["n"] if de else r["n"].replace("(ausschüttend)", "(distributing)").replace("(thesaurierend)", "(accumulating)")
         cal = "".join(f'<i class="{"on" if (k + 1) in r["m"] else ""}" title="{ML[lang][k]}">{MS[lang][k][0]}</i>' for k in range(12))
         bd = f'<span class="bdg {r["b"]}">{BADGE[lang][r["b"]]}</span>' if r["b"] else ""
         info = f'<small class="inf">{esc(r["info"][0 if de else 1])}</small>' if r["info"] else ""
-        logo = f'<img src="/{esc(LOGOS[r["s"]])}" alt="" width="28" height="28" loading="lazy">' if r["s"] in LOGOS else f'<span class="lg">{esc(r["n"][:1])}</span>'
-        trs.append(f'<tr data-m="{" ".join(str(m) for m in r["m"])}" data-q="{esc((r["n"] + " " + r["s"]).lower())}"><td><div class="ent">{logo}<div><b>{esc(r["n"])}</b><small>{esc(r["s"])} · {TYPE[lang].get(r["t"], r["t"])} · {freq(len(r["m"]), lang)}</small>{bd}{info}</div></div></td>'
+        logo = f'<img src="/{esc(LOGOS[r["s"]])}" alt="" width="28" height="28" loading="lazy">' if r["s"] in LOGOS else f'<span class="lg">{esc(name[:1])}</span>'
+        trs.append(f'<tr data-m="{" ".join(str(m) for m in r["m"])}" data-q="{esc((name + " " + r["s"]).lower())}"><td><div class="ent">{logo}<div><b>{esc(name)}</b><small>{esc(r["s"])} · {TYPE[lang].get(r["t"], r["t"])} · {freq(len(r["m"]), lang)}</small>{bd}{info}</div></div></td>'
                    f'<td><div class="cal">{cal}</div></td><td class="n">{num(r["dv"], lang)} €</td><td class="n"><b>{(num(r["y"] * 100, lang, 1) + " %") if r["y"] else "–"}</b></td></tr>')
     months = "".join(f'<button type="button" data-f="{k + 1}">{MS[lang][k]}</button>' for k in range(12))
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
@@ -112,6 +132,12 @@ def page(lang):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(bc_ld, ensure_ascii=False)}</script>
 <style>.mf{{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}}.mf button{{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(219,227,250,.18);font-size:.85rem}}.mf button.on{{background:#e3b55a;color:#0e1730;border-color:#e3b55a;font-weight:700}}
+#marketDirectory label{{display:block;font-weight:700;margin-top:12px}}
+#marketDirectory select,#marketQuery{{width:100%;max-width:440px;padding:8px 10px;font:inherit}}
+#marketDirectory ul{{list-style:none;padding:0}}
+#marketDirectory li{{border-bottom:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}}
+#marketDirectory li p{{margin:2px 0}}
+#marketDirectory [hidden]{{display:none}}
 #dq{{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(219,227,250,.18);background:rgba(255,255,255,.04);color:inherit;font:inherit;margin-bottom:8px}}
 .dt{{width:100%;border-collapse:collapse}}.dt td,.dt th{{padding:10px 6px;border-bottom:1px solid rgba(219,227,250,.1);vertical-align:top;text-align:left}}.dt .n{{text-align:right;white-space:nowrap}}.dt th{{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7}}
 .ent{{display:flex;gap:10px;align-items:flex-start}}.ent img{{border-radius:7px;background:#fff;flex:none}}.ent .lg{{width:28px;height:28px;border-radius:7px;background:rgba(227,181,90,.2);display:grid;place-items:center;font-weight:800;flex:none}}.ent small{{display:block;opacity:.7;font-size:.78rem}}.ent .inf{{opacity:.8;margin-top:4px;max-width:46ch}}
@@ -122,6 +148,23 @@ def page(lang):
 <script src="/i18n.js"></script><link rel=stylesheet href=/visuals.css?v20261104a><script src=/visuals.js?v20261104a></script></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Geld-<span>Kompass</span> <span class="pro">Pro</span></b></a><nav><a href="{app}">{"Zum Geld-Kompass Pro" if de else "Open the Geld-Kompass Pro"}</a> · {other}</nav></div></header>
 <main class="wrap"><div class="eyebrow">{t["eyebrow"]}</div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
+<details class="card" id="marketDirectory">
+<summary><strong>{"Unternehmen nach Börse oder Index suchen" if de else "Find companies by exchange or index"}</strong></summary>
+<p>{"Das Verzeichnis enthält auch Werte ohne erfasste Dividende. Bei einer vorhandenen Ausschüttung zeigen die Monate den Ex-Tag." if de else "The directory also lists securities without recorded payouts. When payout data is available, the months refer to the ex-dividend date."}</p>
+{market_summary(lang)}
+<label for="marketIndex">{"Börse oder Index" if de else "Exchange or index"}</label>
+<select id="marketIndex">
+<option value="nasdaq">Nasdaq</option><option value="r1000">Russell 1000</option>
+<option value="r2000">Russell 2000</option><option value="sxxp">STOXX Europe 600</option>
+</select>
+<label for="marketQuery">{"Name, Kürzel oder ISIN" if de else "Name, ticker or ISIN"}</label>
+<input id="marketQuery" type="search">
+<p id="marketStatus" role="status"></p>
+<a id="marketSource" hidden target="_blank" rel="noopener noreferrer">{"Datenquelle" if de else "Data source"}</a>
+<ul id="marketResults"></ul>
+<button id="marketMore" type="button" hidden>{"Weitere anzeigen" if de else "Show more"}</button>
+</details>
+<p><a href="{"/app/#lexikon" if de else "/app/?lang=en#lexikon"}">{"Dividendenbegriffe im Glossar" if de else "Dividend terms in the glossary"}</a></p>
 <div class="mf" id="mf"><button type="button" data-f="0" class="on">{t["all"]}</button>{months}</div>
 <input id="dq" type="search" placeholder="{t["q"]}" aria-label="{t["q"]}">
 <div style="overflow-x:auto"><table class="dt"><thead><tr><th>{t["th"][0]}</th><th>{t["th"][1]}</th><th class="n">{t["th"][2]}<br><small>{t["per"]}</small></th><th class="n">{t["th"][3]}</th></tr></thead><tbody id="dtb">{"".join(trs)}</tbody></table></div>
@@ -133,6 +176,7 @@ def page(lang):
 <script>(function(){{var f=0,q="",rows=[].slice.call(document.querySelectorAll("#dtb tr"));function run(){{rows.forEach(function(r){{var ok=(!f||(" "+r.getAttribute("data-m")+" ").indexOf(" "+f+" ")>-1)&&(!q||r.getAttribute("data-q").indexOf(q)>-1);r.style.display=ok?"":"none";}});}}
 document.getElementById("mf").addEventListener("click",function(e){{var b=e.target.closest("button");if(!b)return;f=+b.getAttribute("data-f");[].forEach.call(this.children,function(x){{x.classList.toggle("on",x===b);}});run();}});
 document.getElementById("dq").addEventListener("input",function(e){{q=e.target.value.toLowerCase().trim();run();}});var m=(location.hash.match(/m=(\\d+)/)||[])[1];if(m){{var b=document.querySelector('#mf [data-f="'+m+'"]');if(b)b.click();}}}})();</script>
+<script src="/dividenden-kalender/market-directory.js" defer></script>
 <script src="/partner.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}}'></script>
 </body></html>'''
