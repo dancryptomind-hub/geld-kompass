@@ -4,7 +4,7 @@
 // Kennungen: Rechnung = "wise:<Referenz>", Empfehlung = "wise-sub:<Nutzer|guest>:once:<Referenz>".
 import { sql } from "./billing.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, type PartnerStore } from "./whitelabel-partner.ts";
-import { isOneTimeItem, oneTimeNote } from "../../../whitelabel-partner-policy.mjs";
+import { isOneTimeItem, oneTimeNote, countsForTier } from "../../../whitelabel-partner-policy.mjs";
 
 export type WisePaymentRow = {
   reference: string; user_id: string | null; email: string | null; item: string; amount_cents: number; currency: string;
@@ -28,6 +28,7 @@ export function wisePartnerParams(row: WisePaymentRow, livemode = true) {
     stripeEventId: `wise:${row.reference}`,
     campaign: row.partner_campaign || null,
     onceNote: oneTimeNote(row.item),
+    countsForTier: countsForTier(row.item),
   };
   return {
     base,
@@ -46,7 +47,7 @@ export async function bookWisePartnerPayment(row: WisePaymentRow, store: Partner
   await engine.confirmLicenseActivation({
     partnerCodeRaw: p.base.partnerCodeRaw, stripeSubscriptionId: p.base.stripeSubscriptionId, stripeCustomerId: p.base.stripeCustomerId,
     licenseId: null, campaign: p.base.campaign, licenseActive: true, customerUserId: p.base.customerUserId, customerEmail: p.base.customerEmail, companyTaxId: null,
-    companyLabel: p.base.companyLabel, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
+    companyLabel: p.base.companyLabel, countsForTier: p.base.countsForTier, plan: p.base.plan, currency: "EUR", interval: p.base.interval, livemode: true, stripeEventId: p.base.stripeEventId,
   });
   return res;
 }
