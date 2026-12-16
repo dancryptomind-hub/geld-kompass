@@ -107,7 +107,7 @@ export interface ReferralRecord {
   confirmedAt: string | null;
   paidMonthsCounted: number;
   campaign?: string | null;
-  billingInterval?: "month" | "year";
+  billingInterval?: "month" | "year" | "once";
   createdAt: string;
 }
 
@@ -123,7 +123,7 @@ export interface LedgerEntryRecord {
   stripeRefundId: string | null;
   stripeDisputeId: string | null;
   billingMonthIndex: number | null;
-  billingInterval?: "month" | "year";
+  billingInterval?: "month" | "year" | "once";
   lifetime?: boolean;
   currency: string;
   grossMinor: number;
@@ -310,7 +310,7 @@ export class PartnerPilotEngine {
     companyLabel?: string | null;
     plan: "plus" | "professional" | "business";
     currency: string;
-    interval?: "month" | "year";
+    interval?: "month" | "year" | "once";
     livemode: boolean;
     stripeEventId: string;
     ignoreLicensesCreatedAfter?: string | null;
@@ -447,7 +447,7 @@ export class PartnerPilotEngine {
         companyLabel: params.companyLabel || params.stripeCustomerId,
         plan: params.plan,
         currency: PARTNER_POLICY.allowedCurrencies.includes(cur) ? cur : "EUR",
-        billingInterval: params.interval === "year" ? "year" : "month",
+        billingInterval: params.interval === "year" ? "year" : params.interval === "once" ? "once" : "month",
         isTest: !params.livemode,
         licenseId: null,
         licenseConfirmed: false,
@@ -510,7 +510,7 @@ export class PartnerPilotEngine {
     companyLabel?: string | null;
     plan: "plus" | "professional" | "business";
     currency: string;
-    interval?: "month" | "year";
+    interval?: "month" | "year" | "once";
     livemode: boolean;
     stripeEventId: string;
     campaign?: string | null;
@@ -559,7 +559,7 @@ export class PartnerPilotEngine {
     companyTaxId?: string | null;
     companyLabel?: string | null;
     plan: "plus" | "professional" | "business";
-    interval?: "month" | "year";
+    interval?: "month" | "year" | "once";
     invoice: {
       id: string;
       status: string;
@@ -590,7 +590,7 @@ export class PartnerPilotEngine {
       return { booked: false, reason: netInfo.reason || "invoice_not_paid" };
     }
 
-    const interval: "month" | "year" = params.interval === "year" ? "year" : "month";
+    const interval: "month" | "year" | "once" = params.interval === "year" ? "year" : params.interval === "once" ? "once" : "month";
     const idempotencyKey = `inv:${params.invoice.id}:commission`;
     const dup = (await this.store.findLedgerByIdempotencyKey(idempotencyKey)) ||
       (await this.store.findInvoiceCommissionEntry(params.invoice.id));
@@ -706,6 +706,8 @@ export class PartnerPilotEngine {
       fxRateEur: params.payment?.fxRateEur ?? null,
       note: lifetime && !isEligiblePayment({ interval, paymentNumber: nextMonthIndex, lifetime: false })
         ? `Zahlung ${nextMonthIndex} (lebenslang)`
+        : interval === "once"
+        ? "Einmalpaket"
         : interval === "year"
         ? `Jahreszahlung ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.year}`
         : `Monat ${nextMonthIndex}/${PARTNER_POLICY.maxPaidPayments.month}`,
