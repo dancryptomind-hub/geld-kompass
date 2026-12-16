@@ -1,5 +1,6 @@
 /* Verdienst-Rechner der Partner-Seite (ein Regler, eine Auswahl): Ergebnis muss exakt der Regel im Programm entsprechen
    (Staffel, Monats-/Jahresregel, echte Preise); Sperre für White-Label bis Stufe 3; mobil ohne Überlauf. */
+const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { pathToFileURL } = require('node:url'), path = require('node:path');
 module.exports = async function () {
@@ -30,6 +31,8 @@ module.exports = async function () {
         const errs = []; p.on('pageerror', e => errs.push(e.message));
         await p.goto(base + url, { waitUntil: 'load' }); await p.locator('#pcTotal').waitFor();
         const tag = `${url} ${width}px`;
+        // Ehrlichkeit: die Stufe ist sichtbar benannt (Standard 100 Kunden = Stufe 3, 15 %) und nennt, dass die ersten Kunden weniger zählen
+        { const st = await p.locator('#pcStageNote').textContent(); assert.ok(/(Stufe 3 \(15 %\)|tier 3 \(15%\))/.test(st), 'Stufe sichtbar: ' + st); assert.ok(/10 %|10%/.test(st) && /(ab 251|from 251)/.test(st), 'Staffel genannt'); }
         const total = async () => Number(await p.locator('#pcTotal').getAttribute('data-minor'));
         const setN = async v => { await p.locator('#pcNnum').fill(String(v)); };
         const setMix = async m => { await p.locator(`[data-mix=${m}]`).click(); };

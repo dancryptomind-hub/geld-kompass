@@ -17,12 +17,28 @@ for(const [lang,file] of Object.entries(pages)){
  assert.ok(text.includes(String(PARTNER_POLICY.maxPaidPayments.month)+(lang==='de'?' bezahlten Monatsrechnungen':' paid monthly invoices')),file+': Monatsregel weicht ab');
  assert.equal(PARTNER_POLICY.maxPaidPayments.year,1);
  assert.equal(PARTNER_POLICY.yearlyCommissionBasisMonths,12);
- // Rechenbeispiele nachrechnen (10 %, Netto = bezahlter Betrag)
+ // Rechenbeispiele nachrechnen: Stufe 3 (15 %), ehrlich gekennzeichnet; Netto = bezahlter Betrag, je Zahlung gerundet
+ const T3=PARTNER_TIERS[2];assert.equal(T3.rateBps,1500,'Stufe 3 ist 15 %');
  const fmt=c=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100);
- for(const c of [3*Math.round(PLUS_PRICES_EUR.month*0.1),Math.round(PLUS_PRICES_EUR.year*0.1),3*7900*0.1,89900*0.1,3*19900*0.1,219900*0.1])assert.ok(text.includes(fmt(Math.round(c))),`${file}: Beispiel ${fmt(Math.round(c))} fehlt`);
+ const per=amt=>Math.round(amt*T3.rateBps/10000);
+ for(const c of [3*per(PLUS_PRICES_EUR.month),per(PLUS_PRICES_EUR.year),3*per(7900),per(89900),3*per(19900),per(219900)])assert.ok(text.includes(fmt(c)),`${file}: Beispiel ${fmt(c)} fehlt`);
+ assert.ok(lang==='de'?/Beispiele bei Stufe 3 \(15 %, ab dem 51\. bestätigten Kunden\)/.test(text):/Examples at tier 3 \(15%, from the 51st confirmed customer\)/.test(text),file+': Beispiele müssen die Stufe nennen');
+ assert.ok(lang==='de'?/kein Einkommensversprechen/.test(text):/not an income promise/.test(text),file+': Hinweis kein Einkommensversprechen');
+ assert.ok(!/10 bis 20|10 to 20|10–20/.test(text),file+': nie "10 bis 20" (es gilt: bis zu 20 %)');
+ assert.ok(lang==='de'?/Bis zu 20 % Provision/.test(text):/Up to 20% commission/.test(text),file+': "bis zu 20 %" fehlt');
+ assert.ok(!/Beispiele mit 10|Examples at 10/.test(text),file+': alte 10-%-Beispiele');
+ // Bewerbungsformular statt E-Mail-Programm
+ assert.ok(!/mailto:kontakt@geld-kompass\.com\?subject=White-Label%20Partner/.test(html),file+': Bewerbung darf kein mailto mehr sein');
+ for(const id of ['apForm','apName','apEmail','apCountry','apLang','apSocial','apWebsite','apPitch','apTrap','apConsent','apSend'])assert.ok(html.includes(`id="${id}"`),file+': Formularfeld '+id);
+ const chans=[...html.matchAll(/name="channels" value="([a-z]+)"/g)].map(m=>m[1]);
+ const ts=readFileSync('supabase/functions/_shared/partner-application.ts','utf8');
+ const tsChans=[...ts.match(/export const CHANNELS = \[([^\]]*)\]/)[1].matchAll(/"([a-z]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(chans,tsChans,file+': Kanäle der Seite = Kanäle des Servers');
+ assert.equal(html.split('href="#apply"').length-1,2,file+': beide Bewerben-Knöpfe führen zum Formular');
+ assert.ok(/<input id="apConsent"[^>]*required/.test(html),file+': Zustimmung Pflicht');
+ assert.ok(/class="eb-ap-trap" aria-hidden="true"/.test(html),file+': Honeypot vorhanden');
  // Links
  assert.match(html,/href="\/partner-bedingungen\/(\?lang=en)?"/,file+': Link zu den Bedingungen fehlt');
- assert.match(html,/mailto:kontakt@geld-kompass\.com\?subject=White-Label%20Partner/,file+': Bewerbung fehlt');
  assert.match(html,/hreflang="de" href="https:\/\/geld-kompass\.com\/partner\/"/);
  assert.match(html,/hreflang="en" href="https:\/\/geld-kompass\.com\/en\/partner\/"/);
  assert.match(html,/application\/ld\+json/);
@@ -62,4 +78,11 @@ console.log('Partner-Seite: Staffel, Monats-/Jahresregel, Beispielrechnungen, Li
     if (f !== 'app/index.html') assert.ok(!/\p{Extended_Pictographic}/u.test(html.replace(/[©®™]/g, '')), f + ' ohne Emojis');
   }
   assert.ok(!/\p{Extended_Pictographic}/u.test(iconCss), 'wl-icons.css ohne Emojis');
+}
+
+// partner-apply.js nutzt dieselben öffentlichen Werte wie billing-config.js
+{
+  const cfg=readFileSync('billing-config.js','utf8'),js=readFileSync('partner-apply.js','utf8');
+  assert.ok(js.includes(cfg.match(/functions:\s*"([^"]+)"/)[1]),'Funktions-Adresse gleich');
+  assert.ok(js.includes(cfg.match(/apikey:\s*"([^"]+)"/)[1]),'öffentlicher Schlüssel gleich');
 }

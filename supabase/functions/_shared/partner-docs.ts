@@ -9,6 +9,7 @@ export type StatementLine = {
 export type StatementDoc = {
   statement_number: string; period_month: string; currency: string; total_minor: number; entry_count: number; carryover_in_minor: number;
   issued_at: string; status: string; payout_status: string; payout_method: string | null; payout_reference: string | null; paid_at: string | null; is_test: boolean;
+  payout_currency?: string | null; payout_amount_minor?: number | null; payout_fx_rate?: number | null;
   partner_snapshot: { partner_code: string; display_name: string; kind: string; legal_name: string; company_name: string | null; street: string; postal_code: string; city: string; country: string; tax_id: string | null; vat_registered: boolean; lang: string };
   lines: StatementLine[];
 };
@@ -93,13 +94,16 @@ export async function statementPdf(s: StatementDoc): Promise<Uint8Array> {
   if (y < 120) { newPage(); }
   if (s.carryover_in_minor > 0) { text(de ? "davon Übertrag aus früheren Monaten" : "of which carried over from earlier months", M, y, { size: 9, color: grey }); right(formatMinor(s.carryover_in_minor, s.currency, lang), cols.comm, y, { size: 9 }); y -= 14; }
   text(de ? "Auszahlungsbetrag" : "Payout amount", M, y, { f: bold, size: 12 }); right(formatMinor(s.total_minor, s.currency, lang), cols.comm, y, { f: bold, size: 12 }); y -= 22;
-  const notes = de
+  const conv = s.payout_currency && s.payout_currency !== s.currency && s.payout_amount_minor != null
+    ? (de ? `Auszahlung in ${s.payout_currency}: ${formatMinor(s.payout_amount_minor, s.payout_currency, lang)} zum Kurs 1 ${s.currency} = ${Number(s.payout_fx_rate).toFixed(4)} ${s.payout_currency} (Kurs bei Auszahlung festgehalten)`
+         : `Payout in ${s.payout_currency}: ${formatMinor(s.payout_amount_minor, s.payout_currency, lang)} at 1 ${s.currency} = ${Number(s.payout_fx_rate).toFixed(4)} ${s.payout_currency} (rate fixed at payout)`) : null;
+  const notes = (conv ? [conv] : []).concat(de
     ? ["Bemessungsgrundlage: tatsächlich bezahlter Nettobetrag ohne Umsatzsteuer, nach Rabatten und Erstattungen.",
        "Erstattungen und Rückbuchungen sind als Korrekturzeilen verrechnet. Kleine Beträge unter dem Mindestbetrag werden in den nächsten Monat übertragen.",
        "Dieser Beleg weist keine Umsatzsteuer aus. Steuerliche Behandlung bitte mit der eigenen Steuerberatung klären."]
     : ["Basis: net amount actually paid, excluding VAT, after discounts and refunds.",
        "Refunds and chargebacks are netted as correction lines. Amounts below the minimum payout are carried over to the next month.",
-       "This document shows no VAT. Please clarify the tax treatment with your own tax adviser."];
+       "This document shows no VAT. Please clarify the tax treatment with your own tax adviser."]);
   const wrap = (t: string, size: number, max: number) => { const out: string[] = []; let cur = ""; for (const w of safe(t).split(" ")) { const next = cur ? cur + " " + w : w; if (font.widthOfTextAtSize(next, size) > max && cur) { out.push(cur); cur = w; } else cur = next; } if (cur) out.push(cur); return out; };
   for (const n of notes) for (const ln of wrap(n, 8, W - 2 * M)) { if (y < 50) { newPage(); } text(ln, M, y, { size: 8, color: grey }); y -= 11; }
   const total = doc.getPageCount();

@@ -97,8 +97,8 @@ async function setup(ctx, user, recorded) {
         await p.locator('#gkStmtMonth').fill('2026-12');
         await p.locator('#gkStmtIssue').click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /1 / }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'issue_statements').pop().body.period_month, '2026-12');
-        assert.ok(/fehlen|missing/.test(await p.locator('#gkConnectBalance').textContent()), 'Hinweis Guthaben auffüllen');
-        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /auffüllen|top up/ }).waitFor();
+        assert.ok(/fehlen|missing/.test(await p.locator('#gkConnectBalance').textContent()) && /nicht möglich|not possible/.test(await p.locator('#gkConnectBalance').textContent()), 'Hinweis: EUR nicht aufladbar');
+        await p.locator('#gkAdminBilling button', { hasText: /Per Stripe auszahlen|Pay via Stripe/ }).click(); await p.locator('#gkAdminBilling .pilot-msg').filter({ hasText: /EUR.*nicht möglich|EUR is not possible/ }).waitFor();
         assert.equal(rec.filter((r) => r.body?.action === 'pay_statement_connect').pop().body.statement_id, STMT.id);
         const before = rec.filter((r) => r.body?.action === 'mark_statement_paid').length;
         await p.locator('#gkAdminBilling button', { hasText: /Bezahlt|Mark paid/ }).click();
@@ -108,6 +108,17 @@ async function setup(ctx, user, recorded) {
         assert.equal(rec.filter((r) => r.body?.action === 'mark_statement_paid').pop().body.payment_reference, 'WISE-1');
         const d1 = p.waitForEvent('download'); await p.locator('#gkStmtExport').click(); assert.equal((await d1).suggestedFilename().length > 0, true); await c.close();
       }
+    }
+    // Rückkehr von Stripe (?connect=return): Status wird frisch von Stripe gelesen und im Partnerbereich als eingerichtet gezeigt
+    {
+      const rec = []; const u = { id: 'p-1', email: 'p@x.example', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} };
+      const c = await b.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' }); await setup(c, u, rec);
+      await c.route('**/functions/v1/whitelabel-partner-billing', (r) => { const body = r.request().postDataJSON?.() || {}; if (body.action === 'connect_status') { rec.push({ body }); return r.fulfill({ headers: cors, json: { enabled: true, state: body.refresh === true ? 'ready' : 'onboarding' } }); } return r.fallback(); });
+      const p = await c.newPage(); await p.goto(`${BASE}/konto/?lang=de&connect=return`);
+      await p.locator('#gkConnectBox').filter({ hasText: /eingerichtet/ }).waitFor();
+      assert.equal(rec.filter((r) => r.body?.action === 'connect_status').pop().body.refresh, true, 'Rückkehr liest frisch von Stripe');
+      assert.equal(await p.locator('#gkConnectGo').count(), 0, 'kein Einrichten-Knopf mehr');
+      await c.close();
     }
     // Land ohne Stripe-Auszahlung (RU): keine Einrichtung, ehrlicher Hinweis ohne Zusage; Schweiz: Währungshinweis
     for (const [country, re, goCount] of [['RU', /nicht zugesagt|not guaranteed/, 0], ['CH', /CHF/, 1], ['DE', /EUR, GBP oder USD|EUR, GBP or USD/, 1]]) {
