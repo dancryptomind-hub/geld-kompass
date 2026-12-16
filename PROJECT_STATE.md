@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 16.12.2026 · Zertifikatsseite / Partnerkurs-CI
+
+- `dot/fix-partner-course-certificate-visuals` (Patch `3b21395`, Basis `claude/partner-kurs` / #89): `/zertifikat/` lädt die vorhandenen gemeinsamen Visuals-Assets. Der Browser-Test bleibt unverändert und erwartet weiterhin den Ready-Marker. Die Zertifikatsprüfung selbst bleibt unverändert.
+- Geprüft: CSP-Generator für geänderte Seite byteidentisch; Asset-Einbindung vorhanden. Nächster Schritt: grünen GitHub-Layoutcheck auf dem Fix-PR abwarten und Fix anschließend in die bestehende Kurs-PR-Kette übernehmen. Nicht live.
+
 ## 15.12.2026 · App-Rechner
 
 - `codex/app-rechner-katalog` (`630835e`) ergänzt zehn Rechner in `/app/#calc` in DE/EN über vorhandene Rechner-Embeds. Der App-Währungsrechner mit TradingView deckt die Währungspaare ab. Der Dividenden-Kalender ist direkt verlinkt.
