@@ -117,7 +117,7 @@ assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12-d');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-e');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
