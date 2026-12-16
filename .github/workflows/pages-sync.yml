@@ -1,7 +1,7 @@
 name: Webseite aktualisieren
 
-# Veröffentlicht main erst, wenn der Workflow „Tests“ für diesen Stand grün ist.
-# Notfall: manuell über „Run workflow“ starten (ohne Test).
+# Automatisch nach dem Main-Testlauf; manuell nur für denselben grünen Main-Stand.
+# Rollback: Änderung auf main revertieren und den Revert normal testen lassen.
 on:
   workflow_run:
     workflows: [Tests]
@@ -9,26 +9,78 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: pages-deploy
   cancel-in-progress: false
 
 jobs:
-  sync:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+  verify:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion == 'success')
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - id: verify
+        name: Exakten Hauptzweig und grünen Testlauf prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REQUESTED_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          current=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$REQUESTED_SHA" != "$current" ]]; then
+            echo "::notice::Der angefragte Commit ist nicht mehr der aktuelle Main-Stand."
+            exit 0
+          fi
+          runs=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/test.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$REQUESTED_SHA" -F per_page=30)
+          if ! jq -e --arg sha "$REQUESTED_SHA" --arg repo "$REPOSITORY" '
+            (.workflow_runs | max_by(.id)) as $run |
+            $run.head_sha == $sha and $run.head_branch == "main" and
+            $run.head_repository.full_name == $repo and $run.event == "push" and
+            $run.status == "completed" and $run.conclusion == "success"
+          ' <<<"$runs" > /dev/null; then
+            echo "::error::Kein erfolgreicher Tests-Push-Lauf für genau diesen Main-Commit."
+            exit 1
+          fi
+          echo "sha=$REQUESTED_SHA" >> "$GITHUB_OUTPUT"
+
+  sync:
+    needs: verify
+    if: needs.verify.outputs.sha != ''
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
-      - name: Nur den neuesten getesteten Stand veröffentlichen
+          ref: ${{ needs.verify.outputs.sha }}
+      - name: Ausschließlich den bestätigten Main-Commit veröffentlichen
+        env:
+          VERIFIED_SHA: ${{ needs.verify.outputs.sha }}
         run: |
-          git fetch origin main
-          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-            echo "Getesteter Stand ist nicht mehr der neueste auf main – der neuere wird nach seinen Tests veröffentlicht."; exit 0
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$VERIFIED_SHA" ]]
+          current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$VERIFIED_SHA" != "$current" ]]; then
+            echo "::notice::Main ist weitergelaufen; dieser Stand wird nicht veröffentlicht."
+            exit 0
           fi
-          git push --force origin HEAD:gh-pages
+          # Kein Force-Push: ein neuerer Live-Stand kann nicht überschrieben werden.
+          git push origin HEAD:refs/heads/gh-pages
