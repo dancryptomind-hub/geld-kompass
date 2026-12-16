@@ -2,7 +2,7 @@
 <html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-4n8kRmSnE5x2Ldf7pGycDtVj978Fx8RTJC+Yzkd6blo=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-GRylY7gq4wWJ98g9dn6zYI7QEM8BXw36LytLXBczNUM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com blob: 'sha256-/iOPVmdAmJDmUlUykXGPMRj/+zDMLWyrKD17URqBipY=' 'sha256-7o8ONCmAMvRYtbP8yQwVFrbWaEPufoa/hiIQy8DUTzw=' 'sha256-GRylY7gq4wWJ98g9dn6zYI7QEM8BXw36LytLXBczNUM=' 'sha256-K6sVmnvqwcs7ylf1YHj4gQLn2+cRJtdtvOGvTw0vCJQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
 <script src="/frame-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geld-Kompass Pro App – Budget, Schulden-Plan, Depot</title>
@@ -149,6 +149,10 @@ a{color:var(--gold)}
 .chead h2,.chead h3{font-size:1.02rem;font-weight:800}
 .desc{color:var(--muted);font-size:.82rem;margin-top:3px}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+.cmpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;align-items:stretch}
+.cmpgrid>[data-partner]{display:flex;min-width:0}
+.cmpgrid>[data-partner][hidden]{display:none}
+.cmpgrid>[data-partner]>.gk-partner{margin-top:0;width:100%;justify-content:space-between}
 
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));grid-auto-rows:1fr;gap:12px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0;height:100%}
@@ -945,6 +949,7 @@ html.gk-modal,html.gk-modal body{overflow:hidden!important;overscroll-behavior:n
     <div class="kpis" id="recKpis"></div>
     <div class="card" id="recScan" hidden></div>
     <div class="card" id="sparCheck" hidden></div>
+    <div class="card" id="recCompare" hidden></div>
     <div class="card" id="wiCard"><div class="chead"><div><h2>Konsument oder Eigentümer?</h2><p class="desc">Jede Ausgabe macht ein Unternehmen reicher. Vergleiche deine Ausgaben mit einer Anlage in ein Unternehmen aus diesem Bereich. Allgemeine Begriffe zeigen mögliche Beispiele, keine Herstellerzuordnung und keine Kaufempfehlung.</p></div><span class="chap">Kapitel 1 · 4</span></div>
       <div class="form">
         <label class="f span2">Ausgabe oder Marke<input id="wiTitle" placeholder="z. B. Marlboro, Heineken, Netflix, Starbucks"></label>
@@ -985,6 +990,7 @@ html.gk-modal,html.gk-modal body{overflow:hidden!important;overscroll-behavior:n
       <div id="ciOut"></div><div data-partner="broker" hidden></div></div></details>
     <details class="tool" id="r-einkommen"><summary><h3>Einkommensquellen</h3><span class="chap">Kapitel 11</span></summary><div class="in"><p class="desc">Wie abhängig bist du von einer einzigen Quelle? Gehalt, Nebenjob, Dividenden, Zinsen und Miete im Überblick.</p><div id="incOut"></div></div></details>
     <section class="calc-library" id="calcLibrary" aria-labelledby="calcLibraryTitle"></section>
+    <div class="card" id="calcCompare" hidden></div>
   </section>
 
   <!-- BEISPIELE & LEITFADEN -->
@@ -3611,6 +3617,13 @@ function sparCheckHTML(){if(S.mode!=="own")return "";var list=recGroup(D()).filt
     '<div class="sclist">'+out.map(function(o,i){var d=b.day>0?o.sv/b.day:0,yr=o.m*12,wt=fmWorkTxt(yr,b);return '<div class="scrow'+(i===0?' sctop':'')+'">'+(i===0?'<span class="scbadge">'+LG("Dein größter Hebel","Your biggest lever")+'</span>':'')+'<div class="sch"><b>'+(window.GK_LANG==="en"?o.r.en:o.r.de)+'</b><span>'+E(o.m)+LG(" im Monat"," a month")+'</span></div><p class="scanchor">'+LG("Das sind <b>"+E(yr)+" im Jahr</b>"+(wt?", dafür arbeitest du "+wt:"")+".","That is <b>"+E(yr)+" a year</b>"+(wt?", you work "+wt+" for it":"")+".")+'</p><p class="scgain">'+LG("20 % günstiger: <b>+"+E(o.sv)+" im Jahr</b>","20% cheaper: <b>+"+E(o.sv)+" a year</b>")+(d>=0.5?LG(" = "+(d<10?nf1.format(d):DAYS(d))+" Freiheitstage"," = "+(d<10?nf1.format(d):DAYS(d))+" freedom days"):"")+'</p><p class="desc">'+LG(o.r.tip[0],o.r.tip[1])+'</p>'+(o.r.rg&&window.GK_LANG!=="en"?'<a class="lnk" href="/ratgeber/'+o.r.rg+'/">Ratgeber lesen</a>':'')+'<div data-partner="'+o.r.k+'" hidden></div></div>';}).join("")+'</div>'+
     (window.GK_LANG==="en"?"":'<p class="desc">Alle Ratgeber: <a href="/ratgeber/">laufende Kosten senken</a></p>')+'<p class="desc">'+LG("20 % ist ein Rechenbeispiel, keine Zusage. Partner-Links sind gekennzeichnet; wir erhalten eventuell eine Provision, für dich ändert sich der Preis nicht.","20% is an example, not a promise. Partner links are labelled; we may receive a commission, your price does not change.")+'</p>';}
 function renderSparCheck(){var o=$("sparCheck");if(!o)return;var h=sparCheckHTML();o.innerHTML=h;o.hidden=!h;if(h&&window.GK_partnerRender)window.GK_partnerRender(o);}
+var COMPARE_SLOTS=["energie","internet","mobilfunk","girokonto","kfz"];
+function compareCardHTML(){var L=(window.GK_LANG||"de").slice(0,2),P=window.GK_PARTNER||{},keys=COMPARE_SLOTS.filter(function(k){var c=P[k];if(!c)return false;if(c.only&&c.only!==L)return false;return !!(c.url||c.links||c.widget||c[L]);});
+  if(!keys.length)return "";
+  return '<div class="chead"><div><h2>'+LG("Fixkosten & Tarife vergleichen","Compare recurring bills & plans")+'</h2><p class="desc">'+LG("Strom, Gas, Internet, Handy, Girokonto und Kfz-Versicherung direkt vergleichen – kostenlos und unverbindlich. Jeder gesparte Euro bringt dir mehr Freiheitstage.","Compare electricity, gas, internet, mobile, current account and car insurance directly – free and without obligation.")+'</p></div><span class="tag">'+LG("Anzeige","Ad")+'</span></div>'+
+    '<div class="cmpgrid">'+keys.map(function(k){return '<div data-partner="'+k+'" hidden></div>';}).join("")+'</div>';}
+function renderCompareCards(){var h=compareCardHTML();["recCompare","calcCompare"].forEach(function(id){var o=$(id);if(!o)return;o.innerHTML=h;o.hidden=!h;if(h&&window.GK_partnerRender)window.GK_partnerRender(o);});}
+document.addEventListener("DOMContentLoaded",function(){try{renderCompareCards();}catch(e){}});
 /* Kompi: eigene Guide-Figur (Kompass mit Gesicht und Fragezeichen), animiert: schweben, blinzeln, winken, sprechen */
 var KOMPI_N=0;function kompiSVG(cls){var u='wanderer'+(++KOMPI_N);
   return '<svg class="kompi wanderer '+(cls||'')+'" viewBox="0 0 160 240" aria-hidden="true" focusable="false"><defs><clipPath id="'+u+'face"><ellipse cx="71" cy="33" rx="15" ry="19"/></clipPath></defs><g class="k-body"><g class="k-cloak"><image href="/app/guide-wanderer.svg?v=1" width="160" height="240"/><g class="k-q" clip-path="url(#'+u+'face)"><image href="/app/guide-wanderer.svg?v=1" width="160" height="240"/></g></g></g></svg>';}
@@ -3775,7 +3788,7 @@ function gkFocus(d,t){d=d||D();t=t||totals(d);var debt=(t.debts||[]).reduce(func
   inv=t.depot>0||t.invest>0||(d.hold||[]).length>0||num(t.invested)>0||(d.entries||[]).some(function(e){return e.type==="invest";}),pas=num(t.passiveAvg)>0.5||num(t.passiveBooked)>0.5;
   if(debt>0&&!inv&&!pas)return {f:"debt",debt:debt};var cons=(t.debts||[]).reduce(function(s,x){return s+(x.kind==="mortgage"?0:Math.max(0,num(x.bal)));},0);if(cons<=0.02*Math.max(1,t.aktiva)&&(t.net>=100000*fxr()||(t.spend>0&&num(t.passiveAvg)>=0.5*t.spend)))return {f:"wealth",debt:debt};return {f:"normal",debt:debt};}
 function applyFocus(){var F=gkFocus(),h=document.documentElement;h.classList.toggle("gk-f-debt",F.f==="debt");h.classList.toggle("gk-f-wealth",F.f==="wealth");h.classList.toggle("gk-nodebt",!(F.debt>0));h.setAttribute("data-focus",F.f);}
-function renderAll(){try{applyFocus();}catch(e){}try{accGate();renderCta();}catch(e){}try{syncDivEntries();}catch(e){}try{syncAssetEntries();}catch(e){}document.documentElement.classList.toggle("gk-hidden",GK_HIDE);var hb=$("hideBtn");if(hb)hb.setAttribute("aria-pressed",GK_HIDE?"true":"false");ensureLive();try{renderSafe();}catch(e){}setTimeout(function(){try{alarmCheck();}catch(e){}},1500);try{autoSnap();}catch(e){}renderMode();renderOverview();renderBookings();renderDebts();renderAssets();renderRecurring();try{renderTax();}catch(e){}try{renderNomad();}catch(e){}try{renderFM();}catch(e){}try{renderMonthReport();}catch(e){}try{renderStartInvite();}catch(e){}try{renderGeldjahr();}catch(e){}try{renderRecScan();}catch(e){}try{renderReportReady();}catch(e){}try{renderSparCheck();}catch(e){}try{renderKompass();}catch(e){}try{renderAudit();}catch(e){}try{gkSummary();}catch(e){}try{renderStress();try{renderFuture();}catch(e){}}catch(e){}try{renderLex();}catch(e){}renderCalc();renderExamples();renderBook();renderData();try{renderFrCard();}catch(e){}if(Journey)Journey.render();try{guideAssistantRefresh();}catch(e){}}
+function renderAll(){try{applyFocus();}catch(e){}try{accGate();renderCta();}catch(e){}try{syncDivEntries();}catch(e){}try{syncAssetEntries();}catch(e){}document.documentElement.classList.toggle("gk-hidden",GK_HIDE);var hb=$("hideBtn");if(hb)hb.setAttribute("aria-pressed",GK_HIDE?"true":"false");ensureLive();try{renderSafe();}catch(e){}setTimeout(function(){try{alarmCheck();}catch(e){}},1500);try{autoSnap();}catch(e){}renderMode();renderOverview();renderBookings();renderDebts();renderAssets();renderRecurring();try{renderTax();}catch(e){}try{renderNomad();}catch(e){}try{renderFM();}catch(e){}try{renderMonthReport();}catch(e){}try{renderStartInvite();}catch(e){}try{renderGeldjahr();}catch(e){}try{renderRecScan();}catch(e){}try{renderReportReady();}catch(e){}try{renderSparCheck();}catch(e){}try{renderCompareCards();}catch(e){}try{renderKompass();}catch(e){}try{renderAudit();}catch(e){}try{gkSummary();}catch(e){}try{renderStress();try{renderFuture();}catch(e){}}catch(e){}try{renderLex();}catch(e){}renderCalc();renderExamples();renderBook();renderData();try{renderFrCard();}catch(e){}if(Journey)Journey.render();try{guideAssistantRefresh();}catch(e){}}
 
 /* ================= BEARBEITEN, RÜCKGÄNGIG, WÄHRUNGSWECHSEL ================= */
 /* Jede eigene Position lässt sich vollständig ändern, ohne sie zu löschen. Löschen ist 6 s rückgängig zu machen. */
