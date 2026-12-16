@@ -270,15 +270,13 @@ ARTICLES = [
         short='Notgroschen berechnen',
         teaser='Welche Ausgaben zählen, Beispiel mit 1.400 € (= 4.200 €) und realistische Sparrate',
         reading_time='6 Min.',
+        tldr_id='notgroschen-kurzantwort',
         tldr=(
-            '<p><strong>Kurzantwort:</strong> Ein Notgroschen ist eine schnell verfügbare Geldreserve für unerwartete '
-            'Notfälle – etwa eine kaputte Waschmaschine, eine größere Nachzahlung oder eine Einkommenslücke. Als '
-            'Orientierung gelten meist <strong>drei bis sechs notwendige Monatsausgaben</strong>, abhängig von '
-            'Einkommenssicherheit, Fixkosten und Verpflichtungen.</p>'
-            '<p><strong>Rechenbeispiel auf einen Blick:</strong> Bei <strong>1.400&nbsp;€ notwendigen Monatsausgaben</strong> '
-            'ergibt eine 3-Monats-Reserve genau <strong>4.200&nbsp;€</strong> (bei 6 Monaten <strong>8.400&nbsp;€</strong>). '
-            'Mit einer realistischen Sparrate von <strong>200&nbsp;€ pro Monat</strong> sind die ersten 1.000&nbsp;€ nach '
-            '5&nbsp;Monaten und volle 4.200&nbsp;€ nach 21&nbsp;Monaten erreicht.</p>'
+            "<p><strong>Notgroschen = notwendige Monatsausgaben × gewünschte Puffer-Monate.</strong> Bei 1.400&nbsp;€ Grundbedarf und drei Monaten sind das 4.200&nbsp;€; bei sechs Monaten 8.400&nbsp;€. Drei und sechs Monate sind hier Beispielwerte, keine Vorgabe.</p>"
+            '\n'
+            "<p><strong>So lange dauert es:</strong> Ziehe vorhandene Rücklagen vom Ziel ab. Sind schon 1.000&nbsp;€ da, fehlen 3.200&nbsp;€. Bei 200&nbsp;€ Sparrate pro Monat erreichst du das Ziel in <strong>16 Monaten</strong>, ohne Zinsen oder Entnahmen gerechnet. Ohne Startguthaben wären es 21 Monate.</p>"
+            '\n'
+            "<p><a href=\"/rechner/notgroschen-rechner/?lang=de\">Mit dem Notgroschen-Rechner nachrechnen</a>: 1.400&nbsp;€ Kosten, 3 Monate, 1.000&nbsp;€ Rücklage und 200&nbsp;€ Sparrate eingeben.</p>"
         ),
         toc=[
             ('ausgaben', 'Welche Ausgaben gehören in den Notgroschen – und welche nicht?'),
@@ -437,18 +435,13 @@ ARTICLES = [
         short='Schulden abbauen: Schneeball vs. Lawine',
         teaser='Beide Methoden mit denselben Beispielschulden verglichen – inkl. Hilfe bei Engpässen',
         reading_time='7 Min.',
+        tldr_id='tilgungsvergleich-kurzantwort',
         tldr=(
-            '<p><strong>Kurzantwort:</strong> Bei beiden Methoden zahlst du auf <em>alle</em> Schulden immer zuerst die '
-            'vertragliche Mindestrate. Der Unterschied liegt ausschließlich darin, wohin dein zusätzliches Geld '
-            '(Sondertilgung) fließt: Die <strong>Lawinen-Methode</strong> greift zuerst die Schuld mit dem '
-            '<strong>höchsten Zinssatz</strong> an und spart mathematisch die meisten Zinsen. Die '
-            '<strong>Schneeball-Methode</strong> tilgt zuerst die <strong>kleinste Restschuld</strong> und liefert '
-            'schneller das erste sichtbare Erfolgserlebnis.</p>'
-            '<p><strong>Ergebnis am Beispiel (12.200&nbsp;€ Schulden, 450&nbsp;€ Monatsbudget):</strong> Beide Methoden '
-            'machen in <strong>31&nbsp;Monaten</strong> schuldenfrei. Die Lawine spart genau <strong>71,04&nbsp;€ Zinsen</strong> '
-            '(1.373,26&nbsp;€ statt 1.444,30&nbsp;€), der Schneeball streicht die erste Schuld dafür bereits nach '
-            '<strong>7 statt 15&nbsp;Monaten</strong>. Noch größer als der Methodenunterschied ist der Effekt der '
-            '150&nbsp;€ Sondertilgung: Sie spart rund <strong>1.326&nbsp;€ Zinsen</strong> und <strong>19&nbsp;Monate</strong>.</p>'
+            "<p><strong>Schneeball oder Lawine?</strong> Bei beiden Methoden zahlst du zuerst die Mindestraten aller Schulden. Danach fließt freies Budget beim <strong>Schneeball</strong> in die kleinste Restschuld, bei der <strong>Lawine</strong> in die Schuld mit dem höchsten Jahreszins.</p>"
+            '\n'
+            "<p><strong>Was macht das aus?</strong> Bei 12.200&nbsp;€ Beispielschulden und 450&nbsp;€ Monatsbudget dauern beide Varianten 31 Monate. Die Lawine kostet im Modell rund <strong>71&nbsp;€ weniger Zinsen</strong>; der Schneeball tilgt die erste Schuld dafür in <strong>7 statt 15 Monaten</strong>. Die Rechnung nimmt feste Zinssätze und keine Gebühren an.</p>"
+            '\n'
+            "<p><a href=\"/rechner/schneeball-lawine-rechner/?lang=de\">Schneeball und Lawine im Rechner vergleichen</a>: Die drei Beispielschulden und das Budget von 450&nbsp;€ sind bereits eingetragen.</p>"
         ),
         toc=[
             ('prinzip', 'Wie Schneeball und Lawine funktionieren'),
@@ -1039,6 +1032,7 @@ def render_article(a):
         + '<a class="navapp" href="/app/"><span class="l">App öffnen</span><span class="s">App</span></a></nav>'
         '</div></header>'
     )
+    tldr_id_attr = ' id="' + esc(a['tldr_id']) + '"' if a.get('tldr_id') else ''
     stand_iso = a.get('stand_iso', STAND_ISO)
     stand_de = a.get('stand_de', STAND_DE)
     art_ld = {
@@ -1099,7 +1093,7 @@ def render_article(a):
 <div class="eyebrow">Ratgeber · Finanzgrundlagen</div>
 <h1>{esc(a['h1'])}</h1>
 <div class="rg-meta"><span><strong>Redaktion Geld-Kompass</strong> (<a href="/impressum/">FreedomByDan LLC</a>)</span><span>Stand: <time datetime="{stand_iso}">{stand_de}</time></span><span>Lesezeit: ca. {esc(a['reading_time'])}</span><span>Allgemeine Finanzbildung, keine Beratung</span></div>
-<section class="rg-tldr" aria-label="Kurzantwort">
+<section class="rg-tldr"{tldr_id_attr} aria-label="Kurzantwort">
 <div class="rg-tldr-k">Auf einen Blick</div>
 {a['tldr']}
 </section>
