@@ -101,3 +101,14 @@ Deno.test("White-Label-Kasse lehnt jede andere Laufzeit als Monat oder Jahr ab (
   if (!src.includes('body.interval!=="month"&&body.interval!=="year"')) throw new Error("Laufzeit-Prüfung fehlt");
   if (/five|5y|5_year|fuenf/i.test(src)) throw new Error("5-Jahres-Lizenz darf in der Kasse nicht vorkommen");
 });
+
+Deno.test('Zahlungsmarker nur für bezahlte White-Label-Abos mit gültiger Zuordnung',()=>{
+ const intentId='11111111-1111-4111-8111-111111111111';
+ const s={mode:'subscription',payment_status:'paid',subscription:'sub_synthetic',metadata:{gk_wl_intent:intentId}};
+ eq(JSON.stringify(fulfillment.paidWhiteLabelCheckout(s)),JSON.stringify({intentId,subscriptionId:'sub_synthetic'}));
+ eq(fulfillment.paidWhiteLabelCheckout({...s,subscription:{id:'sub_expanded'}})?.subscriptionId,'sub_expanded');
+ for(const payment_status of ['unpaid','no_payment_required','unknown'])eq(fulfillment.paidWhiteLabelCheckout({...s,payment_status}),null);
+ for(const metadata of [null,{}, {gk_wl_intent:'------------------------------------'}, {gk_plus_intent:intentId}])eq(fulfillment.paidWhiteLabelCheckout({...s,metadata}),null);
+ eq(fulfillment.paidWhiteLabelCheckout({...s,subscription:null}),null);
+ eq(fulfillment.paidWhiteLabelCheckout({...s,mode:'payment'}),null);
+});

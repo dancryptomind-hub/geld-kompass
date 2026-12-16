@@ -1,0 +1,47 @@
+name: Unabhängige Ausfallüberwachung
+run-name: "${{ inputs.simulate && inputs.simulate != 'none' && '[TEST] ' || '' }}Dienstprüfung ${{ inputs.simulate || 'planmäßig' }}"
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/service-watchdog.yml'
+      - 'scripts/service-watchdog.mjs'
+      - 'tests/service-watchdog.test.mjs'
+      - 'tests/service-health.test.mjs'
+      - 'supabase/functions/service-health/**'
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      simulate:
+        description: 'Nur im Prüflauf einen Ausfall simulieren (keine Änderung am Dienst)'
+        type: choice
+        default: none
+        options: [none, supabase, mail]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: independent-service-watchdog-${{ github.event_name == 'pull_request' && github.ref || 'live' }}-${{ inputs.simulate || 'none' }}
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    name: Supabase und Mailanbieter unabhängig prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Gegenproben der Überwachung
+        run: node --test tests/service-watchdog.test.mjs tests/service-health.test.mjs
+      - name: Server-Prüfpunkt prüfen
+        if: github.event_name == 'pull_request'
+        run: npx -y deno@2.9.6 check supabase/functions/service-health/index.ts
+      - name: Erreichbarkeit prüfen und gegebenenfalls alarmieren
+        if: github.event_name != 'pull_request'
+        env:
+          MONITOR_TOKEN: ${{ secrets.SERVICE_MONITOR_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SIMULATE: ${{ inputs.simulate || 'none' }}
+        run: node scripts/service-watchdog.mjs
