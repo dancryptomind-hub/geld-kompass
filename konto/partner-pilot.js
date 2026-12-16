@@ -271,7 +271,7 @@
     updateLink(linkLang);
     partnerBox.append(demo);
 
-    // KPI-Karten: Stufe, bestätigte Neukunden, nächste Schwelle
+    // KPI-Karten: Stufe, aktive Kunden, nächste Schwelle
     var kpis = el('div', 'pilot-kpis');
     var kTier = el('div', 'pilot-kpi');
     var unlockedByPartner = !!(prog.activeTier && prog.activeTier.unlockedByPartnerReferral);
@@ -284,7 +284,7 @@
     );
     var kConf = el('div', 'pilot-kpi');
     kConf.append(
-      el('span', null, T('Bestätigte Neukunden', 'Confirmed new customers')),
+      el('span', null, T('Aktive Kunden', 'Active customers')),
       el('b', 'good', String(counts.confirmedCustomers || 0)),
       el('small', null, T('In 30-Tage-Prüfung: ', 'In 30-day review: ') + String(counts.pendingReview || 0))
     );
@@ -294,8 +294,8 @@
         el('span', null, T('Nächste Schwelle', 'Next threshold')),
         el('b', null, fmtPct(prog.nextTier.rateBps)),
         el('small', null, T(
-          'Ab dem ' + prog.nextTier.minCustomers + '. bestätigten Neukunden (noch ' + prog.customersUntilNextTier + ')',
-          'From confirmed customer #' + prog.nextTier.minCustomers + ' (' + prog.customersUntilNextTier + ' to go)'
+          'Ab ' + prog.nextTier.minCustomers + ' aktiven Kunden (noch ' + prog.customersUntilNextTier + ')',
+          'From ' + prog.nextTier.minCustomers + ' active customers (' + prog.customersUntilNextTier + ' to go)'
         ))
       );
     } else {
@@ -324,12 +324,12 @@
       puBox.append(puTop);
       puBox.append(el('p', 'pilot-note', pu.unlocked
         ? T(
-          'Du hast mindestens ' + pu.minRecruitedQualifiedPartners + ' aktiven Partner gewonnen, der das Level von ' + pu.recruitedPartnerMinConfirmedCustomers + ' bestätigten B2B-Neukunden erreicht hat. Deine eigenen neuen B2B-Abschlüsse starten damit ab sofort bei ' + fmtPct(pu.unlockRateBps) + ' (nie rückwirkend, keine Provision auf Verkäufe anderer Partner).',
-          'You referred at least ' + pu.minRecruitedQualifiedPartners + ' active partner who reached ' + pu.recruitedPartnerMinConfirmedCustomers + ' confirmed B2B customers. Your own new B2B deals now earn ' + fmtPct(pu.unlockRateBps) + ' (never retroactive, zero commission on other partners\' sales).'
+          'Du hast mindestens ' + pu.minRecruitedQualifiedPartners + ' aktiven Partner gewonnen, der das Level von ' + pu.recruitedPartnerMinConfirmedCustomers + ' aktiven B2B-Kunden erreicht hat. Deine eigenen neuen B2B-Abschlüsse starten damit ab sofort bei ' + fmtPct(pu.unlockRateBps) + ' (nie rückwirkend, keine Provision auf Verkäufe anderer Partner).',
+          'You referred at least ' + pu.minRecruitedQualifiedPartners + ' active partner who reached ' + pu.recruitedPartnerMinConfirmedCustomers + ' active B2B customers. Your own new B2B deals now earn ' + fmtPct(pu.unlockRateBps) + ' (never retroactive, zero commission on other partners\' sales).'
         )
         : T(
-          'Alternative zu 40 eigenen Neukunden: Sobald ' + pu.minRecruitedQualifiedPartners + ' von dir empfohlener und eingeladener Partner selbst ' + pu.recruitedPartnerMinConfirmedCustomers + ' bestätigte zahlende B2B-Neukunden (nach 30 Tagen Prüffrist) erreicht, wird für deine eigenen neuen Abschlüsse die ' + fmtPct(pu.unlockRateBps) + '-Stufe freigeschaltet. Keine Provision auf fremde Verkäufe. Aktuell geworbene Partner: ' + pu.recruitedPartnersTotal + ' (qualifiziert: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').',
-          'Alternative to 40 own new customers: once ' + pu.minRecruitedQualifiedPartners + ' invited partner you referred reaches ' + pu.recruitedPartnerMinConfirmedCustomers + ' confirmed paying B2B customers (after the 30-day review), your own new deals unlock the ' + fmtPct(pu.unlockRateBps) + ' tier. Zero commission on other partners\' sales. Currently referred partners: ' + pu.recruitedPartnersTotal + ' (qualified: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').'
+          'Alternative zu 40 eigenen aktiven Kunden: Sobald ' + pu.minRecruitedQualifiedPartners + ' von dir empfohlener und eingeladener Partner selbst ' + pu.recruitedPartnerMinConfirmedCustomers + ' bestätigte zahlende B2B-Neukunden (nach 30 Tagen Prüffrist) erreicht, wird für deine eigenen neuen Abschlüsse die ' + fmtPct(pu.unlockRateBps) + '-Stufe freigeschaltet. Keine Provision auf fremde Verkäufe. Aktuell geworbene Partner: ' + pu.recruitedPartnersTotal + ' (qualifiziert: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').',
+          'Alternative to 40 own active customers: once ' + pu.minRecruitedQualifiedPartners + ' invited partner you referred reaches ' + pu.recruitedPartnerMinConfirmedCustomers + ' confirmed paying B2B customers (after the 30-day review), your own new deals unlock the ' + fmtPct(pu.unlockRateBps) + ' tier. Zero commission on other partners\' sales. Currently referred partners: ' + pu.recruitedPartnersTotal + ' (qualified: ' + pu.qualifiedRecruitedPartners + '/' + pu.minRecruitedQualifiedPartners + ').'
         )));
       partnerBox.append(puBox);
     }
@@ -465,8 +465,8 @@
       cbUnlock.id = 'gkSimUnlock20';
       cbUnlock.checked = !!(pu && pu.unlocked);
       lUnlock.append(cbUnlock, el('span', null, T(
-        '20-%-Partner-Level aktivieren (ab 1 geworbenem Partner mit 5 bestätigten B2B-Neukunden — für eigene neue Abschlüsse)',
-        'Enable 20% partner level (from 1 referred partner with 5 confirmed B2B customers — for your own new deals)'
+        '20-%-Partner-Level aktivieren (ab 1 geworbenem Partner mit 5 aktiven B2B-Kunden — für eigene neue Abschlüsse)',
+        'Enable 20% partner level (from 1 referred partner with 5 active B2B customers — for your own new deals)'
       )));
       sim.append(lUnlock);
 
@@ -501,8 +501,8 @@
       sim.append(chartBox);
 
       sim.append(el('p', 'pilot-note', T(
-        'Unverbindliche Modellrechnung ab deinem aktuellen Stand (' + startCount + ' bestätigte Neukunden) auf Basis von B2B-Nettoerlösen ohne Umsatzsteuer (z. B. Reverse Charge) für jeweils die ersten ' + maxPaidMonths + ' bezahlten Abrechnungsmonate je Neukunde nach 30 Tagen Prüffrist ohne Stornos oder Erstattungen. Kein Einkommensversprechen.',
-        'Non-binding model starting from your current count (' + startCount + ' confirmed customers) based on B2B net revenue excl. VAT for the first ' + maxPaidMonths + ' paid billing months per new customer after the 30-day review hold, excluding refunds or disputes. No income guarantee.'
+        'Unverbindliche Modellrechnung ab deinem aktuellen Stand (' + startCount + ' aktive Kunden) auf Basis von B2B-Nettoerlösen ohne Umsatzsteuer (z. B. Reverse Charge) für jeweils die ersten ' + maxPaidMonths + ' bezahlten Abrechnungsmonate je Neukunde nach 30 Tagen Prüffrist ohne Stornos oder Erstattungen. Kein Einkommensversprechen.',
+        'Non-binding model starting from your current count (' + startCount + ' active customers) based on B2B net revenue excl. VAT for the first ' + maxPaidMonths + ' paid billing months per new customer after the 30-day review hold, excluding refunds or disputes. No income guarantee.'
       )));
       partnerBox.append(sim);
 
@@ -552,7 +552,7 @@
         sk3Val.textContent = fmtPct(res.finalBps);
         sk3Sub.textContent = unlocked20
           ? T('20 % über Partner-Level aktiv', '20% active via partner level')
-          : T('Gesamt: ' + res.finalRank + ' bestätigte Neukunden', 'Total: ' + res.finalRank + ' confirmed customers');
+          : T('Gesamt: ' + res.finalRank + ' aktive Kunden', 'Total: ' + res.finalRank + ' active customers');
 
         // SVG neu zeichnen (links Platz für Y-Achse, unten Platz für X-Achse, oben Platz für Wert)
         svg.replaceChildren();
@@ -688,7 +688,7 @@
     var tierWrap = el('div', 'pilot-tbl-wrap');
     var tierTbl = el('table', 'pilot-tbl');
     var tHead = el('thead'), tHr = el('tr');
-    tHr.append(el('th', null, T('Bestätigte Neukunden', 'Confirmed new customers')), el('th', 'num', T('Provisionssatz', 'Rate')), el('th', null, T('Status', 'Status')));
+    tHr.append(el('th', null, T('Aktive Kunden', 'Active customers')), el('th', 'num', T('Provisionssatz', 'Rate')), el('th', null, T('Status', 'Status')));
     tHead.append(tHr); tierTbl.append(tHead);
     var tBody = el('tbody');
     (policy.tiers || []).forEach(function (t) {

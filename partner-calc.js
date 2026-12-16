@@ -6,22 +6,22 @@ const root=document.getElementById('pcApp'),EN=document.getElementById('partnerC
 if(root){
  const T=EN?{
   q:'How many customers do you win in 12 months?',unit:'customers',mix:'What do you recommend?',app:'App plan only',wl:'App plan + White-Label',
-  lock:'White-Label is unlocked from tier 3 (51 confirmed customers). Choose 51 or more customers to try it.',
+  lock:'White-Label is unlocked from tier 3 (51 active customers). Choose 51 or more customers to try it.',
   big:'Example commission from these customers',stage:'With {n} customers you reach tier {k} ({r}). Every customer counts at the tier of his or her rank: customers 1–25 at 10%, 26–50 at 12%, 51–100 at 15%, 101–250 at 18%, from 251 at 20%.',avg:'about {x} per month on average over 12 months',zero:'Choose a number of customers to see an example.',
   assume:'Change assumptions',asm:'Assumptions',yearly:'Share of annual plans (%)',wlShare:'Share of White-Label among customers from number 51 (%)',
   asmNote:'Customers are won evenly over 12 months. White-Label: 80% Professional, 20% Business. Regular prices, no promotions.',
   ladder:'Your growth ladder',tier:'Tier',left:'{n} more customers to tier {t}',reached:'reached',here:'you are here',wlTag:'White-Label unlocked',
   chart:'Commission by month of payment',after:'later',month:'Month',
-  note:'Example calculation, not a promise of income. Net amounts excluding VAT. Commission is released after a 30-day review and counts for the first 3 monthly invoices or the first annual invoice per customer. The rate follows your number of confirmed customers, deal by deal, never retroactively.'
+  note:'Example calculation, not a promise of income. Net amounts excluding VAT. Commission is released after a 30-day review and counts for the first 3 monthly invoices or the first annual invoice per customer. The rate follows your number of active customers, deal by deal, never retroactively.'
  }:{
   q:'Wie viele Kunden gewinnst du in 12 Monaten?',unit:'Kunden',mix:'Was empfiehlst du?',app:'Nur App-Abo',wl:'App-Abo + White-Label',
-  lock:'White-Label wird ab Stufe 3 freigeschaltet (51 bestätigte Kunden). Wähle 51 oder mehr Kunden, um es auszuprobieren.',
+  lock:'White-Label wird ab Stufe 3 freigeschaltet (51 aktive Kunden). Wähle 51 oder mehr Kunden, um es auszuprobieren.',
   big:'Beispiel-Provision aus diesen Kunden',stage:'Mit {n} Kunden erreichst du Stufe {k} ({r}). Jeder Kunde zählt mit der Stufe seines Rangs: Kunde 1–25 mit 10 %, 26–50 mit 12 %, 51–100 mit 15 %, 101–250 mit 18 %, ab 251 mit 20 %.',avg:'im Schnitt etwa {x} pro Monat über 12 Monate',zero:'Wähle eine Kundenzahl, dann siehst du ein Beispiel.',
   assume:'Annahmen ändern',asm:'Annahmen',yearly:'Anteil Jahresabos (%)',wlShare:'Anteil White-Label an den Kunden ab Nummer 51 (%)',
   asmNote:'Die Kunden kommen gleichmäßig über 12 Monate. White-Label: 80 % Professional, 20 % Business. Reguläre Preise, keine Aktionen.',
   ladder:'Deine Wachstumsleiter',tier:'Stufe',left:'noch {n} Kunden bis Stufe {t}',reached:'erreicht',here:'hier bist du',wlTag:'White-Label frei',
   chart:'Provision nach Zahlungsmonat',after:'später',month:'Monat',
-  note:'Beispielrechnung, kein Einkommensversprechen. Nettobeträge ohne Umsatzsteuer. Die Provision wird nach 30 Tagen Prüfung freigegeben und zählt für die ersten 3 Monatsrechnungen oder die erste Jahresrechnung je Kunde. Dein Satz folgt der Zahl deiner bestätigten Kunden, Abschluss für Abschluss, nie rückwirkend.'
+  note:'Beispielrechnung, kein Einkommensversprechen. Nettobeträge ohne Umsatzsteuer. Die Provision wird nach 30 Tagen Prüfung freigegeben und zählt für die ersten 3 Monatsrechnungen oder die erste Jahresrechnung je Kunde. Dein Satz folgt der Zahl deiner aktiven Kunden, Abschluss für Abschluss, nie rückwirkend.'
  };
  const fmt=new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
  const fmt0=new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
