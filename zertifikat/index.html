@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com 'sha256-OUFGUGru9Wqh6mwvPefaMo4+jlNrocfHkh25wnbKYYY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zertifikat prüfen · Geld-Kompass Pro</title>
+<meta name="description" content="Prüfe die Echtheit eines Kurszertifikats von Geld-Kompass Pro anhand seiner Nummer.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://geld-kompass.com/zertifikat/">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3">
+<meta name="theme-color" content="#0e1730">
+<link rel="stylesheet" href="/site.css">
+<script src="/i18n.js"></script>
+<script src="/billing-config.js?v20261203"></script>
+<script src="/zertifikat/zertifikat.js" defer></script>
+<style>
+.cv{max-width:640px;margin:0 auto;padding:32px 16px 64px;line-height:1.65}
+.cv h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(1.6rem,4.5vw,2rem);margin:18px 0 8px}
+.cv p{color:var(--muted,#b9c2d8)}
+.cv form{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.cv input{flex:1 1 220px;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid rgba(227,181,90,.42);background:transparent;color:var(--ink,#eef1f7);font:inherit;text-transform:uppercase}
+.cv button{padding:11px 18px;border-radius:10px;border:0;background:#e3b55a;color:#0e1730;font:inherit;font-weight:700;cursor:pointer}
+#cvResult{border:1px solid rgba(227,181,90,.42);border-radius:14px;padding:16px 18px;overflow-wrap:anywhere}
+#cvResult dt{font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--gold,#e3b55a);margin-top:10px}
+#cvResult dd{margin:0;color:var(--ink,#eef1f7)}
+</style>
+<link rel="stylesheet" href="/ui.css?v=1">
+</head>
+<body class="gk-u">
+<header class="top gk-chrome"><div class="wrap"><a class="logo" href="/"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Geld-<span>Kompass</span> <span class="pro">Pro</span></b></a><nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a><a class="langsw" data-bi href="?lang=en" hreflang="en">English</a><script>(function(){var a=document.currentScript.previousElementSibling;if(document.documentElement.lang==="en"){a.href="?lang=de";a.hreflang="de";a.textContent="Deutsch";a.setAttribute("data-i18n-skip","")}})();</script><a class="navapp" href="/app/"><span class="l">App öffnen</span><span class="s">App</span></a></nav></div></header>
+<main class="cv">
+<h1 id="cvTitle">Zertifikat prüfen</h1>
+<p id="cvIntro">Gib die Nummer ein, die auf dem Zertifikat steht.</p>
+<form id="cvForm"><label class="sr-only" for="cvNumber">Zertifikats-Nummer</label><input id="cvNumber" name="nr" autocomplete="off" maxlength="17" placeholder="GKP-2026-XXXXXXXX" required><button type="submit" id="cvGo">Prüfen</button></form>
+<div id="cvResult" hidden role="status" aria-live="polite"></div>
+<p id="cvNote">Kurszertifikat von Geld-Kompass Pro. Kein staatlicher oder akkreditierter Abschluss und keine Erlaubnis zur Anlage-, Steuer- oder Rechtsberatung.</p>
+</main>
+<footer class="gk-foot"><div class="wrap"><nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a><a href="/einbinden/">Einbinden</a><a href="/auswandern-finanzen/">Auswandern</a><a href="/arbeitsbuch/">Arbeitsbuch</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a><a href="/agb/">AGB</a><a href="/werbung/">Werbung</a><a href="https://geld-kompass.com/go/whatsapp/" target="_blank" rel="noopener">WhatsApp</a></nav><p>Geld-Kompass Pro · © FreedomByDan · Begleiter zum Buch „Der einfache Weg zur Finanziellen Freiheit“ · Allgemeine Finanzbildung, keine Anlage-, Steuer- oder Rechtsberatung. Alle Berechnungen sind Modellrechnungen.</p></div></footer>
+<!-- Cloudflare Web Analytics (ohne Cookies, keine personenbezogenen Daten) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d5b51a031e8c4e26b08ad199a6bfd2da"}'></script>
+</body></html>
