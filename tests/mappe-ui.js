@@ -16,6 +16,10 @@ const BASE = process.env.GK_TEST_BASE || 'http://localhost:8765';
       localStorage.setItem('geldkompass.v3', JSON.stringify(S)); localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 })); });
     await p.goto(BASE + '/app/?lang=de&m=1#data'); await p.waitForTimeout(2500);
     const n = await p.locator('#frCard [data-fr-open="mappe"], #frCard [data-fr-open="vergleich"]').count();
+    await p.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-plus-buy', 'max'); document.body.appendChild(b); b.click(); b.remove(); }); await p.waitForTimeout(400);
+    const liste = await p.locator('#plusDlg').innerText();
+    if (/Selbstauskunft|Monatsvergleich/.test(liste) !== on || !/Freiheits-Report/.test(liste)) bad.push('Max-Liste bei Schalter ' + on + ': ' + liste.replace(/\n/g, ' | ').slice(0, 250));
+    await p.evaluate(() => document.getElementById('plusDlg').close());
     if (!on) { if (n) bad.push('Schalter aus, trotzdem ' + n + ' Knöpfe'); }
     else if (n !== 2) bad.push('Schalter an, Knöpfe: ' + n);
     else {

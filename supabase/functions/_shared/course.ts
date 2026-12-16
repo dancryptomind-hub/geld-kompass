@@ -47,6 +47,37 @@ export function gesehen(spannen: Spanne[], dauerS: number): boolean {
 
 export const fehlt = (noetig: string[], fertig: Set<string>) => noetig.filter((v) => !fertig.has(v));
 
+// Reihenfolge (Dan, 14.12.): Eine Lektion (Abschnitt) öffnet erst, wenn die vorherige abgeschlossen ist: alle Videos gesehen und,
+// falls der Abschnitt ein Quiz hat, das Quiz bestanden. Abgeschlossene Lektionen bleiben offen. Es gibt keinen Schalter, der das aufhebt.
+export type KursVideo = { id: string; section: string; module: string };
+export type Lektion = { id: string; videos: string[] };
+const rangAbschnitt = (s: string) => Number(s.split(".")[1] || 0);
+export function lektionen(videos: KursVideo[]): Lektion[] {
+  const m = new Map<string, { module: string; videos: string[] }>();
+  for (const v of videos) {
+    if (v.id === "intro" || v.id === "ende") continue;
+    const l = m.get(v.section) || { module: v.module, videos: [] };
+    l.videos.push(v.id); m.set(v.section, l);
+  }
+  return [...m.entries()]
+    .sort(([a, x], [b, y]) => MODULE.indexOf(x.module) - MODULE.indexOf(y.module) || rangAbschnitt(a) - rangAbschnitt(b))
+    .map(([id, l]) => ({ id, videos: l.videos }));
+}
+export function stand(liste: Lektion[], gesehenV: Set<string>, mitQuiz: Set<string>, bestanden: Set<string>) {
+  const offen = new Set<string>(), fertig = new Set<string>();
+  let frei = true;
+  for (const l of liste) {
+    const done = l.videos.every((v) => gesehenV.has(v)) && (!mitQuiz.has(l.id) || bestanden.has(l.id));
+    if (done) fertig.add(l.id);
+    if (frei || done) offen.add(l.id);
+    frei = frei && done;
+  }
+  // "alles" = jede Lektion abgeschlossen (Abschlussvideo und Prüfung).
+  return { offen, fertig, alles: liste.length > 0 && liste.every((l) => fertig.has(l.id)) };
+}
+export const videoOffen = (videoId: string, section: string, s: { offen: Set<string>; alles: boolean }) =>
+  videoId === "intro" || (videoId === "ende" ? s.alles : s.offen.has(section));
+
 // Gäste ohne Partnerkonto (Vorgabe Dan, 14.12.): Einführung und Modul 1, ohne Anrechnung.
 export const darfSehen = (videoId: string, istPartner: boolean) => istPartner || videoId === "intro" || videoId.startsWith("M01.");
 

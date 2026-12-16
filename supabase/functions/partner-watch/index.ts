@@ -3,7 +3,7 @@
 // Videos kommen als befristete Links aus dem privaten Speicher "partner-course"; Gäste nur Einführung und Modul 1, ohne Anrechnung.
 import { admin, handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
 import { darfSehen, meldung, type Spanne } from "../_shared/course.ts";
-import { completedVideos, credit, partnerFrom, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
+import { completedVideos, credit, lessonState, partnerFrom, requireOpenLesson, requireOpenVideo, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
 
 Deno.serve(handle(async (req) => {
   if (req.method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -16,6 +16,7 @@ Deno.serve(handle(async (req) => {
     const v = await videoById(String(body.video_id || ""));
     if (!v) throw new HttpError(404, "video_unknown");
     if (!darfSehen(v.id, !!partner)) throw new HttpError(403, "partner_required");
+    if (partner) await requireOpenVideo(partner.id, v.id, v.section);
     const lang = body.lang === "en" ? "en" : "de";
     const { data, error } = await admin().storage.from("partner-course").createSignedUrl(`${lang}/${v.id}.mp4`, 3 * 3600);
     if (error || !data?.signedUrl) throw new HttpError(404, "video_missing");
@@ -28,6 +29,7 @@ Deno.serve(handle(async (req) => {
     const section = String(body.section_id || "");
     const { partner } = await partnerFrom(req);
     if (!partner && !section.startsWith("M01.")) throw new HttpError(403, "partner_required");
+    if (partner) await requireOpenLesson(partner.id, section);
     const r = (await sql()`select script,drill,homework from billing.partner_course_exercises where section_id=${section}`)[0];
     if (!r) throw new HttpError(404, "exercise_unknown");
     return json(req, { skript: r.script, drill: r.drill, hausaufgabe: r.homework });
@@ -36,7 +38,10 @@ Deno.serve(handle(async (req) => {
   const partner = await requirePartner(req);
   await rateLimit(req, "course_watch", 200, 600, partner.id);
 
-  if (action === "progress") return json(req, { completed: [...await completedVideos(partner.id)].sort() });
+  if (action === "progress") {
+    const st = await lessonState(partner.id);
+    return json(req, { completed: [...await completedVideos(partner.id)].sort(), lessons_open: [...st.offen], lessons_done: [...st.fertig], quiz_passed: [...st.bestanden].sort() });
+  }
 
   const pos = Number(body.pos);
   if (!Number.isFinite(pos) || pos < 0) throw new HttpError(400, "invalid_input");
@@ -44,6 +49,7 @@ Deno.serve(handle(async (req) => {
   if (action === "start") {
     const v = await videoById(String(body.video_id || ""));
     if (!v) throw new HttpError(404, "video_unknown");
+    await requireOpenVideo(partner.id, v.id, v.section);
     let groupId: string | null = null;
     if (body.group_id) {
       groupId = uuid(body.group_id);

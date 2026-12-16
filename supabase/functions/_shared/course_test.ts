@@ -1,6 +1,6 @@
 // Regeln für Videofortschritt, Gäste, Prüfungsziehung, Bewertung, Wartezeit. Nur erfundene Fragen.
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { bewerte, darfSehen, fuerClient, gesehen, meldung, MODULE, pruefungBestanden, wartenBis, zertifikatNummer, ziehe, ziehePruefung, type Frage, type Sitzung, type Spanne } from "./course.ts";
+import { bewerte, darfSehen, fuerClient, gesehen, meldung, MODULE, pruefungBestanden, wartenBis, zertifikatNummer, ziehe, ziehePruefung, type Frage, type Sitzung, type Spanne, lektionen, stand, videoOffen } from "./course.ts";
 
 const s0 = (t = 0): Sitzung => ({ start: t, pos: 0, zeit: t, spielt: true, gutS: 0 });
 
@@ -80,4 +80,26 @@ Deno.test("24 Stunden Wartezeit und zufällige Zertifikatsnummer", () => {
   assertEquals(wartenBis(0, 24 * 3600_000), 0);
   assert(/^GKP-2026-[0-9A-Z]{8}$/.test(zertifikatNummer(2026)));
   assert(zertifikatNummer(2026) !== zertifikatNummer(2026));
+});
+
+Deno.test("Reihenfolge: nächste Lektion erst nach Videos UND Quiz der vorherigen; Abgeschlossenes bleibt offen", () => {
+  const v = (id: string, section: string, module: string) => ({ id, section, module });
+  // absichtlich unsortiert, mit Intro und Abschlussvideo
+  const liste = lektionen([v("M02.1.1", "M02.1", "M02"), v("ende", "ende", "M16"), v("M01.10.1", "M01.10", "M01"), v("M01.2.1", "M01.2", "M01"), v("P.1.1", "P.1", "P"), v("M01.1.1", "M01.1", "M01"), v("M01.1.2", "M01.1", "M01"), v("intro", "intro", "M01")]);
+  assertEquals(liste.map((l) => l.id), ["M01.1", "M01.2", "M01.10", "M02.1", "P.1"]);
+  const quiz = new Set(["M01.1"]);
+  const s = (g: string[], b: string[] = []) => stand(liste, new Set(g), quiz, new Set(b));
+  assertEquals([...s([]).offen], ["M01.1"]);
+  assertEquals([...s(["M01.1.1"]).offen], ["M01.1"]);
+  assertEquals([...s(["M01.1.1", "M01.1.2"]).offen], ["M01.1"]); // Quiz fehlt
+  assertEquals([...s(["M01.1.1", "M01.1.2"], ["M01.1"]).offen], ["M01.1", "M01.2"]);
+  assertEquals([...s(["M02.1.1"]).offen], ["M01.1", "M02.1"]); // schon Abgeschlossenes bleibt wiederholbar, öffnet aber nichts Weiteres
+  assertEquals([...s(["M01.1.1", "M01.1.2", "M01.2.1"], ["M01.1"]).offen], ["M01.1", "M01.2", "M01.10"]);
+  const alle = s(["M01.1.1", "M01.1.2", "M01.2.1", "M01.10.1", "M02.1.1", "P.1.1"], ["M01.1"]);
+  assertEquals(alle.alles, true);
+  assertEquals(videoOffen("ende", "ende", s([])), false);
+  assertEquals(videoOffen("ende", "ende", alle), true);
+  assertEquals(videoOffen("intro", "intro", s([])), true);
+  assertEquals(videoOffen("M02.1.1", "M02.1", s([])), false);
+  assertEquals(stand([], new Set(), new Set(), new Set()).alles, false);
 });

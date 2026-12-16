@@ -2,8 +2,8 @@
 // Jedes Mitglied bestätigt am eigenen Handy mit dem eigenen Konto; nur Partner, Gäste werden nicht gespeichert.
 import QRCode from "npm:qrcode@1.5.4";
 import { handle, HttpError, json, rateLimit, readJson, SITE, sql } from "../_shared/billing.ts";
-import { BESTAETIGEN_INNERHALB_S, CODE_GUELTIG_S, MAX_MITGLIEDER, zufallSicher, type Spanne } from "../_shared/course.ts";
-import { credit, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
+import { videoOffen, BESTAETIGEN_INNERHALB_S, CODE_GUELTIG_S, MAX_MITGLIEDER, zufallSicher, type Spanne } from "../_shared/course.ts";
+import { credit, lessonState, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
 
 const code = () => String(Math.floor(zufallSicher() * 1e6)).padStart(6, "0");
 
@@ -85,8 +85,13 @@ Deno.serve(handle(async (req) => {
     if (!res) throw new HttpError(403, "not_member");
     if (!res.open) throw new HttpError(409, "nothing_to_confirm");
     const videos = Object.entries(res.pending);
-    for (const [vid, spans] of videos) { const v = await videoById(vid); if (v) await credit(partner.id, v.id, v.duration, spans); }
-    return json(req, { credited: videos.length > 0 });
+    // Auch in der Gruppe zählt nur, was für dieses Mitglied schon offen ist (sonst ließe sich die Reihenfolge über die Gruppe umgehen).
+    let angerechnet = 0;
+    for (const [vid, spans] of videos) {
+      const v = await videoById(vid);
+      if (v && videoOffen(v.id, v.section, await lessonState(partner.id))) { await credit(partner.id, v.id, v.duration, spans); angerechnet++; }
+    }
+    return json(req, { credited: angerechnet > 0, ...(angerechnet < videos.length ? { locked: videos.length - angerechnet } : {}) });
   }
 
   if (action === "end") {

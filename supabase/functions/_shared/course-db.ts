@@ -1,6 +1,6 @@
 // Gemeinsame Datenbankzugriffe der Kurs-Funktionen.
 import { HttpError, sql, userFrom } from "./billing.ts";
-import { gesehen, vereine, type Frage, type Spanne } from "./course.ts";
+import { gesehen, lektionen, stand, vereine, videoOffen, type Frage, type Spanne } from "./course.ts";
 
 export type Partner = { id: string; userId: string };
 
@@ -55,3 +55,19 @@ export const uuid = (v: unknown) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) throw new HttpError(400, "invalid_input");
   return s;
 };
+
+// Welche Lektionen sind für diesen Partner offen? Immer frisch aus der Datenbank, nie aus Angaben des Browsers.
+export async function lessonState(partnerId: string) {
+  const v = await sql()`select video_id,section_id,module_id from billing.partner_course_videos`;
+  const q = await sql()`select distinct section_id from billing.partner_course_questions where active`;
+  const p = await sql()`select distinct section_id from billing.partner_quiz_attempts where partner_id=${partnerId}::uuid and kind='quiz' and passed`;
+  const liste = lektionen(v.map((x) => ({ id: x.video_id as string, section: x.section_id as string, module: x.module_id as string })));
+  const mitQuiz = new Set(q.map((x) => x.section_id as string)), bestanden = new Set(p.map((x) => x.section_id as string));
+  return { ...stand(liste, await completedVideos(partnerId), mitQuiz, bestanden), liste, mitQuiz, bestanden };
+}
+export async function requireOpenVideo(partnerId: string, videoId: string, section: string) {
+  if (!videoOffen(videoId, section, await lessonState(partnerId))) throw new HttpError(403, "lesson_locked");
+}
+export async function requireOpenLesson(partnerId: string, section: string) {
+  if (!(await lessonState(partnerId)).offen.has(section)) throw new HttpError(403, "lesson_locked");
+}

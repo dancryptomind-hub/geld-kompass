@@ -2,7 +2,7 @@
 // Abschnitts-Quiz erst nach allen Videos des Abschnitts (beim Abrufen UND Abgeben geprüft). Lösungen verlassen den Server nie.
 import { handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
 import { bewerte, fehlt, fuerClient, QUIZ_BESTANDEN_ANTEIL, ziehe, zufallSicher, mischen, type Gezogen } from "../_shared/course.ts";
-import { completedVideos, questionsBy, requirePartner, uuid } from "../_shared/course-db.ts";
+import { completedVideos, questionsBy, requireOpenLesson, requirePartner, uuid } from "../_shared/course-db.ts";
 
 async function missing(partnerId: string, section: string) {
   const v = await sql()`select video_id from billing.partner_course_videos where section_id=${section}`;
@@ -20,6 +20,7 @@ Deno.serve(handle(async (req) => {
     const section = String(body.section_id || "");
     const open = await missing(partner.id, section);
     if (open.length) return json(req, { error: "videos_missing", missing: open }, 403);
+    await requireOpenLesson(partner.id, section);
     const fragen = mischen(await questionsBy({ section }), zufallSicher);
     if (!fragen.length) throw new HttpError(404, "no_questions");
     const gezogen = fragen.map((f) => ziehe(f, zufallSicher));
@@ -33,6 +34,7 @@ Deno.serve(handle(async (req) => {
     if (!a) throw new HttpError(409, "attempt_closed");
     const open = await missing(partner.id, a.section_id as string);
     if (open.length) return json(req, { error: "videos_missing", missing: open }, 403);
+    await requireOpenLesson(partner.id, a.section_id as string);
     const gezogen = a.questions as Gezogen[];
     const fragen = new Map((await questionsBy({ ids: gezogen.map((g) => g.id) })).map((f) => [f.id, f]));
     const r = bewerte(gezogen, (body.answers || {}) as Record<string, unknown>, fragen);

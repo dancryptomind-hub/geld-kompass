@@ -3,7 +3,7 @@
 // Zertifikat mit zufälliger Nummer; bleibt nach dem Ausstieg gültig, nur bei Missbrauch sperrt die Verwaltung.
 import { handle, HttpError, json, rateLimit, readJson, sql, userFrom } from "../_shared/billing.ts";
 import { bewerte, fehlt, fuerClient, MODULE, pruefungBestanden, wartenBis, WARTEZEIT_H, zertifikatNummer, ziehe, zufallSicher, ziehePruefung, type Gezogen } from "../_shared/course.ts";
-import { completedVideos, questionsBy, requirePartner, uuid, type Partner } from "../_shared/course-db.ts";
+import { completedVideos, lessonState, questionsBy, requirePartner, uuid, type Partner } from "../_shared/course-db.ts";
 
 async function missing(partnerId: string) {
   const v = await sql()`select video_id,module_id from billing.partner_course_videos where video_id not in ('intro','ende')`;
@@ -11,6 +11,12 @@ async function missing(partnerId: string) {
   // Fehlt ein Modul in der Videoliste, kann niemand prüfen (statt still zu wenig zu verlangen).
   if (MODULE.some((m) => !vorhanden.has(m))) throw new HttpError(503, "course_not_configured");
   return fehlt(v.map((x) => x.video_id as string), await completedVideos(partnerId));
+}
+
+// Die Prüfung öffnet erst, wenn auch jedes Abschnitts-Quiz bestanden ist.
+async function openQuizzes(partnerId: string) {
+  const st = await lessonState(partnerId);
+  return st.liste.map((l) => l.id).filter((id) => st.mitQuiz.has(id) && !st.bestanden.has(id));
 }
 
 async function lastStart(partner: Partner) {
@@ -42,12 +48,14 @@ Deno.serve(handle(async (req) => {
   if (action === "status") {
     const open = await missing(partner.id);
     const passed = (await sql()`select 1 from billing.partner_quiz_attempts where partner_id=${partner.id}::uuid and kind='exam' and passed limit 1`).length > 0;
-    return json(req, { missing_videos: open, wait_ms: wartenBis(await lastStart(partner), Date.now()), passed, certificate: await certificateOf(partner.id) });
+    return json(req, { missing_videos: open, missing_quizzes: await openQuizzes(partner.id), wait_ms: wartenBis(await lastStart(partner), Date.now()), passed, certificate: await certificateOf(partner.id) });
   }
 
   if (action === "start") {
     const open = await missing(partner.id);
     if (open.length) return json(req, { error: "videos_missing", missing: open }, 403);
+    const quiz = await openQuizzes(partner.id);
+    if (quiz.length) return json(req, { error: "quizzes_missing", missing: quiz }, 403);
     // Offener Versuch wird fortgesetzt (Neuladen zieht keine neuen Fragen).
     const offen = (await sql()`select id,questions from billing.partner_quiz_attempts where partner_id=${partner.id}::uuid and kind='exam' and submitted_at is null and started_at>now()-make_interval(hours=>${WARTEZEIT_H}) order by started_at desc limit 1`)[0];
     if (offen) {
