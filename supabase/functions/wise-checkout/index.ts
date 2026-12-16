@@ -28,6 +28,7 @@ Deno.serve(handle(async (req) => {
     }catch{throw new HttpError(400,"invalid_selection");}
   }else found=wiseCatalogItem(body.item);
   if (!found) throw new HttpError(400, "unknown_item");
+  if (found.key.startsWith("max_") && Deno.env.get("MAX_ENABLED") !== "1") throw new HttpError(503, "not_available");
 
   await rateLimit(req, "wise_checkout", 10, 600);
   const lang = body.lang === "en" ? "en" : "de";

@@ -4,7 +4,7 @@ import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { lookupTier } from "../../../whitelabel-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
-import { handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency } from "../_shared/billing.ts";
+import { guestTrialDays, handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
@@ -16,7 +16,7 @@ Deno.serve(handle(async (req) => {
   const found = catalogItem(body.item);
   if (!found) throw new HttpError(400, "unknown_item");
   const item = found.key, c = found.c;
-  const release = releaseError(item, { WORKBOOK_ENABLED: Deno.env.get("WORKBOOK_ENABLED"), PLUS_ENABLED: Deno.env.get("PLUS_ENABLED"), REPORT_ENABLED: Deno.env.get("REPORT_ENABLED"), MANAGED_PAYMENTS: Deno.env.get("MANAGED_PAYMENTS"), TOS_CONSENT: Deno.env.get("TOS_CONSENT") });
+  const release = releaseError(item, { WORKBOOK_ENABLED: Deno.env.get("WORKBOOK_ENABLED"), PLUS_ENABLED: Deno.env.get("PLUS_ENABLED"), MAX_ENABLED: Deno.env.get("MAX_ENABLED"), REPORT_ENABLED: Deno.env.get("REPORT_ENABLED"), MANAGED_PAYMENTS: Deno.env.get("MANAGED_PAYMENTS"), TOS_CONSENT: Deno.env.get("TOS_CONSENT") });
   if (release) throw new HttpError(503, release);
   await rateLimit(req, "checkout", 10, 600);
   if (c.enabledEnv && Deno.env.get(c.enabledEnv) !== "1") throw new HttpError(404, "not_available");
@@ -67,7 +67,7 @@ Deno.serve(handle(async (req) => {
     plusIntentId = String(r.id);
     trialDays = Number(r.trial_days) || 0;
   }
-  if (guestPlus && isPlus) trialDays = 7; // wie für neue Konten: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
+  if (guestPlus) trialDays = guestTrialDays(item); // Testtage nur für Plus: erste 7 Tage kostenlos, Karte nötig, ohne Karte bei Testende endet es
   // Partner-Programm: Empfehlungscode für Plus-Abos; Einmalprodukte (Pässe, Arbeitsbuch, Report) auch mit schon bestehender Empfehlung des Käufers. Ungültige Codes ändern den Kauf nie.
   let partnerCode: string | null = null;
   if (isOneTimeItem(item)) {

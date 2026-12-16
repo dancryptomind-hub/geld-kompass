@@ -1,6 +1,8 @@
 -- Stufe Max: Jahreskauf per Krypto landet wie die Plus-Jahre in billing.plus_checkouts (item max_yearly).
+begin;
 alter table billing.plus_checkouts drop constraint if exists plus_checkouts_item_check;
 alter table billing.plus_checkouts add constraint plus_checkouts_item_check check (item in ('plus_monthly','plus_yearly','max_yearly','plus_5y','plus_10y'));
+commit;
 
 create or replace function billing.fulfill_crypto_payment(p_payment uuid, p_tx text, p_units numeric)
 returns table(user_id uuid, kind text)

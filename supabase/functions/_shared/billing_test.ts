@@ -1,5 +1,5 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
-import { catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement } from "./billing.ts";
+import { guestTrialDays, catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement } from "./billing.ts";
 import { appSubscriptionTier, isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
@@ -157,4 +157,16 @@ Deno.test("Stufen: höchste bezahlte Stufe gilt, Max-Jahr schlägt Plus-Abo, ohn
   eq(tier([], [pass("plus_10y")]), "true:plus", "Plus-Pass");
   eq(tier([sub("gk_max_monthly_eur")], [pass("plus_10y")]), "true:max", "Max-Abo neben Pass");
   eq(tier([], []), "false:free", "nichts bezahlt");
+});
+
+Deno.test("Testtage: nur Plus, nie Max, nie Pässe, Arbeitsbuch oder Report", () => {
+  eq(guestTrialDays("plus_monthly"), 7, "Plus Monat");
+  eq(guestTrialDays("plus_yearly"), 7, "Plus Jahr");
+  for (const item of ["max_monthly", "max_yearly", "plus_5y", "plus_10y", "workbook", "report", "", "constructor"]) eq(guestTrialDays(item), 0, "kein Test: " + item);
+});
+Deno.test("Kasse: Gast-Test hängt allein an guestTrialDays, und Max läuft nie über die Plus-Reservierung", async () => {
+  const src = await Deno.readTextFile(new URL("../billing-checkout/index.ts", import.meta.url));
+  if (!src.includes("trialDays = guestTrialDays(item)")) throw new Error("Gast-Test nicht an guestTrialDays gebunden");
+  if (!/if \(isPlus && user && !guestPlus\) \{/.test(src)) throw new Error("Plus-Reservierung nicht auf Plus begrenzt");
+  if (!src.includes("MAX_ENABLED")) throw new Error("Max-Schalter fehlt");
 });

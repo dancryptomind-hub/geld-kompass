@@ -129,6 +129,8 @@ export function checkoutCurrency(requested: unknown): Currency {
   if (requested === "usd" && usdPricesEnabled()) return "usd";
   throw new HttpError(409, "currency_unavailable");
 }
+// Testtage gibt es nur für Plus (Monat, Jahr). Max hat nie einen Test, auch nicht als Gast.
+export function guestTrialDays(item: string): number { return item === "plus_monthly" || item === "plus_yearly" ? 7 : 0; }
 export function priceOf(item: keyof typeof CATALOG, currency: Currency) {
   const c = CATALOG[item];
   return currency === "usd" ? { amount: USD_AMOUNTS[item as string], lookup: c.lookup.replace(/_eur$/, "_usd") } : { amount: c.amount, lookup: c.lookup };

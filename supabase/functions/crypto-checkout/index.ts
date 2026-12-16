@@ -44,6 +44,7 @@ Deno.serve(handle(async (req) => {
     if (!(PRODUCTS as readonly string[]).includes(item)) throw new HttpError(400, "unknown_item");
     amountCents = priceOf(item, currency).amount;
     if (item === "max_yearly") {
+      if (Deno.env.get("MAX_ENABLED") !== "1") throw new HttpError(503, "not_available");
       if (!confirmed) throw new HttpError(401, "login_required");
       // Laufendes Stripe-Abo: Wechsel nur im Kundenportal. Ein Plus-Pass darf zusätzlich Max kaufen.
       const active = await sql()`select 1 from billing.subscriptions where user_id=${user!.id} and status in('active','trialing','past_due') and current_period_end>now()
