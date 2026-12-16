@@ -95,3 +95,19 @@ Deno.test('White-Label-Aktion wird serverseitig auf die erste EUR-Monatszahlung 
   let code='';try{await ensure(bad,fake);}catch(e){code=(e as HttpError).code;}eq(code,'offer_configuration_mismatch','falsche Aktion gesperrt');
  }
 });
+
+Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptiert, Monatspreis nie für Jahr und umgekehrt', async () => {
+ const module=await import('./billing.ts') as Record<string,unknown>;
+ const ensureWhiteLabelPrice=module.ensureWhiteLabelPrice as (quote:Record<string,unknown>,stripe:unknown)=>Promise<string>;
+ const quote={lookup:'gk_whitelabel_business_yearly_eur',product:'gk_whitelabel_business',currency:'EUR',regularAmount:219900,interval:'year'};
+ const base={id:'price_wl_y',active:true,product:'gk_whitelabel_business',currency:'eur',unit_amount:219900,tax_behavior:'inclusive',recurring:{interval:'year',interval_count:1}};
+ const fake=(price:unknown)=>({prices:{list:async()=>({data:price?[price]:[]})}});
+ eq(await ensureWhiteLabelPrice(quote,fake(base)),'price_wl_y','richtiger Jahrespreis');
+ for(const price of [null,{...base,unit_amount:199900},{...base,recurring:{interval:'month',interval_count:1}},{...base,recurring:{interval:'year',interval_count:5}},{...base,recurring:null},{...base,currency:'gbp'}]){
+  let code='';try{await ensureWhiteLabelPrice(quote,fake(price));}catch(e){code=(e as HttpError).code;}
+  eq(code,'price_configuration_mismatch','falscher Jahrespreis gesperrt');
+ }
+ // Ohne Angabe bleibt es der Monatspreis (bisheriges Verhalten).
+ let code='';try{await ensureWhiteLabelPrice({...quote,interval:undefined},fake(base));}catch(e){code=(e as HttpError).code;}
+ eq(code,'price_configuration_mismatch','Jahrespreis nie als Monatspreis');
+});

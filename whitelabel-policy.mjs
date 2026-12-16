@@ -1,3 +1,7 @@
+// Jahreslizenz (Dan, 11.12.2026): nur EUR, normales Stripe-Abo mit jährlicher Abbuchung, jederzeit kündbar.
+// Andere Währungen haben noch keinen Jahrespreis. Agency & Reseller wird nie automatisch verkauft.
+export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89900,business:219900})});
+export const INTERVALS = Object.freeze(['month','year']);
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
 export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]});
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
@@ -23,7 +27,7 @@ export function currencyForCountry(country){
 }
 export function catalog(now=Date.now()) {
  const offer=offerAt(now);
- return {version:1,generatedAt:new Date(now).toISOString(),validUntil:new Date(Math.min(now+60000,offer?Date.parse(offer.end):Infinity)).toISOString(),prices:MARKETS,taxBehavior:'inclusive',checkoutEnabled:false,
+ return {version:1,generatedAt:new Date(now).toISOString(),validUntil:new Date(Math.min(now+60000,offer?Date.parse(offer.end):Infinity)).toISOString(),prices:MARKETS,annualPrices:ANNUAL_PRICES,taxBehavior:'inclusive',checkoutEnabled:false,
  offer:offer?{...offer,currency:'EUR',plan:'professional',amount:PROFESSIONAL_EUR_OFFER_AMOUNT,regularAmount:MARKETS.EUR[0],monthlyPayments:OFFER_DISCOUNT_PAYMENTS,timezone:OFFER_TIMEZONE}:null};
 }
 export function quote(plan,currency,now=Date.now()) {
@@ -32,10 +36,14 @@ export function quote(plan,currency,now=Date.now()) {
  const offer=plan==='professional'&&currency==='EUR'?offerAt(now):null;
  return {plan,currency,regularAmount:regular,amount:offer?PROFESSIONAL_EUR_OFFER_AMOUNT:regular,discountPayments:offer?OFFER_DISCOUNT_PAYMENTS:0,from:plan==='agency',taxBehavior:'inclusive',offer};
 }
-export function checkoutQuote(plan,currency,now=Date.now()) {
- if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency))throw new Error('invalid_selection');
- const q=quote(plan,currency,now);
- return {plan,currency,amount:q.amount,regularAmount:q.regularAmount,discountPayments:q.discountPayments,taxBehavior:q.taxBehavior,offer:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`};
+export function checkoutQuote(plan,currency,now=Date.now(),interval='month') {
+ if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency)||!INTERVALS.includes(interval))throw new Error('invalid_selection');
+ const yearly=interval==='year';
+ if(yearly&&!ANNUAL_PRICES[currency]?.[plan])throw new Error('invalid_selection');
+ // Die Aktion gilt nur für den ersten Monat eines Monatsabos, nie für die Jahreslizenz.
+ const q=yearly?null:quote(plan,currency,now);
+ const regularAmount=yearly?ANNUAL_PRICES[currency][plan]:q.regularAmount;
+ return {plan,currency,interval,amount:yearly?regularAmount:q.amount,regularAmount,discountPayments:yearly?0:q.discountPayments,taxBehavior:'inclusive',offer:yearly?null:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_${yearly?'yearly':'monthly'}_${currency.toLowerCase()}`};
 }
 // Explicit allowlist: foreign subscriptions must never be imported into private Plus.
 export function isPrivatePlusSubscription(sub){

@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Öffentliche Partner-Seite (DE /partner/, EN /en/partner/) im Design der Embed-Seiten.
+Rahmen (Kopf, Fuß, Stil) kommt aus den erzeugten Embed-Seiten; Zahlen stehen in tests/whitelabel-partner-page.test.mjs gegen
+whitelabel-partner-policy.mjs geprüft. Aufruf: python3 scripts/build_embed.py && python3 scripts/build_partner_page.py"""
+import os, re, sys, importlib.util
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+os.chdir(ROOT)
+sys.path.insert(0, str(Path(__file__).parent))
+import csp as _csp
+BASE = 'https://geld-kompass.com/'
+MAIL = 'mailto:kontakt@geld-kompass.com?subject='
+
+T = {
+ 'de': {
+  'src': 'einbinden/index.html', 'out': 'partner/index.html', 'url': BASE + 'partner/', 'other': BASE + 'en/partner/',
+  'redirect': '/en/partner/',
+  'title': 'Partner-Programm: Geld-Kompass empfehlen und Provision verdienen | Geld-Kompass Pro',
+  'desc': 'Empfiehl Geld-Kompass Plus und die White-Label-Rechner und verdiene Provision. Ohne Vorwissen startklar: persönlicher Link, klare Regeln, 30 Tage Prüfung, monatliche Auszahlung.',
+  'eb': 'Partner-Programm · auch für Einsteiger',
+  'h1': 'Empfiehl Geld-Kompass – und verdiene mit.',
+  'lead': 'Du brauchst kein Vorwissen, um zu starten. Du bekommst einen persönlichen Link und teilst ihn dort, wo dir Menschen zuhören: im Freundeskreis, in sozialen Netzen, auf deinem Blog oder im Kundengespräch. Kauft jemand über deinen Link, bekommst du eine Provision. Kasse, Rechnung und Support übernehmen wir.',
+  'cta': 'Als Partner bewerben', 'cta_sub': 'White-Label%20Partner%20Bewerbung', 'terms': 'Teilnahmebedingungen lesen', 'termsurl': '/partner-bedingungen/',
+  'area': 'Zum Partnerbereich (nach Einladung)', 'areaurl': '/konto/', 'back': 'Zu den White-Label-Lizenzen', 'backurl': '/einbinden/#ebPricing',
+  'prod_h': 'Zwei Produkte, die du empfehlen kannst',
+  'prod': [('Geld-Kompass Plus', 'Für alle, die ihre Finanzen selbst in die Hand nehmen: Entnahmeplan, Dividendenkalender, Steuer- und Nomaden-Modus, Kursalarme.', '4,99 € pro Monat oder 39 € pro Jahr', 'Provision 10 bis 20 %, ab dem ersten Kunden.'),
+           ('White-Label-Rechner', 'Für Unternehmen, Berater und Blogs: 11 einbettbare Finanzrechner in der eigenen Marke, DE und EN.', 'ab 79 € pro Monat oder 899 € pro Jahr', 'Provision 10 bis 20 %, freigeschaltet ab Stufe 3.')],
+  'why_h': 'Warum Partner werden',
+  'why': [('Einfacher Start', 'Kein Vorwissen, keine Technik. Link teilen genügt.'),
+          ('Klare Regeln', 'Provision auf den Nettobetrag ohne Umsatzsteuer, Prüfung nach 30 Tagen, jede Buchung im Partnerbereich nachvollziehbar.'),
+          ('Wächst mit dir', 'Je mehr bestätigte Neukunden, desto höher dein Satz: von 10 auf bis zu 20 Prozent.')],
+  'how_h': 'So funktioniert es',
+  'how': ['Bewirb dich per E-Mail. Schreib kurz, wer du bist und wen du erreichst. Erfahrung ist keine Voraussetzung.',
+          'Nach der Einladung bestätigst du die Teilnahmebedingungen im Partnerbereich deines Kontos.',
+          'Du erhältst deinen persönlichen Link und teilst ihn.',
+          'Jemand bestellt über deinen Link, bei den White-Label-Rechnern monatlich oder jährlich.',
+          'Nach 30 Tagen ohne Erstattung oder Streitfall ist die Empfehlung bestätigt. Deine Provision wird freigegeben und monatlich ausgezahlt.'],
+  'pay_h': 'Deine Provision und deine Stufen',
+  'pay_p': 'Du startest mit dem App-Abo. Der Satz richtet sich nach der Zahl deiner bestätigten Neukunden (App-Abo und White-Label zählen zusammen). Er gilt für den jeweiligen Abschluss und wird nicht rückwirkend geändert. White-Label empfiehlst du ab Stufe 3.',
+  'tier_cols': ('Stufe · bestätigte Neukunden', 'Provisionssatz'), 'tiers': [('Stufe 1 · 1–25', '10 %'), ('Stufe 2 · 26–50', '12 %'), ('Stufe 3 · 51–100', '15 %'), ('Stufe 4 · 101–250', '18 %'), ('Stufe 5 · ab 251', '20 %')],
+  'rules_h': 'Was zählt – Monat und Jahr',
+  'rules': ['<b>Monatsabo (App oder White-Label):</b> deine ersten 3 bezahlten Monatsrechnungen je Neukunde.',
+            '<b>Jahresabo:</b> die erste bezahlte Jahresrechnung.',
+            '<b>Stufen 1 und 2:</b> du empfiehlst das App-Abo. <b>Ab Stufe 3</b> kommen die White-Label-Rechner dazu.',
+            'Grundlage ist immer der bezahlte Nettobetrag ohne Umsatzsteuer.'],
+  'ex_h': 'Beispiele mit 10 %',
+  'ex': [('App-Abo, monatlich', '3 × 4,99 € = 14,97 €', '1,50 € insgesamt'), ('App-Abo, jährlich', '39 €', '3,90 €'), ('Professional, monatlich', '3 × 79 € = 237 €', '23,70 € insgesamt'), ('Professional, jährlich', '899 €', '89,90 €'), ('Business, monatlich', '3 × 199 € = 597 €', '59,70 € insgesamt'), ('Business, jährlich', '2.199 €', '219,90 €')],
+  'ex_cols': ('Lizenz', 'Bezahlter Betrag', 'Deine Provision'),
+  'ex_note': 'Beispiele zeigen die Rechenweise. Maßgeblich sind der tatsächlich bezahlte Betrag und die Teilnahmebedingungen.',
+  'fair_h': 'Gut zu wissen',
+  'fair': ['Erstattungen und Streitfälle werden bei der Provision zurückgebucht.',
+           'Pro Kunde zählt eine Empfehlung, die erste gültige. Eigene Käufe und Bestandskunden zählen nicht.',
+           'Die Auszahlung erfolgt monatlich und manuell; der Betrag steht vorher im Partnerbereich. Wie du abrechnest, steht in den Teilnahmebedingungen.',
+           'Empfiehl ehrlich und kennzeichne Werbung als Werbung. Hilfe dazu bekommst du nach der Einladung.'],
+  'faq_h': 'Häufige Fragen',
+  'faq': [('Brauche ich Vorkenntnisse?', 'Nein. Du kannst ohne Vorwissen starten. Du teilst deinen Link, den Rest erledigen wir.'),
+          ('Kostet die Teilnahme etwas?', 'Nein. Die Teilnahme ist kostenlos.'),
+          ('Wer kann Partner werden?', 'Einsteiger und Quereinsteiger ebenso wie Berater, Agenturen, Verlage und Blogs. Die Aufnahme erfolgt per Einladung nach Bewerbung.'),
+          ('Wann sehe ich meine Provision?', 'Sobald dein Kontakt die erste Rechnung bezahlt hat, erscheint die Buchung als vorgemerkt in deinem Partnerbereich. Nach den 30 Tagen Prüfung wird sie freigegeben.'),
+          ('Wo finde ich meinen Link?', 'Im Partnerbereich deines Kontos, nachdem du die Teilnahmebedingungen bestätigt hast.')],
+  'foot_cta': 'Bereit? Schreib uns kurz, wer du bist und wen du erreichst.',
+  'calc_h': 'Beispielrechnung: Was wäre möglich?', 'calc_p': 'Stell ein, wie viele Empfehlungen du dir vorstellst. Die Rechnung nutzt unsere echten Preise und Provisionssätze.',
+ },
+ 'en': {
+  'src': 'en/embed/index.html', 'out': 'en/partner/index.html', 'url': BASE + 'en/partner/', 'other': BASE + 'partner/',
+  'redirect': '/partner/',
+  'title': 'Partner programme: refer Money Compass and earn commission | Money Compass Pro',
+  'desc': 'Refer Money Compass Plus and the white-label calculators and earn commission. No experience needed: personal link, clear rules, 30-day review, monthly payout.',
+  'eb': 'Partner programme · beginners welcome',
+  'h1': 'Refer Money Compass – and earn with it.',
+  'lead': 'You do not need any experience to start. You get a personal link and share it where people listen to you: friends, social media, your blog or client conversations. When someone buys through your link, you earn a commission. We handle checkout, invoicing and support.',
+  'cta': 'Apply as a partner', 'cta_sub': 'White-Label%20Partner%20Application', 'terms': 'Read the participation terms', 'termsurl': '/partner-bedingungen/?lang=en',
+  'area': 'Go to the partner area (by invitation)', 'areaurl': '/konto/?lang=en', 'back': 'See white-label licences', 'backurl': '/en/embed/#ebPricing',
+  'prod_h': 'Two products you can refer',
+  'prod': [('Money Compass Plus', 'For anyone taking their finances into their own hands: withdrawal plan, dividend calendar, tax and nomad mode, price alerts.', '€4.99 per month or €39 per year', 'Commission 10 to 20%, from your first customer.'),
+           ('White-label calculators', 'For businesses, advisers and blogs: 11 embeddable finance calculators in their own brand, English and German.', 'from €79 per month or €899 per year', 'Commission 10 to 20%, unlocked from tier 3.')],
+  'why_h': 'Why become a partner',
+  'why': [('Easy start', 'No experience, no technology. Sharing your link is enough.'),
+          ('Clear rules', 'Commission on the net amount excluding VAT, review after 30 days, every booking traceable in your partner area.'),
+          ('Grows with you', 'The more confirmed new customers, the higher your rate: from 10 up to 20 percent.')],
+  'how_h': 'How it works',
+  'how': ['Apply by email. Tell us briefly who you are and whom you reach. Experience is not required.',
+          'After the invitation you confirm the participation terms in the partner area of your account.',
+          'You receive your personal link and share it.',
+          'Someone orders through your link, for the white-label calculators monthly or annual.',
+          'After 30 days without a refund or dispute the referral is confirmed. Your commission is released and paid out monthly.'],
+  'pay_h': 'Your commission and your tiers',
+  'pay_p': 'You start with the app plan. Your rate depends on your number of confirmed new customers (app plan and white-label count together). It applies to that deal and is never changed retroactively. You refer white-label from tier 3.',
+  'tier_cols': ('Tier · confirmed new customers', 'Commission rate'), 'tiers': [('Tier 1 · 1–25', '10%'), ('Tier 2 · 26–50', '12%'), ('Tier 3 · 51–100', '15%'), ('Tier 4 · 101–250', '18%'), ('Tier 5 · 251+', '20%')],
+  'rules_h': 'What counts – monthly and annual',
+  'rules': ['<b>Monthly plan (app or white-label):</b> your first 3 paid monthly invoices per new customer.',
+            '<b>Annual plan:</b> the first paid annual invoice.',
+            '<b>Tiers 1 and 2:</b> you refer the app plan. <b>From tier 3</b> the white-label calculators are added.',
+            'The basis is always the paid net amount excluding VAT.'],
+  'ex_h': 'Examples at 10%',
+  'ex': [('App plan, monthly', '3 × €4.99 = €14.97', '€1.50 in total'), ('App plan, annual', '€39', '€3.90'), ('Professional, monthly', '3 × €79 = €237', '€23.70 in total'), ('Professional, annual', '€899', '€89.90'), ('Business, monthly', '3 × €199 = €597', '€59.70 in total'), ('Business, annual', '€2,199', '€219.90')],
+  'ex_cols': ('Licence', 'Amount paid', 'Your commission'),
+  'ex_note': 'Examples show how the calculation works. The amount actually paid and the participation terms are what counts.',
+  'fair_h': 'Good to know',
+  'fair': ['Refunds and disputes are deducted from the commission.',
+           'One referral counts per customer, the first valid one. Your own purchases and existing customers do not count.',
+           'Payout is monthly and manual; the amount is shown in your partner area beforehand. How you invoice is set out in the participation terms.',
+           'Recommend honestly and label advertising as advertising. You get help with this after your invitation.'],
+  'faq_h': 'Frequently asked questions',
+  'faq': [('Do I need experience?', 'No. You can start without any background. You share your link, we do the rest.'),
+          ('Does it cost anything to take part?', 'No. Participation is free of charge.'),
+          ('Who can become a partner?', 'Beginners and career changers as well as advisers, agencies, publishers and blogs. Entry is by invitation after you apply.'),
+          ('When do I see my commission?', 'As soon as your contact has paid the first invoice, the booking appears as pending in your partner area. It is released after the 30-day review.'),
+          ('Where do I find my link?', 'In the partner area of your account, after you have confirmed the participation terms.')],
+  'foot_cta': 'Ready? Tell us briefly who you are and whom you reach.',
+  'calc_h': 'Example calculation: what could be possible?', 'calc_p': 'Set how many referrals you have in mind. The calculation uses our real prices and commission rates.',
+ }}
+
+def esc(s): return s.replace('&', '&amp;')
+
+def main_html(t, lang):
+    mail = MAIL + t['cta_sub']
+    pic = ['phone', 'shield']
+    wic = ['rocket', 'shield', 'coins']
+    assert len(t['prod']) == len(pic) and len(t['why']) == len(wic), 'Symbole je Karte'
+    prods = ''.join(f'<div><h3><span class="gk-chip gk-i-{ic}" aria-hidden="true"></span>{h}</h3><p>{d}</p><div class="eb-price">{pr}</div><p class="eb-subprice">{c}</p></div>' for (h, d, pr, c), ic in zip(t['prod'], pic))
+    cards = ''.join(f'<div><h3><span class="gk-chip gk-i-{ic}" aria-hidden="true"></span>{h}</h3><p>{p}</p></div>' for (h, p), ic in zip(t['why'], wic))
+    steps = ''.join(f'<li>{x}</li>' for x in t['how'])
+    tiers = ''.join(f'<tr><td>{a}</td><td class="num">{b}</td></tr>' for a, b in t['tiers'])
+    rules = ''.join(f'<li>{r}</li>' for r in t['rules'])
+    ex = ''.join(f'<tr><td>{a}</td><td>{b}</td><td class="num">{c}</td></tr>' for a, b, c in t['ex'])
+    fair = ''.join(f'<li>{f}</li>' for f in t['fair'])
+    faq = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in t['faq'])
+    tc, ec = t['tier_cols'], t['ex_cols']
+    return f"""<main class="wrap">
+<div class="eyebrow">{t['eb']}</div>
+<h1>{t['h1']}</h1>
+<p class="lead">{t['lead']}</p>
+<p class="eb-pt-actions"><a class="eb-cta gk-i gk-i-rocket" href="{mail}" data-partner-apply>{t['cta']}</a> <a class="eb-pt-link" href="{t['termsurl']}">{t['terms']}</a></p>
+<h2>{t['prod_h']}</h2>
+<div class="eb-tiers eb-pt-cards eb-pt-prod">{prods}</div>
+<h2>{t['why_h']}</h2>
+<div class="eb-tiers eb-pt-cards">{cards}</div>
+<h2>{t['how_h']}</h2>
+<ol class="eb-steps">{steps}</ol>
+<h2 id="provision">{t['pay_h']}</h2>
+<p>{t['pay_p']}</p>
+<div class="eb-pt-table"><table><thead><tr><th>{tc[0]}</th><th class="num">{tc[1]}</th></tr></thead><tbody>{tiers}</tbody></table></div>
+<h3>{t['rules_h']}</h3>
+<ul class="eb-pt-list">{rules}</ul>
+<h3>{t['ex_h']}</h3>
+<div class="eb-pt-table"><table><thead><tr><th>{ec[0]}</th><th>{ec[1]}</th><th class="num">{ec[2]}</th></tr></thead><tbody>{ex}</tbody></table></div>
+<p class="eb-pt-note">{t['ex_note']}</p>
+<section id="partnerCalc" class="card" aria-labelledby="pcH" data-lang="{lang}"><h2 id="pcH" class="gk-i gk-i-coins" style="margin-top:0">{t['calc_h']}</h2><p>{t['calc_p']}</p><div id="pcApp"></div></section>
+<div class="eb-risk"><b>{t['fair_h']}</b><ul class="eb-pt-list">{fair}</ul></div>
+<h2>{t['faq_h']}</h2>{faq}
+<div class="eb-lic eb-pt-end"><b>{t['foot_cta']}</b><br><a class="eb-cta gk-i gk-i-rocket" href="{mail}">{t['cta']}</a> <a class="eb-pt-link" href="{t['termsurl']}">{t['terms']}</a> · <a class="eb-pt-link gk-i gk-i-link" href="{t['areaurl']}">{t['area']}</a> · <a class="eb-pt-link" href="{t['backurl']}">{t['back']}</a></div>
+</main>"""
+
+CSS = '.eb-pt-prod .eb-price{font-size:1.25rem;margin-top:8px}.eb-pc{display:grid;gap:14px}.eb-pc-q{font-weight:800;font-size:1.05rem}.eb-pc-big{display:flex;align-items:baseline;gap:10px}.eb-pc-num{width:5.2ch;min-width:5.2ch;font:inherit;font-size:2.6rem;font-weight:800;line-height:1.1;color:var(--gold);background:transparent;border:0;border-bottom:2px solid var(--gold);padding:0 2px;text-align:right;-moz-appearance:textfield}.eb-pc-num::-webkit-outer-spin-button,.eb-pc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.eb-pc-unit{font-size:1.1rem;opacity:.85}.eb-pc-range{width:100%;height:36px;accent-color:var(--gold);margin:0}.eb-pc-chips{display:flex;flex-wrap:wrap;gap:8px}.eb-pc-chip{font:inherit;font-weight:700;min-height:44px;min-width:56px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.eb-pc-chip:hover{border-color:var(--gold)}.eb-pc-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eb-pc-segb{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:700;min-height:52px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.eb-pc-segb[aria-checked=true]{background:var(--gold);color:#1a1405;border-color:var(--gold)}.eb-pc-segb:disabled{opacity:.45;cursor:not-allowed}.eb-pc-hint{margin:0;font-size:.92rem;color:var(--gold)}.eb-pc-det summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.eb-pc-fields{display:grid;grid-template-columns:1fr 6rem;gap:10px 12px;align-items:center;margin:8px 0}.eb-pc-fields input{font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;text-align:right}.eb-pc-result{padding:18px;border:1px solid var(--gold);border-radius:16px;background:rgba(227,181,90,.07)}.eb-pc-rl{display:flex;align-items:center;font-size:.95rem;opacity:.9}.eb-pc-total{font-size:clamp(2.2rem,9vw,3.4rem);font-weight:800;line-height:1.1;color:var(--gold);margin:4px 0;font-variant-numeric:tabular-nums}.eb-pc-avg{opacity:.9}.eb-pc-h{margin:18px 0 6px}.eb-pc-ladder{list-style:none;margin:0;padding:0;display:grid;gap:8px}.eb-pc-step{padding:10px 12px;border:1px solid var(--line);border-radius:12px}.eb-pc-step.cur{border-color:var(--gold);box-shadow:0 0 0 2px rgba(227,181,90,.35)}.eb-pc-step.off{opacity:.7}.eb-pc-stept{display:flex;justify-content:space-between;font-weight:800}.eb-pc-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin:8px 0 6px;overflow:hidden}.eb-pc-bar i{display:block;height:100%;background:var(--gold);border-radius:6px}.eb-pc-step small{font-size:.88rem;opacity:.9}.eb-pc-chart{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:6px}.eb-pc-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:.75rem}.eb-pc-col i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:0}.eb-pc-note{font-size:.88rem;opacity:.85;margin-top:14px}.eb-pt-actions{margin:18px 0 8px}.eb-pt-actions .eb-cta,.eb-pt-end .eb-cta{display:inline-flex;width:auto;padding-left:22px;padding-right:22px}.eb-pt-link{margin-left:10px;font-weight:700}.eb-pt-cards p{margin:6px 0 0}.eb-pt-table{overflow-x:auto;margin:10px 0}.eb-pt-table table{width:100%;border-collapse:collapse}.eb-pt-table th,.eb-pt-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}.eb-pt-table .num{text-align:right;white-space:nowrap}.eb-pt-list{margin:8px 0 4px;padding-left:20px;line-height:1.6}.eb-pt-note{font-size:.9rem;opacity:.85}.eb-pt-end{margin-top:26px}@media(max-width:600px){.eb-pt-link{display:inline-block;margin:10px 10px 0 0}}'
+
+def build(lang):
+    t = T[lang]
+    s = Path(t['src']).read_text()
+    s = re.sub(r'<title>.*?</title>', lambda m: f"<title>{esc(t['title'])}</title>", s, count=1, flags=re.S)
+    s = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{t["desc"]}">', s, count=1)
+    for prop in ('og:title', 'og:description'):
+        v = t['title'] if prop == 'og:title' else t['desc']
+        s = re.sub(rf'<meta property="{prop}" content="[^"]*">', lambda m: f'<meta property="{prop}" content="{v}">', s, count=1)
+    for name in ('twitter:title', 'twitter:description'):
+        v = t['title'] if name == 'twitter:title' else t['desc']
+        s = re.sub(rf'<meta name="{name}" content="[^"]*">', lambda m: f'<meta name="{name}" content="{v}">', s, count=1)
+    s = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{t["url"]}">', s, count=1)
+    de, en = (BASE + 'partner/', BASE + 'en/partner/')
+    s = re.sub(r'<link rel="canonical" href="[^"]*"><link rel="alternate" hreflang="de" href="[^"]*"><link rel="alternate" hreflang="en" href="[^"]*"><link rel="alternate" hreflang="x-default" href="[^"]*">',
+               f'<link rel="canonical" href="{t["url"]}"><link rel="alternate" hreflang="de" href="{de}"><link rel="alternate" hreflang="en" href="{en}"><link rel="alternate" hreflang="x-default" href="{de}">', s, count=1)
+    ld = '{"@context": "https://schema.org", "@type": "WebPage", "name": %s, "url": "%s", "inLanguage": "%s", "description": %s}' % (
+        __import__('json').dumps(t['h1'], ensure_ascii=False), t['url'], lang, __import__('json').dumps(t['desc'], ensure_ascii=False))
+    s = re.sub(r'<script type="application/ld\+json">.*?</script>', lambda m: f'<script type="application/ld+json">{ld}</script>', s, count=1, flags=re.S)
+    # Sprachweiterleitung auf die Partner-Seiten statt auf die Embed-Seiten
+    s = re.sub(r"location\.replace\('[^']*'\+location\.search", f"location.replace('{t['redirect']}'+location.search", s, count=1)
+    # Hauptteil ersetzen, Kauf-/Rechner-Skripte entfernen
+    i, j = s.index('<main'), s.index('</main>') + len('</main>')
+    s = s[:i] + main_html(t, lang) + s[j:]
+    s = re.sub(r'<script src="/(?:billing-config|crypto-pay|assets/supabase|konto/config)[^>]*></script>\n?', '', s)
+    s = re.sub(r'<script type="module" src="/whitelabel-pricing\.js[^>]*></script>\n?', '', s)
+    s = re.sub(r'<script src="/embed\.js"></script>\n?', '', s)
+    s = re.sub(r'<script>\(function\(\)\{var C=\[\[.*?</script>\n?', '', s, flags=re.S)
+    s = s.replace('</style>', CSS + '</style>', 1)
+    s = s.replace('</body>', '<script type="module" src="/partner-calc.js?v20261212a"></script>\n</body>', 1)
+    out = Path(t['out']); out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(s)
+
+for lang in ('de', 'en'): build(lang)
+spec = importlib.util.spec_from_file_location('unify_chrome', Path(__file__).parent / 'unify_chrome.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+for rel in ('partner/index.html', 'en/partner/index.html'):
+    p = Path(rel); m.process(str(p.resolve())); p.write_text(_csp.build(rel, p.read_text()))
+print('ok')

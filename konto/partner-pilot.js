@@ -141,6 +141,12 @@
     hLeft.append(h2);
     var stPair = statusLabel(p.status);
     head.append(hLeft, el('span', stPair[1], stPair[0] + ' · ' + p.partnerCode));
+    if (p.stage) head.append(el('span', 'pilot-pill', T('Stufe ', 'Tier ') + p.stage));
+    if (p.lifetimeCommission) {
+      var lifeBadge = el('span', 'pilot-pill ok', T('Lebenslange Provision aktiv', 'Lifetime commission active'));
+      lifeBadge.id = 'gkLifetimeBadge';
+      head.append(lifeBadge);
+    }
     partnerBox.append(head);
 
     var msgBox = el('div', 'pilot-msg');
@@ -198,7 +204,17 @@
     // Kopierbarer Demo-Link (DE / EN)
     var demo = el('div', 'pilot-demo');
     var demoTop = el('div', 'pilot-demo-top');
-    demoTop.append(el('b', null, T('Dein kopierbarer White-Label-Demo-Link', 'Your copyable White-Label demo link')));
+    demoTop.append(el('b', null, T('Dein persönlicher Empfehlungslink', 'Your personal referral link')));
+    var linkProduct = 'app';
+    var prodSeg = el('div', 'pilot-seg');
+    prodSeg.setAttribute('role', 'group');
+    prodSeg.setAttribute('aria-label', T('Produkt des Links', 'Link product'));
+    var btnApp = el('button', null, T('App-Abo', 'App plan')); btnApp.type = 'button'; btnApp.id = 'gkLinkApp';
+    var btnWl = el('button', null, 'White-Label'); btnWl.type = 'button'; btnWl.id = 'gkLinkWl';
+    var wlAllowed = p.whitelabelAllowed === true;
+    if (!wlAllowed) { btnWl.disabled = true; btnWl.title = T('Ab Stufe 3 oder nach Freischaltung', 'From tier 3 or after unlocking'); }
+    prodSeg.append(btnApp, btnWl);
+    demoTop.append(prodSeg);
     var seg = el('div', 'pilot-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', T('Sprache des Demo-Links', 'Demo link language'));
@@ -214,8 +230,13 @@
       linkLang = l;
       btnDe.setAttribute('aria-pressed', String(l === 'de'));
       btnEn.setAttribute('aria-pressed', String(l === 'en'));
-      linkInput.value = (p.demoLinks && p.demoLinks[l]) || '';
+      btnApp.setAttribute('aria-pressed', String(linkProduct === 'app'));
+      btnWl.setAttribute('aria-pressed', String(linkProduct === 'wl'));
+      var set = linkProduct === 'wl' ? p.demoLinks : p.appLinks;
+      linkInput.value = (set && set[l]) || '';
     }
+    btnApp.addEventListener('click', function () { linkProduct = 'app'; updateLink(linkLang); });
+    btnWl.addEventListener('click', function () { if (btnWl.disabled) return; linkProduct = 'wl'; updateLink(linkLang); });
     btnDe.addEventListener('click', function () { updateLink('de'); });
     btnEn.addEventListener('click', function () { updateLink('en'); });
     seg.append(btnDe, btnEn);
@@ -239,8 +260,8 @@
     copyRow.append(linkInput, copyBtn);
     demo.append(copyRow);
     demo.append(el('p', 'pilot-note', T(
-      'Gilt ausschließlich für neue B2B-Firmenkunden unserer White-Label-Lizenzen. Pro Firma zählt genau eine gültige Empfehlung.',
-      'Applies exclusively to new B2B company customers of our White-Label licences. Exactly one valid referral counts per company.'
+      'Der App-Link gilt für neue Abos von Geld-Kompass Plus. White-Label-Lizenzen kannst du ab Stufe 3 oder nach Freischaltung empfehlen. Pro Kunde zählt genau eine gültige Empfehlung.',
+      'The app link applies to new Geld-Kompass Plus subscriptions. You can refer white-label licences from tier 3 or after unlocking. Exactly one valid referral counts per customer.'
     )));
     updateLink(linkLang);
     partnerBox.append(demo);
@@ -603,6 +624,38 @@
       paintSim();
     })();
 
+    // Empfehlungen im Überblick: Stand, Laufzeit und verdiente Provision je Abschluss (ohne fremde Kundendaten).
+    var deals = data.deals || [];
+    partnerBox.append(el('h3', 'pilot-sub', T('Deine Empfehlungen', 'Your referrals')));
+    if (!deals.length) {
+      partnerBox.append(el('p', 'pilot-note', T('Sobald ein Unternehmen über deinen Link bestellt, erscheint es hier mit seinem Stand.', 'As soon as a company orders through your link, it appears here with its status.')));
+    } else {
+      var dWrap = el('div', 'pilot-tbl-wrap');
+      dWrap.id = 'gkPartnerDeals';
+      var dTbl = el('table', 'pilot-tbl');
+      var dHead = el('thead'), dHr = el('tr');
+      [T('Abschluss', 'Deal'), T('Tarif', 'Plan'), T('Laufzeit', 'Term'), T('Stand', 'Status'), T('Vorgemerkt', 'Pending'), T('Freigegeben', 'Approved'), T('Ausgezahlt', 'Paid out')].forEach(function (lbl, i) {
+        dHr.append(el('th', i >= 4 ? 'num' : null, lbl));
+      });
+      dHead.append(dHr); dTbl.append(dHead);
+      var dBody = el('tbody');
+      deals.forEach(function (d) {
+        var tr = el('tr'), dst = statusLabel(d.status), tdS = el('td');
+        tdS.append(el('span', dst[1], dst[0]));
+        tr.append(
+          el('td', null, en ? String(d.dealRef || '').replace(/^Abschluss\b/, 'Deal') : d.dealRef),
+          el('td', null, d.plan === 'business' ? 'Business' : 'Professional'),
+          el('td', null, d.interval === 'year' ? T('Jahr', 'Annual') : T('Monat', 'Monthly')),
+          tdS,
+          el('td', 'num', fmtMoney(d.pendingMinor, d.currency)),
+          el('td', 'num', fmtMoney(d.approvedMinor, d.currency)),
+          el('td', 'num', fmtMoney(d.paidMinor, d.currency))
+        );
+        dBody.append(tr);
+      });
+      dTbl.append(dBody); dWrap.append(dTbl); partnerBox.append(dWrap);
+    }
+
     // Währungsgetrennte Salden (vorgemerkt / freigegeben / ausgezahlt)
     partnerBox.append(el('h3', 'pilot-sub', T('Provisionen nach Währung', 'Commissions by currency')));
     if (!balances.length) {
@@ -662,7 +715,13 @@
       ledger.forEach(function (e) {
         var tr = el('tr');
         var st = statusLabel(e.status);
-        var monthInfo = e.billingMonthIndex ? (entryTypeLabel(e.entryType) + ' · ' + e.billingMonthIndex + '/' + (policy.maxPaidBillingMonths || 3)) : entryTypeLabel(e.entryType);
+        var capMonth = (policy.maxPaidPayments && policy.maxPaidPayments.month) || policy.maxPaidBillingMonths || 3;
+        var monthInfo = entryTypeLabel(e.entryType);
+        if (e.billingMonthIndex) {
+          if (e.lifetime) monthInfo += ' · ' + T('Zahlung ', 'Payment ') + e.billingMonthIndex + T(' (lebenslang)', ' (lifetime)');
+          else if (e.billingInterval === 'year') monthInfo += ' · ' + T('Jahreszahlung ', 'Annual payment ') + e.billingMonthIndex;
+          else monthInfo += ' · ' + e.billingMonthIndex + '/' + capMonth;
+        }
         var tdSt = el('td'); tdSt.append(el('span', st[1], st[0]));
         tr.append(
           el('td', null, fmtDate(e.createdAt)),
@@ -709,6 +768,11 @@
         'Rules: Payout only for the first 3 actually paid billing months per new customer on net revenue excl. VAT, after a 30-day review hold with no full refund or dispute. Manual monthly settlement, no automatic payouts. '
       ))
     );
+    var capY = (policy.maxPaidPayments && policy.maxPaidPayments.year) || 1;
+    footNote.append(document.createTextNode(T(
+      ' Jahresabo: Provision auf die ' + (capY === 1 ? 'erste bezahlte Jahresrechnung' : 'ersten ' + capY + ' bezahlten Jahresrechnungen') + ' (Nettoerlös ohne USt.).' + (p.lifetimeCommission ? ' Für dich gilt zusätzlich: Provision an jeder bezahlten Rechnung, solange der Kunde zahlt; Erstattungen und Streitfälle werden zurückgebucht.' : '') + ' ',
+      ' Annual plans: commission on the first ' + (capY === 1 ? 'paid annual invoice' : capY + ' paid annual invoices') + ' (net revenue excl. VAT).' + (p.lifetimeCommission ? ' For you, commission also applies to every paid invoice for as long as the customer keeps paying; refunds and disputes are reversed.' : '') + ' '
+    )));
     if (p.termsAcceptedAt) {
       footNote.append(document.createTextNode(T('Teilnahmebedingungen bestätigt am ' + fmtDate(p.termsAcceptedAt) + ' · ', 'Terms accepted on ' + fmtDate(p.termsAcceptedAt) + ' · ')));
     }
@@ -1281,7 +1345,7 @@
       var paWrap = el('div', 'pilot-tbl-wrap');
       var paTbl = el('table', 'pilot-tbl');
       var paHead = el('thead'), paHr = el('tr');
-      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bedingungen', 'Terms'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Status', 'Status')].forEach(function (lbl, i) {
+      [T('Partner', 'Partner'), T('Code', 'Code'), T('Geworben von', 'Referred by'), T('Bedingungen', 'Terms'), T('Bestätigt', 'Confirmed'), T('Stufe / 20-%-Level', 'Tier / 20% level'), T('Freigegeben', 'Approved'), T('Lebenslang', 'Lifetime'), T('White-Label', 'White-Label'), T('Status', 'Status')].forEach(function (lbl, i) {
         paHr.append(el('th', (i === 4 || i === 5) ? 'num' : null, lbl));
       });
       paHead.append(paHr); paTbl.append(paHead);
@@ -1306,6 +1370,42 @@
           else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Statusänderung fehlgeschlagen.', 'Status update failed.'); sel.disabled = false; }
         });
         tdSel.append(sel);
+        // Lebenslange Provision: nur Dan als Admin; Einschalten verlangt eine Begründung und steht im Prüfprotokoll.
+        var tdLife = el('td');
+        var lifeBtn = el('button', 'btn', p.lifetimeCommission ? T('Aktiv · ausschalten', 'On · turn off') : T('Einschalten', 'Turn on'));
+        lifeBtn.type = 'button';
+        lifeBtn.setAttribute('aria-label', T('Lebenslange Provision für ', 'Lifetime commission for ') + p.partnerCode);
+        lifeBtn.addEventListener('click', async function () {
+          var enable = !p.lifetimeCommission, reason = '';
+          if (enable) {
+            reason = window.prompt(T('Warum bekommt ' + p.partnerCode + ' die lebenslange Provision? (kurze Begründung)', 'Why does ' + p.partnerCode + ' get lifetime commission? (short reason)')) || '';
+            if (reason.trim().length < 3) return;
+          } else if (!window.confirm(T('Lebenslange Provision für ' + p.partnerCode + ' ausschalten? Neue Rechnungen zählen dann wieder nur im Standardumfang.', 'Turn off lifetime commission for ' + p.partnerCode + '? New invoices then count under the standard rule only.'))) return;
+          lifeBtn.disabled = true;
+          var res = await apiCall('whitelabel-partner-admin', token, { action: 'set_lifetime_commission', partner_id: p.id, enabled: enable, reason: reason });
+          if (res.ok) await reloadAdmin(enable ? T('Lebenslange Provision eingeschaltet.', 'Lifetime commission turned on.') : T('Lebenslange Provision ausgeschaltet.', 'Lifetime commission turned off.'));
+          else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Änderung fehlgeschlagen.', 'Change failed.'); lifeBtn.disabled = false; }
+        });
+        tdLife.append(lifeBtn);
+        // White-Label: ab Stufe 3 automatisch, sonst nur durch Freischaltung von Hand (Begründung, Prüfprotokoll).
+        var tdWl = el('td');
+        var wlState = p.whitelabelAllowed ? (p.whitelabelUnlocked ? T('Freigeschaltet (von Hand)', 'Unlocked (manual)') : T('Ab Stufe 3 frei', 'Open from tier 3')) : T('Gesperrt (Stufe ' + (p.stage || 1) + ')', 'Locked (tier ' + (p.stage || 1) + ')');
+        tdWl.append(el('div', 'pilot-note', wlState));
+        var wlBtn = el('button', 'btn', p.whitelabelUnlocked ? T('Freischaltung entfernen', 'Remove unlock') : T('White-Label freischalten', 'Unlock White-Label'));
+        wlBtn.type = 'button';
+        wlBtn.setAttribute('aria-label', T('White-Label-Freischaltung für ', 'White-Label unlock for ') + p.partnerCode);
+        wlBtn.addEventListener('click', async function () {
+          var enable = !p.whitelabelUnlocked, reason = '';
+          if (enable) {
+            reason = window.prompt(T('Warum wird White-Label für ' + p.partnerCode + ' freigeschaltet? (kurze Begründung)', 'Why is White-Label unlocked for ' + p.partnerCode + '? (short reason)')) || '';
+            if (reason.trim().length < 3) return;
+          } else if (!window.confirm(T('Freischaltung für ' + p.partnerCode + ' entfernen? Danach gilt wieder Stufe 3.', 'Remove unlock for ' + p.partnerCode + '? Tier 3 applies again.'))) return;
+          wlBtn.disabled = true;
+          var res = await apiCall('whitelabel-partner-admin', token, { action: 'set_whitelabel_unlock', partner_id: p.id, enabled: enable, reason: reason });
+          if (res.ok) await reloadAdmin(enable ? T('White-Label freigeschaltet.', 'White-Label unlocked.') : T('Freischaltung entfernt.', 'Unlock removed.'));
+          else { msgBox.dataset.error = 'true'; msgBox.textContent = T('Änderung fehlgeschlagen.', 'Change failed.'); wlBtn.disabled = false; }
+        });
+        tdWl.append(wlBtn);
         if (p.status === 'invited') {
           var resendBtn = el('button', 'btn sec pilot-resend-btn', T('Mail erneut', 'Resend mail'));
           resendBtn.type = 'button';
@@ -1332,6 +1432,8 @@
           el('td', 'num', String(p.confirmedCustomersCount)),
           el('td', 'num', tierNote),
           el('td', null, apprText),
+          tdLife,
+          tdWl,
           tdSel
         );
         paBody.append(tr);

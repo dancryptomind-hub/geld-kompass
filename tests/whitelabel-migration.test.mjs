@@ -22,3 +22,17 @@ assert.match(sql,/'wise_renewal_due'/,'Wise renewal reminder missing');
 assert.match(sql,/state in\('reserved','pending'\) and c\.created_at<=now\(\)-interval '2 days'/,'Stale checkouts must expire automatically');
 for(const fn of ['claim_whitelabel_emails\\(integer\\)','reconcile_whitelabel_licenses\\(\\)'])assert.match(sql,new RegExp(`revoke execute on function billing\\.${fn} from public,anon,authenticated`));
 console.log('White-label migration: limits, 24-hour grace, automatic suspension, Wise renewal and bounded email queue are present.');
+
+// Jahreslizenz und Partner-Provision (Migration 20261212): additiv, wiederholbar, ohne Obergrenze 3 in der Tabelle.
+{
+ const y=readFileSync('supabase/migrations/20261212_whitelabel_yearly_partner.sql','utf8');
+ assert.match(y,/billing_interval text not null default 'month'/,'Bestehende Lizenzen bleiben Monatsabos');
+ assert.match(y,/check \(billing_interval in \('month','year'\)\)/,'Laufzeit nur Monat oder Jahr (keine 5-Jahres-Lizenz)');
+ assert.match(y,/lifetime_commission boolean not null default false/,'Lebenslange Provision ist standardmäßig aus');
+ assert.match(y,/lifetime_commission_set_by uuid references auth\.users/,'Wer den Schalter gesetzt hat, wird gespeichert');
+ assert.doesNotMatch(y,/billing_month_index <= 3|between 1 and 3/,'Die Obergrenze 3 gehört nicht mehr in die Tabelle');
+ assert.match(y,/whitelabel_partner_ledger_payment_number_once[\s\S]*\(referral_id, billing_interval, billing_month_index\)/,'Zahlungsnummer darf nie doppelt vergeben werden');
+ assert.doesNotMatch(y,/\bdrop (table|column)\b/i,'Migration löscht keine Daten');
+ assert.doesNotMatch(y,/five|5.?year|fuenf/i,'Keine 5-Jahres-Lizenz');
+ console.log('Jahres-Migration: additiv, Monat als Standard, Lebenslang aus, Zahlungsnummer eindeutig.');
+}

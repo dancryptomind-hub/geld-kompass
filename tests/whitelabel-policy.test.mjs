@@ -27,13 +27,27 @@ const checkoutExpected={
 };
 for(const [plan,rule] of Object.entries(checkoutExpected))for(const currency of ['EUR','GBP','CHF','USD','CAD']){
  const q=policy.checkoutQuote(plan,currency,Date.parse('2026-12-10T12:00:00Z'));
- a.deepEqual(q,{plan,currency,amount:rule[currency],regularAmount:rule[currency],discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:rule.limit,product:rule.product,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`});
+ a.deepEqual(q,{plan,currency,interval:'month',amount:rule[currency],regularAmount:rule[currency],discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:rule.limit,product:rule.product,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`});
 }
 a.throws(()=>policy.checkoutQuote('agency','EUR',Date.now()),/invalid_selection/);
 const seasonal=policy.checkoutQuote('professional','EUR',Date.parse('2026-11-30T12:00:00Z'));
 a.equal(seasonal.amount,3900);a.equal(seasonal.regularAmount,7900);a.equal(seasonal.discountPayments,1);a.equal(seasonal.domainLimit,3);
 a.equal(isPrivatePlusSubscription({metadata:{gk_user:'spoofed'},items:{data:[]}}),false);
 const near=catalog(at('2026-12-07T22:59:50Z'));a.equal(near.validUntil,'2026-12-07T23:00:00.000Z');a.equal(near.checkoutEnabled,false);
+// Jahreslizenz (Dan, 11.12.2026): 899 EUR / 2.199 EUR, nur EUR, nie Aktion, Agency nie automatisch.
+for(const [plan,amount,limit] of [['professional',89900,3],['business',219900,10]]){
+ for(const when of ['2026-12-10T12:00:00Z','2026-11-30T12:00:00Z','2026-12-25T12:00:00Z']){
+  const y=policy.checkoutQuote(plan,'EUR',Date.parse(when),'year');
+  a.deepEqual(y,{plan,currency:'EUR',interval:'year',amount,regularAmount:amount,discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:limit,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_yearly_eur`},when);
+ }
+ for(const currency of ['GBP','CHF','USD','CAD'])a.throws(()=>policy.checkoutQuote(plan,currency,Date.now(),'year'),/invalid_selection/,currency+' hat noch keinen Jahrespreis');
+}
+a.throws(()=>policy.checkoutQuote('agency','EUR',Date.now(),'year'),/invalid_selection/);
+a.throws(()=>policy.checkoutQuote('professional','EUR',Date.now(),'five_years'),/invalid_selection/);
+a.equal(policy.checkoutQuote('professional','EUR',Date.parse('2026-12-25T12:00:00Z')).amount,3900,'Weihnachtsaktion gilt weiter für den Monatspreis');
+a.equal(policy.checkoutQuote('professional','EUR',Date.parse('2026-12-25T12:00:00Z'),'year').amount,89900,'Aktion nie auf der Jahreslizenz');
+a.equal(policy.checkoutQuote('professional','EUR',Date.parse('2026-12-10T12:00:00Z')).amount,7900,'Aktion nie Normalpreis');
+a.equal(policy.quote('agency','EUR').from,true);a.equal(policy.quote('agency','EUR').amount,39900);
 console.log('Policy: 8 time boundaries, 10 countries, 30 price/promotion cases, 5 product isolation cases passed. No Stripe billing simulation.');
 
 // Angebotsfenster: Zeitzone Genf, jedes Fenster mit eigenen Texten (DE/EN), keine Überschneidung.
