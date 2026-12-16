@@ -87,6 +87,7 @@ jobs:
           node tests/nomad-tax-link.js
           node tests/chart-interactions.js
           node tests/compass-interaction.js
+          node tests/local-data-reset.js
           node tests/privacy-charts.js
           node tests/audit-calculation.js
           node tests/audit-context.js
