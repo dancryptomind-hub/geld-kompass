@@ -1,4 +1,4 @@
-// POST { action: "url"|"start"|"beat"|"progress" }
+// POST { action: "url"|"uebung"|"start"|"beat"|"progress" }
 // Videofortschritt serverseitig: gezählt wird nur, was in der vergangenen Zeit wirklich laufen konnte (Vorspulen zählt nicht).
 // Videos kommen als befristete Links aus dem privaten Speicher "partner-course"; Gäste nur Einführung und Modul 1, ohne Anrechnung.
 import { admin, handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
@@ -20,6 +20,17 @@ Deno.serve(handle(async (req) => {
     const { data, error } = await admin().storage.from("partner-course").createSignedUrl(`${lang}/${v.id}.mp4`, 3 * 3600);
     if (error || !data?.signedUrl) throw new HttpError(404, "video_missing");
     return json(req, { url: data.signedUrl, duration_s: v.duration, credit: !!partner });
+  }
+
+  if (action === "uebung") {
+    // Übungstexte: Partner alle, Gäste nur Modul 1. Die Texte stehen nur in der Datenbank.
+    await rateLimit(req, "course_exercise", 120, 600);
+    const section = String(body.section_id || "");
+    const { partner } = await partnerFrom(req);
+    if (!partner && !section.startsWith("M01.")) throw new HttpError(403, "partner_required");
+    const r = (await sql()`select script,drill,homework from billing.partner_course_exercises where section_id=${section}`)[0];
+    if (!r) throw new HttpError(404, "exercise_unknown");
+    return json(req, { skript: r.script, drill: r.drill, hausaufgabe: r.homework });
   }
 
   const partner = await requirePartner(req);

@@ -8,6 +8,8 @@ außerhalb und schreibt nur SQL auf die Standardausgabe:
 
 --kurs     Ordner mit fragen.md, m01.md … m16.md, pflicht.md
 --laengen  {"M01.1.1": 312.4, …, "intro": 90}: Länge jedes Videos in Sekunden (vom Rendern)
+--uebungen optional: uebungen-de.json {"M01.1": {"skript": "", "drill": "", "hausaufgabe": ""}}
+--laengen  darf zusätzlich "ende" (Abschlussvideo) enthalten.
 --pflicht  optional: Textdatei, je Zeile der Fragetext einer weiteren Pflichtfrage (alle P-Fragen sind immer Pflicht)
 """
 import argparse, hashlib, json, re, sys
@@ -57,10 +59,22 @@ def lies_fragen(datei, pflicht):
     return fragen
 
 
-def sql_fuer(kurs, laengen, pflicht):
+def lies_uebungen(datei):
+    d = json.loads(datei.read_text())
+    out = []
+    for sektion, u in d.items():
+        if not re.fullmatch(r"(M\d\d|P)\.\d+", sektion) or not all(isinstance(u.get(k, ""), str) for k in ("skript", "drill", "hausaufgabe")):
+            raise SystemExit(f"Fehler: Übung {sektion!r} hat eine falsche Form")
+        out.append((sektion, u.get("skript", ""), u.get("drill", ""), u.get("hausaufgabe", "")))
+    return out
+
+
+def sql_fuer(kurs, laengen, pflicht, uebungen=None):
     videos = lies_videos(kurs)
     if "intro" in laengen:
         videos = ["intro"] + videos
+    if "ende" in laengen:
+        videos = videos + ["ende"]
     ohne = [v for v in videos if not isinstance(laengen.get(v), (int, float)) or laengen[v] <= 0]
     if ohne:
         raise SystemExit(f"Fehler: {len(ohne)} Videos ohne Länge, z. B. {ohne[:3]}")
@@ -74,6 +88,10 @@ def sql_fuer(kurs, laengen, pflicht):
     out.append("update billing.partner_course_questions set active=false;")
     for fid, ort, modul, art, frage, antworten, muss in fragen:
         out.append(f"insert into billing.partner_course_questions(question_id,section_id,module_id,kind,question,answers,mandatory) values({q(fid)},{q(ort)},{q(modul)},{q(art)},{q(frage)},{q(json.dumps(antworten, ensure_ascii=False))}::jsonb,{'true' if muss else 'false'}) on conflict(question_id) do update set section_id=excluded.section_id,module_id=excluded.module_id,kind=excluded.kind,answers=excluded.answers,mandatory=excluded.mandatory,active=true;")
+    if uebungen is not None:
+        out.append("delete from billing.partner_course_exercises;")
+        for sektion, skript, drill, haus in uebungen:
+            out.append(f"insert into billing.partner_course_exercises(section_id,script,drill,homework) values({q(sektion)},{q(skript)},{q(drill)},{q(haus)});")
     out.append("commit;")
     return "\n".join(out) + "\n"
 
@@ -83,9 +101,10 @@ def main():
     a.add_argument("--kurs", required=True, type=Path)
     a.add_argument("--laengen", required=True, type=Path)
     a.add_argument("--pflicht", type=Path)
+    a.add_argument("--uebungen", type=Path)
     x = a.parse_args()
     pflicht = [z.strip() for z in x.pflicht.read_text().split("\n") if z.strip()] if x.pflicht else []
-    sys.stdout.write(sql_fuer(x.kurs, json.loads(x.laengen.read_text()), set(pflicht)))
+    sys.stdout.write(sql_fuer(x.kurs, json.loads(x.laengen.read_text()), set(pflicht), lies_uebungen(x.uebungen) if x.uebungen else None))
 
 
 if __name__ == "__main__":

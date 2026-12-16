@@ -1,10 +1,18 @@
 // POST { action: "create"|"refresh"|"join"|"ask"|"confirm"|"end" }: gemeinsam ansehen am Fernseher.
 // Jedes Mitglied bestätigt am eigenen Handy mit dem eigenen Konto; nur Partner, Gäste werden nicht gespeichert.
-import { handle, HttpError, json, rateLimit, readJson, sql } from "../_shared/billing.ts";
+import QRCode from "npm:qrcode@1.5.4";
+import { handle, HttpError, json, rateLimit, readJson, SITE, sql } from "../_shared/billing.ts";
 import { BESTAETIGEN_INNERHALB_S, CODE_GUELTIG_S, MAX_MITGLIEDER, zufallSicher, type Spanne } from "../_shared/course.ts";
 import { credit, requirePartner, uuid, videoById } from "../_shared/course-db.ts";
 
 const code = () => String(Math.floor(zufallSicher() * 1e6)).padStart(6, "0");
+
+// QR-Code entsteht auf dem Server (kein externer Dienst); er führt zur Kursseite mit dem Beitrittscode.
+async function joinCode(c: string) {
+  const join_url = `${SITE}/partner/kurs/?code=${c}`;
+  const svg = await QRCode.toString(join_url, { type: "svg", margin: 2, errorCorrectionLevel: "M" });
+  return { code: c, valid_s: CODE_GUELTIG_S, join_url, qr: "data:image/svg+xml;base64," + btoa(svg) };
+}
 
 async function hostGroup(id: unknown, partnerId: string) {
   const g = await sql()`select group_id from billing.partner_group_sessions where group_id=${uuid(id)}::uuid and host_partner_id=${partnerId}::uuid and ended_at is null`;
@@ -25,13 +33,13 @@ Deno.serve(handle(async (req) => {
     const g = await sql()`insert into billing.partner_group_sessions(host_partner_id,join_code,code_expires_at) values(${partner.id}::uuid,${c},now()+make_interval(secs=>${CODE_GUELTIG_S})) returning group_id`;
     await sql()`delete from billing.partner_group_members where partner_id=${partner.id}::uuid`;
     await sql()`insert into billing.partner_group_members(group_id,partner_id) values(${g[0].group_id}::uuid,${partner.id}::uuid)`;
-    return json(req, { group_id: g[0].group_id, code: c, valid_s: CODE_GUELTIG_S });
+    return json(req, { group_id: g[0].group_id, ...await joinCode(c) });
   }
 
   if (action === "refresh") {
     const id = await hostGroup(body.group_id, partner.id), c = code();
     await sql()`update billing.partner_group_sessions set join_code=${c}, code_expires_at=now()+make_interval(secs=>${CODE_GUELTIG_S}) where group_id=${id}::uuid`;
-    return json(req, { code: c, valid_s: CODE_GUELTIG_S });
+    return json(req, await joinCode(c));
   }
 
   if (action === "join") {

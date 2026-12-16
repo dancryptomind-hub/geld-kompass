@@ -22,6 +22,13 @@ assert.match(run('--pflicht', join(d, 'pflicht.txt')), /'Was gilt''s\?'[^\n]*tru
 
 const fails = (re, ...extra) => assert.throws(() => run(...extra), (e) => re.test(e.stderr.toString()));
 w('pflicht.txt', 'Gibt es nicht?\n'); fails(/Pflichtfrage nicht in fragen\.md/, '--pflicht', join(d, 'pflicht.txt'));
+w('l.json', JSON.stringify({ 'M01.1.1': 100, 'P.1.1': 50, ende: 60 }));
+w('u.json', JSON.stringify({ 'M01.1': { skript: "Sag's", drill: 'D', hausaufgabe: 'H' } }));
+const voll = run('--uebungen', join(d, 'u.json'));
+assert.match(voll, /values\('ende','ende','ende',60\.0\)/, 'Abschlussvideo');
+assert.match(voll, /partner_course_exercises\(section_id,script,drill,homework\) values\('M01\.1','Sag''s','D','H'\)/);
+assert.doesNotMatch(sql, /partner_course_exercises/, 'ohne --uebungen bleiben vorhandene Übungen stehen');
+w('u.json', JSON.stringify({ 'kaputt': {} })); fails(/falsche Form/, '--uebungen', join(d, 'u.json'));
 w('l.json', JSON.stringify({ 'M01.1.1': 100 })); fails(/ohne Länge/);
 w('m01.md', '# M01\n### M02.1.1 · Falsches Modul\n'); fails(/anderen Moduls/);
 rmSync(d, { recursive: true });
