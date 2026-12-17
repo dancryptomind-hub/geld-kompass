@@ -143,6 +143,7 @@ def shell(en, url, alt, title, desc, eyebrow, h1, lead, calc, body, faqs, crumbs
 {body}
 <h2>{faqh}</h2>
 {''.join('<details><summary>%s</summary><p>%s</p></details>' % (esc(q), esc(a)) for q, a in faqs)}
+<div data-partner="steuer" hidden></div>
 <div data-partner="newsletter" hidden></div>
 </main>
 <footer><div class="wrap"></div></footer>

@@ -1,0 +1,15 @@
+:root{color-scheme:light dark;--pd-bg:#f3f6fb;--pd-panel:#fff;--pd-ink:#132241;--pd-muted:#41516b;--pd-accent:#153d7d;--pd-line:#cdd8e9;--pd-main:#153d7d;--pd-on:#fff;font:16px/1.6 system-ui,-apple-system,sans-serif}
+@media(prefers-color-scheme:dark){:root{--pd-bg:#0e1730;--pd-panel:#152444;--pd-ink:#f3f6fc;--pd-muted:#d0ddef;--pd-accent:#aacaff;--pd-line:#3c5178;--pd-main:#c1d8ff;--pd-on:#0e1730}}
+*{box-sizing:border-box}body{margin:0;color:var(--pd-ink);background:var(--pd-bg)}
+a{color:var(--pd-accent);text-underline-offset:.23em}a:focus-visible{outline:3px solid var(--pd-accent);outline-offset:4px}
+.pd-shell{width:min(100% - 2rem,66rem);margin:auto;padding:1.25rem 0 2rem}
+.pd-top,.pd-footer,.pd-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.2rem}
+.pd-top{justify-content:space-between}.pd-brand{font-weight:800;letter-spacing:-.015em}.pd-badge{border:1px solid var(--pd-line);padding:.25rem .75rem;border-radius:99rem;color:var(--pd-muted);font-size:.84rem}
+.pd-intro{padding:clamp(1.25rem,5vw,3rem);margin:1rem 0;background:var(--pd-panel);border-radius:1.25rem;border:1px solid var(--pd-line)}
+.pd-intro p{color:var(--pd-muted);max-width:63ch}.pd-kicker{font-size:.84rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 .5rem;font-weight:750}
+h1{margin:0;font-size:clamp(1.75rem,6vw,3rem);line-height:1.13;letter-spacing:-.035em;max-width:25ch}
+.pd-primary,.pd-secondary{display:inline-flex;align-items:center;min-height:44px;padding:.55rem .95rem;border-radius:.55rem;font-weight:650}
+.pd-primary{background:var(--pd-main);color:var(--pd-on);text-decoration:none}.pd-secondary{border:1px solid var(--pd-line)}
+.pd-demo{border:1px solid var(--pd-line);background:var(--pd-panel);border-radius:1rem;overflow:hidden}
+.pd-demo iframe{display:block;width:100%;border:0}.pd-footer{border-top:1px solid var(--pd-line);padding-top:1rem}.pd-footer,.pd-note{font-size:.88rem;color:var(--pd-muted)}
+@media(max-width:460px){.pd-shell{width:calc(100% - 1rem);padding-top:.6rem}.pd-actions a{width:100%;justify-content:center}}
