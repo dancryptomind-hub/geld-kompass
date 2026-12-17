@@ -196,10 +196,28 @@ async function demo(page, lang, width, shots, recording = false) {
 async function websiteCheck(page, lang, width, entry) {
   const root = page.locator('#b2bWebsiteCheck');
   const output = root.locator('.b2b-result');
-  const status = root.locator('[role="status"]');
+  const status = root.locator('[role="status"]:not(#b2b-newsletter-status)');
   const submit = root.getByRole('button', { name: lang === 'de' ? 'Meine Website prüfen' : 'Check my website', exact: true });
-  const consent = root.locator('input[type="checkbox"]');
+  const consent = root.locator('#b2b-check-request');
   const address = root.locator('#b2b-website-url');
+  const newsletter = root.locator('#b2b-newsletter-consent');
+  const email = root.locator('#b2b-newsletter-email');
+  const newsletterStatus = root.locator('#b2b-newsletter-status');
+  const newsletterRequests = [];
+  let newsletterMode = 'failure';
+  await page.context().route('**/functions/v1/newsletter', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': '*' } });
+    assert.equal(route.request().method(), 'POST');
+    assert(route.request().headers().apikey, 'publishable API key required');
+    const body = route.request().postDataJSON(); newsletterRequests.push(body);
+    assert.deepEqual(body, { action: 'subscribe', email: 'reader@example.com', lang, consent: true });
+    if (newsletterMode === 'network') return route.abort('failed');
+    return route.fulfill({ status: newsletterMode === 'failure' ? 503 : newsletterMode === 'rate' ? 429 : newsletterMode === 'success' ? 202 : 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: newsletterMode === 'malformed' ? 'invalid' : JSON.stringify({ ok: newsletterMode === 'success' }) });
+  });
+  assert.equal(await newsletter.isChecked(), false, 'newsletter must be unchecked by default');
+  assert.equal(await newsletter.getAttribute('required'), null);
+  assert.equal(await email.isVisible(), false);
+  assert.equal(await email.isDisabled(), true);
   const payload = '<img src=x onerror=alert(1)>';
   let mode = 'success', requests = 0;
   entry.websiteCheck = { requests: [], dialogs: [], passed: false };
@@ -248,20 +266,115 @@ async function websiteCheck(page, lang, width, entry) {
     await expect(output).toContainText(lang === 'de' ? 'nicht „nicht vorhanden“' : 'does not mean absent');
   }
   assert.equal(requests, 2);
+  assert.equal(newsletterRequests.length, 0, 'no newsletter without explicit consent');
+  await newsletter.check();
+  await expect(email).toBeVisible(); await expect(email).toHaveAttribute('required', '');
+  await submit.click(); await page.waitForTimeout(150);
+  assert.equal(requests, 2, 'email is required only for selected newsletter');
+  assert.equal(newsletterRequests.length, 0);
+  await email.fill('reader@example.com');
+  for (const failureMode of ['failure', 'false', 'malformed', 'network', 'rate']) {
+    newsletterMode = failureMode;
+    const before = newsletterRequests.length;
+    await submit.click();
+    await expect(newsletterStatus).toContainText(failureMode === 'rate' ? (lang === 'de' ? 'Newsletter-Limit' : 'newsletter limit') : (lang === 'de' ? 'nicht abgeschlossen' : 'could not be completed'));
+    await expect(status).toContainText(lang === 'de' ? 'Geprüft am' : 'Checked at');
+    await expect(output).toContainText(payload);
+    await page.waitForTimeout(200);
+    assert.equal(newsletterRequests.length, before + 1, 'no automatic newsletter retry');
+  }
+  newsletterMode = 'success'; await submit.click();
+  await expect(newsletterStatus).toContainText(lang === 'de' ? 'Anfrage angenommen' : 'Request received');
+  const signedUp = newsletterRequests.length;
+  await submit.click(); await expect(status).toContainText(lang === 'de' ? 'Geprüft am' : 'Checked at');
+  await page.waitForTimeout(200);
+  assert.equal(newsletterRequests.length, signedUp, 'repeated check must not resend successful signup');
+  await newsletter.uncheck();
+  assert.equal(await email.isDisabled(), true); assert.equal(await email.getAttribute('required'), null);
+  await submit.click(); await expect(status).toContainText(lang === 'de' ? 'Geprüft am' : 'Checked at');
+  assert.equal(newsletterRequests.length, signedUp);
+  entry.websiteCheck.newsletter = { requests: newsletterRequests.length, passed: true };
   await root.scrollIntoViewIfNeeded(); await overflow(page, 'website report');
   entry.screenshots.push(await screenshot(page, `website-${lang}-${width}`));
+  const beforeFailure = requests;
   mode = 'network'; await submit.click();
   await expect(status).toContainText(lang === 'de' ? 'keine negative Bewertung' : 'not a negative assessment');
   await expect(output.locator('p')).toHaveCount(0);
-  assert.equal(requests, 3);
+  assert.equal(requests, beforeFailure + 1);
   mode = 'rate'; await submit.click();
   await expect(status).toContainText(lang === 'de' ? 'Prüflimit' : 'checking limit');
   await page.waitForTimeout(2000); // Observe only the mock; never retry a 429.
-  assert.equal(requests, 4, '429 must not be retried automatically');
+  assert.equal(requests, beforeFailure + 2, '429 must not be retried automatically');
   await expect(output.locator('p')).toHaveCount(0);
   assert.deepEqual(entry.websiteCheck.dialogs, [], 'untrusted title must never execute');
   entry.websiteCheck.passed = true;
   page.off('dialog', dialogHandler);
+}
+
+
+async function newsletterLinks(page, lang, width, entry) {
+  const token = 'ab'.repeat(32);
+  const requests = [];
+  let mode = 'success';
+  await page.context().route('**/functions/v1/newsletter', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': '*' } });
+    const request = route.request();
+    assert.equal(request.method(), 'POST'); assert(request.headers().apikey);
+    requests.push(request.postDataJSON());
+    if (mode === 'network') return route.abort('failed');
+    return route.fulfill({ status: mode === 'rate' ? 429 : mode === 'unavailable' ? 503 : mode === 'expired' ? 410 : mode === 'accepted' ? 202 : 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: mode === 'malformed' ? 'invalid' : JSON.stringify({ ok: mode === 'success' || mode === 'accepted' }) });
+  });
+  const go = async fragment => {
+    // Each email-link case needs a fresh document. Hash-only navigation does not
+    // rerun the script (and a scrubbed URL can otherwise match the next case).
+    await page.goto('about:blank');
+    await page.goto(new URL('/newsletter/' + fragment, base).href, { waitUntil: 'load' });
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page.locator('header:visible .navapp')).toHaveAttribute('href', lang === 'en' ? '/app/?lang=en' : '/app/');
+    await expect(page.locator('footer:visible')).toContainText(lang === 'en' ? 'All calculations are model calculations.' : 'Alle Berechnungen sind Modellrechnungen.');
+    assert.equal(new URL(page.url()).hash, '', 'remove token fragment');
+    assert(!(await page.content()).includes(token), 'token must not enter DOM');
+    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex,nofollow');
+    assert.equal(await page.locator('meta[name="referrer"]').getAttribute('content'), 'no-referrer');
+  };
+  for (const action of ['confirm', 'unsubscribe']) {
+    let before = requests.length;
+    // Fragment language must override even a previously saved language.
+    await go('#' + action + '=' + token + '&lang=' + lang);
+    await page.waitForTimeout(200);
+    assert.equal(requests.length, before, 'opening link must never POST');
+    const button = page.locator('#newsletter-action');
+    const status = page.locator('#newsletter-status');
+    await expect(button).toBeVisible();
+    for (mode of ['false', 'malformed', 'network', 'unavailable', 'expired', 'rate']) {
+      before = requests.length;
+      await button.click();
+      await expect(status).toContainText(mode === 'rate' ? (lang === 'de' ? 'Zu viele' : 'Too many') : (lang === 'de' ? 'nicht abgeschlossen' : 'could not be completed'));
+      await expect(button).not.toBeDisabled();
+      await page.waitForTimeout(200);
+      assert.equal(requests.length, before + 1, 'errors must not trigger retries');
+      assert.deepEqual(requests.at(-1), { action, token });
+    }
+    mode = action === 'confirm' ? 'success' : 'accepted';
+    await button.click();
+    await expect(status).toHaveText(action === 'confirm' ? (lang === 'de' ? 'Deine Newsletter-Anmeldung ist bestätigt.' : 'Your newsletter subscription is confirmed.') : (lang === 'de' ? 'Deine Abmeldung ist gespeichert. Die Versandliste wird aktualisiert.' : 'Your unsubscribe request is saved. The mailing list is being updated.'));
+    await expect(button).toBeHidden();
+    await overflow(page, 'newsletter ' + action);
+    entry.screenshots.push(await screenshot(page, `newsletter-${action}-${lang}-${width}`));
+    // Reload after scrubbing cannot repeat the action or resurrect the token.
+    before = requests.length; await page.reload(); await expect(button).toBeHidden();
+    assert.equal(requests.length, before);
+  }
+  for (const fragment of ['', '#confirm=bad', '#unsubscribe=' + 'g'.repeat(64), '#confirm=' + token + '&unsubscribe=' + token, '#confirm=' + token + '&confirm=' + token]) {
+    const before = requests.length;
+    await go('?lang=' + lang + fragment);
+    await expect(page.locator('#newsletter-action')).toBeHidden();
+    assert.equal(requests.length, before, 'invalid/missing token must never POST');
+  }
+  // Query language is supported when the fragment carries only the token.
+  await go('?lang=' + lang + '#confirm=' + token);
+  await expect(page.locator('#newsletter-action')).toBeVisible();
+  entry.newsletterLinks = { passed: true, requests: requests.length };
 }
 
 (async () => {
@@ -288,7 +401,7 @@ async function websiteCheck(page, lang, width, entry) {
         await overflow(page, 'initial');
         if (!recording) await decision(page, lang, width, entry.screenshots);
         await demo(page, lang, width, entry.screenshots, recording);
-        if (!recording) await websiteCheck(page, lang, width, entry);
+        if (!recording) { await websiteCheck(page, lang, width, entry); await newsletterLinks(page, lang, width, entry); }
         assert.deepEqual(entry.checkoutPosts, [], 'no checkout/auth POST may be attempted');
         assert.deepEqual(entry.pageErrors, [], 'uncaught page errors');
         entry.passed = true;
