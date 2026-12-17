@@ -23,6 +23,7 @@ export function stripe(): Stripe {
 }
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
+export type BillingTransaction = postgres.TransactionSql;
 let _sql: ReturnType<typeof postgres> | null = null;
 export function sql() {
   if (!_sql) _sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
@@ -224,8 +225,8 @@ export async function customerFor(user: User): Promise<string> {
 }
 
 /* Abo-Zustand aus Stripe lesen, speichern und als app_metadata.gk_plus am Konto setzen (nur Server darf app_metadata schreiben). */
-export async function syncSubscription(subId: string) {
-  const s = stripe(), db = sql();
+export async function syncSubscription(subId: string, tx?: BillingTransaction) {
+  const s = stripe(), db = tx ?? sql();
   const sub = await s.subscriptions.retrieve(subId);
   if (!isPrivatePlusSubscription(sub)) return; // White-label and all foreign products are isolated.
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
@@ -249,43 +250,47 @@ export async function syncSubscription(subId: string) {
     values (${sub.id}, ${userId}, ${claimEmail}, ${customerId}, ${sub.status}, ${lookup}, ${interval}, ${end}, ${!!sub.cancel_at_period_end}, now())
     on conflict (stripe_subscription_id) do update set user_id = coalesce(billing.subscriptions.user_id, excluded.user_id), claim_email = coalesce(billing.subscriptions.claim_email, excluded.claim_email), status = excluded.status, price_lookup_key = excluded.price_lookup_key,
       interval = excluded.interval, current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end, updated_at = now()`;
-  if (userId) await refreshEntitlement(userId);
+  if (userId) await refreshEntitlement(userId, tx);
 }
-export async function syncWhiteLabelSubscription(subId: string) {
+export async function syncWhiteLabelSubscription(subId: string, tx?: BillingTransaction) {
+  const db = tx ?? sql();
   const sub=await stripe().subscriptions.retrieve(subId);
   const wl=whiteLabelSubscription(sub);
   if(!wl)return false;
   const period=wl.currentPeriodEnd?new Date(wl.currentPeriodEnd*1000):null,lang=sub.metadata?.gk_lang==='en'?'en':'de';
   let userId=wl.userId;
-  if(userId)await sql()`select billing.sync_whitelabel_stripe(${userId}::uuid,${sub.id},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang})`;
+  if(userId)await db`select billing.sync_whitelabel_stripe(${userId}::uuid,${sub.id},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang})`;
   else{
    // Ohne Konto bezahlt: Adresse und Kunde kommen von Stripe.
    const customerId=typeof sub.customer==='string'?sub.customer:sub.customer?.id||null;
    const customer=customerId?await stripe().customers.retrieve(customerId).catch(()=>null):null;
    const email=customer&&!('deleted' in customer&&customer.deleted)?customer.email:null;
    if(!email)throw new Error('guest_subscription_without_email');
-   const rows=await sql()`select billing.sync_whitelabel_stripe_guest(${sub.id},${email},${customerId},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang}) as id`;
-   const owner=await sql()`select user_id from billing.whitelabel_licenses where id=${rows[0].id}::uuid`;
+   const rows=await db`select billing.sync_whitelabel_stripe_guest(${sub.id},${email},${customerId},${wl.plan},${wl.status},${wl.currency},${wl.domainLimit},${period},${wl.cancelAtPeriodEnd},${lang}) as id`;
+   const owner=await db`select user_id from billing.whitelabel_licenses where id=${rows[0].id}::uuid`;
    userId=(owner[0]?.user_id as string|null)||null;
   }
   const intent=sub.metadata?.gk_wl_intent||'';
-  if(/^[0-9a-f-]{36}$/i.test(intent))await sql()`update billing.whitelabel_checkouts set state='complete',updated_at=now() where id=${intent}::uuid and provider='stripe'`;
-  if(userId)await refreshWhiteLabelEntitlement(userId);
+  if(/^[0-9a-f-]{36}$/i.test(intent))await db`update billing.whitelabel_checkouts set state='complete',updated_at=now() where id=${intent}::uuid and provider='stripe'`;
+  if(userId)await refreshWhiteLabelEntitlement(userId, tx);
   return true;
 }
-export async function refreshWhiteLabelEntitlement(userId:string){
-  const rows=await sql()`select id,plan,status,domain_limit,current_period_end,grace_until,cancel_at_period_end from billing.whitelabel_licenses where user_id=${userId} order by case status when 'active' then 0 when 'past_due' then 1 else 2 end,current_period_end desc nulls last limit 1`;
+export async function refreshWhiteLabelEntitlement(userId:string, tx?: BillingTransaction){
+  const db = tx ?? sql();
+  const rows=await db`select id,plan,status,domain_limit,current_period_end,grace_until,cancel_at_period_end from billing.whitelabel_licenses where user_id=${userId} order by case status when 'active' then 0 when 'past_due' then 1 else 2 end,current_period_end desc nulls last limit 1`;
   const r=rows[0];
   const now=Date.now(),period=r?.current_period_end?new Date(r.current_period_end as Date).getTime():0,grace=r?.grace_until?new Date(r.grace_until as Date).getTime():0;
   const active=!!r&&(r.status==='active'&&period>now||r.status==='past_due'&&grace>now);
   const gk_whitelabel=r?{active,status:r.status,plan:r.plan,domain_limit:r.domain_limit,until:period,grace_until:grace,cancel_at_period_end:!!r.cancel_at_period_end}:{active:false,status:'none',until:0};
+  if (tx) { await writeWebhookMetadata(tx, userId, "gk_whitelabel", gk_whitelabel); return; }
   const {data}=await admin().auth.admin.getUserById(userId);
   await admin().auth.admin.updateUserById(userId,{app_metadata:{...(data?.user?.app_metadata||{}),gk_whitelabel}});
 }
-export async function refreshEntitlement(userId: string) {
-  const rows = await sql()`select status, interval, current_period_end, cancel_at_period_end from billing.subscriptions where user_id = ${userId} order by current_period_end desc nulls last`;
+export async function refreshEntitlement(userId: string, tx?: BillingTransaction) {
+  const db = tx ?? sql();
+  const rows = await db`select status, interval, current_period_end, cancel_at_period_end from billing.subscriptions where user_id = ${userId} order by current_period_end desc nulls last`;
   const live = rows.find((r) => ["active", "trialing", "past_due"].includes(r.status as string));
-  const passes = await sql()`select item, access_until from billing.plus_checkouts where user_id = ${userId} and state = 'complete' and blocked_status is null and access_until > now() order by access_until desc limit 1`;
+  const passes = await db`select item, access_until from billing.plus_checkouts where user_id = ${userId} and state = 'complete' and blocked_status is null and access_until > now() order by access_until desc limit 1`;
   const pass = passes[0];
   let gk_plus;
   if (live) {
@@ -296,12 +301,23 @@ export async function refreshEntitlement(userId: string) {
   } else {
     gk_plus = { active: false, status: rows[0]?.status || "none", until: 0 };
   }
+  if (tx) { await writeWebhookMetadata(tx, userId, "gk_plus", gk_plus); return; }
   const { data } = await admin().auth.admin.getUserById(userId);
   const meta = { ...(data?.user?.app_metadata || {}), gk_plus };
   await admin().auth.admin.updateUserById(userId, { app_metadata: meta });
+}
+
+// Webhook authorization metadata must be committed with its matching billing rows.
+async function writeWebhookMetadata(db: BillingTransaction, userId: string, key: "gk_whitelabel" | "gk_plus", value: postgres.JSONValue) {
+  const metadata = db.json({ [key]: value });
+  const affected = await db`update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || ${metadata}::jsonb, updated_at = now()
+    where id = ${userId}::uuid returning id`;
+  if (affected.length !== 1) throw new Error("webhook_account_not_found");
 }
 
 // Managed Payments controls the purchase text; custom_text is rejected by Stripe.
 export function checkoutText(managed: boolean, message: string) {
  return managed ? {} : { custom_text: { submit: { message } } };
 }
+
