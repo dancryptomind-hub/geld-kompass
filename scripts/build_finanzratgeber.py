@@ -384,6 +384,16 @@ ARTICLES = [
 <li><strong>Praktischer Nutzen der Trennung:</strong> Liegt die Reserve auf dem normalen Girokonto, vermischt sie sich leicht mit laufenden Ausgaben. Ein eigenes Tagesgeldkonto macht sofort sichtbar, wie hoch der Puffer tatsächlich ist.</li>
 </ul>
 
+<aside class="rg-box" id="tagesgeld-vergleich" aria-labelledby="tagesgeld-vergleich-titel">
+<span class="rg-tag">Anzeige</span>
+<h3 id="tagesgeld-vergleich-titel">Tagesgeld für deinen Notgroschen vergleichen</h3>
+<p>Wenn du deine Rücklage separat halten möchtest, achte beim Vergleich auf Verfügbarkeit, Einlagensicherung und darauf, welcher Zinssatz nach einer möglichen Aktionsphase gilt.</p>
+<p>Partnerlink zu Tarifcheck: Bei einem bestätigten Abschluss über diesen Link erhalten wir eine Provision.</p>
+<div class="rg-tool-actions">
+<a class="btn pri" href="https://a.partner-versicherung.de/click.php?partner_id=207896&amp;ad_id=15&amp;deep=tagesgeld&amp;tracking=gkp_notgroschen_web" rel="sponsored noopener">Tagesgeld bei Tarifcheck vergleichen</a>
+</div>
+</aside>
+
 <h2 id="grenzen">Grenzen des Notgroschens und häufige Denkfehler</h2>
 <ul>
 <li><strong>Keine Renditeanlage:</strong> Ein Notgroschen soll nicht maximal wachsen, sondern teure Notkredite verhindern. Wenn die Tagesgeldzinsen unter der Inflationsrate liegen, verliert die Reserve real etwas an Kaufkraft – dieser kleine Preis erkauft Sicherheit und sofortige Liquidität.</li>
@@ -1033,6 +1043,11 @@ def render_article(a):
         '</div></header>'
     )
     tldr_id_attr = ' id="' + esc(a['tldr_id']) + '"' if a.get('tldr_id') else ''
+    advertising_note = (
+        'Der als Anzeige gekennzeichnete Tagesgeldvergleich enthält einen Partnerlink. Wie sich das Angebot finanziert,'
+        if a['slug'] == 'notgroschen-berechnen'
+        else 'Dieser Beitrag enthält keine bezahlten Empfehlungen oder Werbeeinblendungen. Wie sich das Angebot finanziert und wie Partner-Links auf anderen Seiten gekennzeichnet sind,'
+    )
     stand_iso = a.get('stand_iso', STAND_ISO)
     stand_de = a.get('stand_de', STAND_DE)
     art_ld = {
@@ -1114,7 +1129,7 @@ def render_article(a):
 <div class="more">{more_html}</div>
 <div class="rg-editorial">
 <p><strong>Redaktion und Verantwortung:</strong> Redaktion Geld-Kompass, verantwortlich gemäß <a href="/impressum/">Impressum</a>: FreedomByDan LLC. Zuletzt inhaltlich geprüft und aktualisiert am {stand_de}. Alle Inhalte dienen der allgemeinen Finanzbildung und ersetzen keine individuelle Finanz-, Anlage-, Steuer-, Rechts- oder Schuldnerberatung. Rechenbeispiele beruhen auf den genannten Modellannahmen ohne Gewähr.</p>
-<p><strong>Trennung von Redaktion und Werbung:</strong> Dieser Beitrag enthält keine bezahlten Empfehlungen oder Werbeeinblendungen. Wie sich das Angebot finanziert und wie Partner-Links auf anderen Seiten gekennzeichnet sind, steht unter <a href="/werbung/">Werbung und Partner-Links</a>.</p>
+<p><strong>Trennung von Redaktion und Werbung:</strong> {advertising_note} steht unter <a href="/werbung/">Werbung und Partner-Links</a>.</p>
 </div>
 </main>
 {FOOTER}
