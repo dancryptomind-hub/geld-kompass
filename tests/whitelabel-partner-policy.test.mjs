@@ -203,8 +203,8 @@ console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt 
 // Einmalpakete (Plus 5/10 Jahre)
 {
   const { oneTimeNetMinor, isOneTimeItem, isEligiblePayment, commissionBasisMinor, calculateCommissionMinor, PARTNER_POLICY } = await import('../whitelabel-partner-policy.mjs');
-  assert.deepEqual(['plus_5y', 'plus_10y', 'workbook', 'report'].map(isOneTimeItem), [true, true, true, true]);
-  for (const x of ['plus_yearly', 'plus_monthly', 'whitelabel_pro', '', null]) assert.equal(isOneTimeItem(x), false, String(x));
+  assert.deepEqual(['plus_5y', 'plus_10y', 'max_5y', 'max_10y', 'workbook', 'report'].map(isOneTimeItem), [true, true, true, true, true, true]);
+  for (const x of ['plus_yearly', 'max_yearly', 'plus_monthly', 'whitelabel_pro', '', null]) assert.equal(isOneTimeItem(x), false, String(x));
   assert.equal(PARTNER_POLICY.maxPaidPayments.once, 1);
   assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 1 }), true);
   assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2 }), false, 'ein Einmalpaket zählt nur einmal');

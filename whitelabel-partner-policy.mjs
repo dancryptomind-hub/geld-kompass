@@ -367,7 +367,8 @@ export function isEligiblePayment({ interval = 'month', paymentNumber = 1, lifet
 }
 
 /** Einmalpakete (App-Abo Plus, 5/10 Jahre): einmalige Provision auf den Netto-Kaufbetrag. */
-export const ONE_TIME_PASSES = Object.freeze(['plus_5y', 'plus_10y']);
+/* Max 5/10 Jahre (Dan, 18.12.2026): gleiche Provision wie die Plus-Pässe. */
+export const ONE_TIME_PASSES = Object.freeze(['plus_5y', 'plus_10y', 'max_5y', 'max_10y']);
 /** Zusatzprodukte (Dan 13.12.2026): Arbeitsbuch und Freiheits-Report bringen dem Partner eine einmalige Provision wie die Pässe. */
 export const ADD_ON_ITEMS = Object.freeze(['workbook', 'report']);
 export const ONE_TIME_ITEMS = Object.freeze([...ONE_TIME_PASSES, ...ADD_ON_ITEMS]);

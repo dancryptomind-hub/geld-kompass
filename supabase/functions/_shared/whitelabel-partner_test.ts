@@ -1237,6 +1237,18 @@ Deno.test("Krypto: Erstattung bucht zurück und behält Herkunft; Betrag über d
   assertEquals(over.adjusted, false);
 });
 
+Deno.test("Einmalpaket Max 5/10 Jahre per Krypto: gleiche Provision wie die Plus-Pässe (Dan, 18.12.2026), Staffelsatz × Netto", async () => {
+  assertEquals(cryptoPartnerProduct({ item: "max_5y", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  assertEquals(cryptoPartnerProduct({ item: "max_10y", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  const { store } = setupLocked();
+  const r5 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX5", item: "max_5y", amount_cents: 29900, tx_key: "tx_m5" }), store);
+  assertEquals(r5.booked, true); assertEquals(r5.entry?.billingInterval, "once"); assertEquals(r5.entry?.netMinor, 29900);
+  assertEquals(r5.entry?.commissionMinor, 2990); // 10 % von 299,00 € wie bei plus_5y 10 % von 149,00 €
+  const r10 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX10", item: "max_10y", amount_cents: 49900, tx_key: "tx_m10" }), store);
+  assertEquals(r10.booked, true); assertEquals(r10.entry?.commissionMinor, 4990);
+  assertEquals((await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX5", item: "max_5y", amount_cents: 29900, tx_key: "tx_m5" }), store)).duplicate, true);
+});
+
 Deno.test("Einmalpaket (Plus 5/10 Jahre) per Krypto: einmalig Staffelsatz × Netto, je Kauf eigene Empfehlung, Wiederholung bucht nichts doppelt", async () => {
   const { store, engine } = setupLocked();
   const r5 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS5", item: "plus_5y", amount_cents: 14900, tx_key: "tx_p5" }), store);
