@@ -24,6 +24,18 @@ BUNDLES = {
         ("currency-converter", "currency-converter", "Put amounts in different currencies in context", "Currency converter", "For example, select USD and GBP, then enter a fictional 1,000. Refer to the rate timestamp; this is not a payment quote and excludes provider fees.", 670),
         ("subscription-cost", "subscription-as-investment", "See what a recurring subscription adds up to", "Subscription cost comparison", "Try a fictional $30 monthly subscription. The cost totals $360 in one year; any investment scenario is hypothetical.", 800),
     )),
+    "espresa": ("en", "USD", "Financial education for US benefits teams", (
+        ("savings-plan", "savings-plan-calculator", "Turn a monthly amount into a savings habit", "USD savings plan", "At 0% assumed return, $50 each month for two years is $1,200 before costs. Try changing the monthly amount.", 890),
+        ("us-inflation", "inflation-calculator", "Explore US purchasing power", "US inflation", "Select USA in the Country menu to use the US price index and display dollars. Choose two years and compare a fictional $1,000.", 730),
+    )),
+    "segic": ("en", "CAD", "Financial education for Canadian benefits teams", (
+        ("emergency-fund", "emergency-fund-calculator", "Set a target for emergency savings", "CAD emergency fund", "C$1,400 in monthly essentials multiplied by three months gives C$4,200. Change the months and compare the target.", 720),
+        ("freedom-days", "freedom-days-calculator", "See how long a cash buffer might last", "CAD freedom days", "C$3,600 in accessible savings, no debt and C$1,200 monthly spending gives about 90 days. Try a different spending amount.", 720),
+    )),
+    "member-benefits-au": ("en", "AUD", "Financial education for Australian member benefits", (
+        ("credit-card-payoff", "credit-card-payoff-calculator", "See what a higher card payment changes", "AUD credit card repayment", "Try an A$2,000 fictional balance and compare the time and cost of two monthly payment amounts. The calculator models repayment, not advice.", 880),
+        ("snowball-avalanche", "debt-snowball-avalanche-calculator", "Compare two debt repayment approaches", "AUD snowball versus avalanche", "Try the same fictional debts and A$200 monthly budget with both methods. Compare interest and payoff time after priority debts.", 940),
+    )),
 }
 
 def main():
