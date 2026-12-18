@@ -1,10 +1,11 @@
 /* Run with existing Playwright; no downloads. GK_TEST_EXECUTABLE_PATH is optional.
  * Local recorder fallback: GK_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg.
- * GK_TEST_PROOF_DIR selects artifacts (default /private/tmp/gk-b2b-proof).
+ * GK_TEST_PROOF_DIR selects artifacts (default: gk-b2b-proof in the OS temp directory).
  * GK_TEST_RECORDING=1 adds two 1280px videos; GK_TEST_SCREENSHOTS=0 disables screenshots.
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { tmpdir } = require('node:os');
 const assert = require('node:assert/strict');
 let packagePath;
 try { packagePath = require.resolve('playwright/package.json'); }
@@ -12,7 +13,7 @@ catch (error) {
   if (error.code !== 'MODULE_NOT_FOUND') throw error;
   packagePath = require.resolve('/private/tmp/gk-acceptance/node_modules/playwright/package.json');
 }
-const proof = process.env.GK_TEST_PROOF_DIR || '/private/tmp/gk-b2b-proof';
+const proof = process.env.GK_TEST_PROOF_DIR || path.join(tmpdir(), 'gk-b2b-proof');
 const record = process.env.GK_TEST_RECORDING === '1';
 const takeScreenshots = process.env.GK_TEST_SCREENSHOTS !== '0';
 fs.mkdirSync(proof, { recursive: true });
