@@ -39,7 +39,7 @@
     var dlg = document.createElement('dialog'); dlg.className = 'gkc'; dlg.setAttribute('aria-label', T('Mit Krypto zahlen', 'Pay with crypto'));
     var body = document.createElement('div'); body.className = 'gkc-in'; dlg.appendChild(body);
     document.body.appendChild(dlg);
-    var timer = null, email = '';
+    var timer = null, email = '', pick = null;
     function close() { clearTimeout(timer); try { dlg.close(); } catch (e) {} dlg.remove(); }
     dlg.addEventListener('close', function () { clearTimeout(timer); dlg.remove(); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
@@ -51,8 +51,23 @@
     }
     function icon(c) { return '<span class="gkc-ic" style="background:' + COIN[c].c + '">' + COIN[c].g + '</span>'; }
 
+    function money(eur, dollar) { return usd ? (dollar ? '$' + String(dollar) : '') : (eur ? String(eur).replace('.', en ? '.' : ',') + ' €' : ''); }
+
+    /* Laufzeit wählen (Plus/Max: 1, 5 oder 10 Jahre): ein Preis je Laufzeit, einmal zahlen, keine Verlängerung. */
+    function stepDuration() {
+      head(T('Laufzeit wählen', 'Choose duration'), esc(opts.title || ''));
+      var list = el('<div class="gkc-list"></div>');
+      opts.durations.forEach(function (d) {
+        var b = el('<button type="button" class="gkc-opt"><span><b>' + esc(d.label) + ' · ' + esc(money(d.eur, d.usd)) + '</b><small>' + T('Einmal zahlen, keine automatische Verlängerung', 'Pay once, no automatic renewal') + '</small></span><span class="gkc-go">›</span></button>');
+        b.onclick = function () { pick = d; stepCoin(); };
+        list.appendChild(b);
+      });
+      body.appendChild(list);
+    }
+
     function stepCoin() {
-      head(T('Mit Krypto zahlen', 'Pay with crypto'), esc(opts.title || '') + (usd && opts.usd ? ' · $' + esc(String(opts.usd)) : !usd && opts.eur ? ' · ' + esc(String(opts.eur).replace('.', en ? '.' : ',')) + ' €' : ''));
+      head(T('Mit Krypto zahlen', 'Pay with crypto'), esc(pick ? pick.title : opts.title || '') + (money(pick ? pick.eur : opts.eur, pick ? pick.usd : opts.usd) ? ' · ' + esc(money(pick ? pick.eur : opts.eur, pick ? pick.usd : opts.usd)) : ''));
+      if (pick) { var again = el('<button type="button" class="gkc-back">‹ ' + T('Andere Laufzeit', 'Other duration') + '</button>'); again.onclick = stepDuration; body.insertBefore(again, body.children[1]); }
       if (needEmail) {
         var f = el('<label class="gkc-field">' + T('Deine E-Mail-Adresse (für Beleg und Download)', 'Your email address (for receipt and download)') + '<input type="email" autocomplete="email" required></label>');
         var warn = el('<p class="gkc-err" id="gkc-mail-err" role="alert" hidden></p>'), input = f.querySelector('input');
@@ -100,7 +115,7 @@
     function create(c, n) {
       head(T('Zahlung wird vorbereitet', 'Preparing payment'), T('Einen Moment, der aktuelle Kurs wird geholt …', 'One moment, fetching the current rate …'));
       var ref = null, camp = null; try { ref = localStorage.getItem('gk-wl-partner-ref') || null; camp = localStorage.getItem('gk-wl-partner-campaign') || null; } catch (e) {}
-      var payload = Object.assign({}, order, { asset: c, network: n, lang: en ? 'en' : 'de' }, usd ? { currency: 'usd' } : {}, needEmail ? { email: email } : {}, ref ? { partner_ref: ref, partner_campaign: camp } : {});
+      var payload = Object.assign({}, pick ? { item: pick.item } : order, { asset: c, network: n, lang: en ? 'en' : 'de' }, usd ? { currency: 'usd' } : {}, needEmail ? { email: email } : {}, ref ? { partner_ref: ref, partner_campaign: camp } : {});
       call('crypto-checkout', { method: 'POST', body: JSON.stringify(payload) }).then(function (j) {
         if (j.reference) return showPay(j, c);
         var msg = j.error === 'login_required' ? T('Bitte melde dich zuerst an und bestätige deine E-Mail-Adresse.', 'Please sign in and confirm your email address first.')
@@ -166,7 +181,7 @@
       var b = el('<button type="button" class="btn">' + T('Fertig', 'Done') + '</button>'); b.onclick = function () { close(); if (opts.onPaid) opts.onPaid(s); }; body.appendChild(b);
     }
 
-    stepCoin();
+    if (opts.durations && opts.durations.length) stepDuration(); else stepCoin();
     dlg.showModal();
   };
   /* Knöpfe auf den Seiten: data-crypto-item="workbook" oder data-crypto-plan="professional" (+ data-crypto-interval).

@@ -79,6 +79,31 @@ module.exports = async function () {
       check(p.errs.length === 0, path + ': JS-Fehler ' + p.errs[0]);
     }
 
+    // Plus/Max: Laufzeit wählen (1, 5, 10 Jahre) mit den Preisen aus der Schulung; Euro auf Deutsch, Dollar auf Englisch.
+    for (const [lang, want, pick, wantItem] of [
+      ['de', ['1 Jahr · 99 €', '5 Jahre · 299 €', '10 Jahre · 499 €'], '5 Jahre', 'max_5y'],
+      ['en', ['1 year · $109', '5 years · $329', '10 years · $549'], '10 years', 'max_10y']]) {
+      const p = await open(lang === 'de' ? '/arbeitsbuch/' : '/en/workbook/');
+      await p.evaluate(l => {
+        window.GK_currency = x => (x === 'en' ? 'usd' : 'eur');
+        const de = l === 'de', P = de ? { max_yearly: 99, max_5y: 299, max_10y: 499 } : { max_yearly: 109, max_5y: 329, max_10y: 549 };
+        const lab = de ? ['1 Jahr', '5 Jahre', '10 Jahre'] : ['1 year', '5 years', '10 years'];
+        const d = ['max_yearly', 'max_5y', 'max_10y'].map((item, i) => ({ item, label: lab[i], title: 'Geld-Kompass Max · ' + lab[i], eur: de ? P[item] : '', usd: de ? '' : P[item] }));
+        window.GK_cryptoPay({ item: 'max_yearly' }, { lang: l, token: 't', title: 'Geld-Kompass Max', durations: d });
+      }, lang);
+      const dlg = p.locator('dialog.gkc');
+      const got = (await dlg.locator('.gkc-opt b').allInnerTexts()).map(t => t.trim());
+      check(JSON.stringify(got) === JSON.stringify(want), lang + ': Laufzeiten/Preise falsch: ' + got.join(' | '));
+      await dlg.locator('.gkc-opt', { hasText: pick }).click();
+      const sub = await dlg.locator('.gkc-sub').first().innerText();
+      check(sub.includes(want.find(w => w.startsWith(pick.split(' ')[0] + ' '))), lang + ': gewählte Laufzeit/Preis fehlt im Münz-Schritt: ' + sub);
+      await dlg.locator('.gkc-opt', { hasText: 'Bitcoin' }).click();
+      await p.waitForTimeout(300);
+      const o = p.orders[0] || {};
+      check(o.item === wantItem && o.asset === 'BTC' && (lang === 'en' ? o.currency === 'usd' : !o.currency), lang + ': Bestellung falsch ' + JSON.stringify(o));
+      check(p.errs.length === 0, lang + ': JS-Fehler ' + p.errs[0]);
+    }
+
     const btc = await open('/arbeitsbuch/');
     await btc.locator('[data-crypto-item]').click();
     await btc.locator('dialog.gkc input[type=email]').fill('kunde@example.com');

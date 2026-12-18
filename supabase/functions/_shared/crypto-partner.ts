@@ -12,6 +12,7 @@ export type CryptoPaymentRow = {
 // Provisionspflichtig: Plus-Jahr, White-Label-Laufzeiten und Einmalkäufe (5-/10-Jahres-Pässe, Arbeitsbuch, Freiheits-Report).
 export function cryptoPartnerProduct(row: Pick<CryptoPaymentRow, "item" | "plan" | "interval">): { plan: "plus" | "professional" | "business"; interval: "month" | "year" | "once" } | null {
   if (row.plan === "professional" || row.plan === "business") return { plan: row.plan, interval: row.interval === "year" ? "year" : "month" };
+  if (row.item === "max_5y" || row.item === "max_10y") return null; // Max-Laufzeiten: Provisionssatz noch nicht beschlossen, bis dahin keine Buchung
   if (row.item === "plus_yearly" || row.item === "max_yearly") return { plan: "plus", interval: "year" };
   if (row.item === "plus_5y" || row.item === "plus_10y" || row.item === "workbook" || row.item === "report") return { plan: "plus", interval: "once" }; // Einmalpaket: eine Provision je Kauf
   return null;

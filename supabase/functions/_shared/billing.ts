@@ -121,6 +121,10 @@ export const CATALOG: Record<string, { lookup: string; product: string; amount: 
 /* Dollar-Preise (Dan, 14.12.2026) für die englischen Seiten: je Produkt ein eigener Stripe-Preis; die Euro-Preise bleiben unverändert.
    Aktiv erst mit USD_PRICES_ENABLED=1 (Go von Dan): vorher wird weder angezeigt noch angelegt noch abgerechnet. White-Label hat eigene Marktpreise. */
 export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 699, plus_yearly: 5499, max_monthly: 1499, max_yearly: 10900, plus_5y: 16900, plus_10y: 27900, workbook: 1199, report: 1799 };
+/* Max 5 und 10 Jahre (Dan, 18.12.2026): gibt es nur per Krypto, deshalb absichtlich NICHT im CATALOG (Karte und Wise bieten sie nicht an).
+   Beträge in Cent. USD folgt dem Abstand von Max Jahr (99 € / 109 $). */
+export const CRYPTO_ONLY_AMOUNTS: Record<string, { eur: number; usd: number }> = { max_5y: { eur: 29900, usd: 32900 }, max_10y: { eur: 49900, usd: 54900 } };
+export const isMaxItem = (item: string) => item.startsWith("max_");
 export type Currency = "eur" | "usd";
 export const usdPricesEnabled = () => Deno.env.get("USD_PRICES_ENABLED") === "1";
 // Was angezeigt wurde, muss auch berechnet werden: "usd" wird nie still in Euro umgewandelt.
@@ -136,6 +140,10 @@ export function priceOf(item: keyof typeof CATALOG, currency: Currency) {
   return currency === "usd" ? { amount: USD_AMOUNTS[item as string], lookup: c.lookup.replace(/_eur$/, "_usd") } : { amount: c.amount, lookup: c.lookup };
 }
 
+// Betrag einer Krypto-Bestellung in Cent: erst die Krypto-Laufzeiten, sonst der normale Preis.
+export function cryptoAmount(item: string, currency: Currency): number {
+  return Object.prototype.hasOwnProperty.call(CRYPTO_ONLY_AMOUNTS, item) ? CRYPTO_ONLY_AMOUNTS[item][currency] : priceOf(item as keyof typeof CATALOG, currency).amount;
+}
 export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe(), currency: Currency = "eur"): Promise<string> {
   const c = CATALOG[item], { amount, lookup } = priceOf(item, currency);
   const found = await s.prices.list({ lookup_keys: [lookup], active: true, limit: 1 });
@@ -308,14 +316,14 @@ export async function refreshWhiteLabelEntitlement(userId:string){
 // Höchste Stufe zuerst: Max-Abo, Max-Jahr (Krypto), Plus-Abo, Plus-Pass. "active" gilt für beide Stufen, "tier" trennt sie.
 export function entitlement(live: readonly Record<string, unknown>[], passes: readonly Record<string, unknown>[], lastStatus?: string) {
   const maxSub = live.find((r) => lookupTier(r.price_lookup_key as string) === "max");
-  const maxPass = passes.find((p) => p.item === "max_yearly");
+  const maxPass = passes.find((p) => typeof p.item === "string" && isMaxItem(p.item));
   const sub = maxSub || (maxPass ? undefined : live[0]);
   if (sub) {
     const until = sub.current_period_end ? new Date(sub.current_period_end as Date).getTime() + 3 * 864e5 : 0; // 3 Tage Kulanz für Zahlungswiederholungen
     return { active: true, tier: maxSub ? "max" : "plus", status: sub.status, interval: sub.interval, until, cancel_at_period_end: !!sub.cancel_at_period_end };
   }
   const pass = maxPass || passes[0];
-  if (pass) return { active: true, tier: maxPass ? "max" : "plus", status: "active", interval: pass.item === "plus_10y" ? "10y" : pass.item === "plus_5y" ? "5y" : "1y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
+  if (pass) return { active: true, tier: maxPass ? "max" : "plus", status: "active", interval: /_10y$/.test(String(pass.item)) ? "10y" : /_5y$/.test(String(pass.item)) ? "5y" : "1y", until: new Date(pass.access_until as Date).getTime(), cancel_at_period_end: true };
   return { active: false, tier: "free", status: lastStatus || "none", until: 0 };
 }
 export async function refreshEntitlement(userId: string) {

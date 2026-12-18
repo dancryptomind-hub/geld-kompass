@@ -1,5 +1,5 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
-import { guestTrialDays, catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement } from "./billing.ts";
+import { guestTrialDays, catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement, cryptoAmount, isMaxItem, CRYPTO_ONLY_AMOUNTS } from "./billing.ts";
 import { appSubscriptionTier, isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
@@ -169,4 +169,25 @@ Deno.test("Kasse: Gast-Test hängt allein an guestTrialDays, und Max läuft nie 
   if (!src.includes("trialDays = guestTrialDays(item)")) throw new Error("Gast-Test nicht an guestTrialDays gebunden");
   if (!/if \(isPlus && user && !guestPlus\) \{/.test(src)) throw new Error("Plus-Reservierung nicht auf Plus begrenzt");
   if (!src.includes("MAX_ENABLED")) throw new Error("Max-Schalter fehlt");
+});
+
+Deno.test("Krypto: Max 5 und 10 Jahre (Dan, 18.12.2026) nur per Krypto, Preise exakt, nicht im Karten-Katalog", () => {
+  eq(cryptoAmount("max_5y", "eur"), 29900, "Max 5 Jahre EUR");
+  eq(cryptoAmount("max_10y", "eur"), 49900, "Max 10 Jahre EUR");
+  eq(cryptoAmount("max_5y", "usd"), 32900, "Max 5 Jahre USD");
+  eq(cryptoAmount("max_10y", "usd"), 54900, "Max 10 Jahre USD");
+  eq(cryptoAmount("max_yearly", "eur"), 9900, "Max Jahr EUR unverändert");
+  eq(cryptoAmount("max_yearly", "usd"), 10900, "Max Jahr USD unverändert");
+  eq(cryptoAmount("plus_5y", "usd"), 16900, "Plus 5 Jahre USD unverändert");
+  eq(catalogItem("max_5y"), null, "max_5y darf nicht per Karte kaufbar sein");
+  eq(catalogItem("max_10y"), null, "max_10y darf nicht per Karte kaufbar sein");
+  eq(Object.keys(CRYPTO_ONLY_AMOUNTS), ["max_5y", "max_10y"], "nur diese zwei");
+  eq(["max_yearly", "max_5y", "max_10y", "plus_5y", "max_monthly", ""].map(isMaxItem), [true, true, true, false, true, false], "Max-Erkennung");
+});
+Deno.test("Stufen: Max-Pass 5 und 10 Jahre gilt als Max mit richtiger Laufzeit", () => {
+  const end = new Date(Date.now() + 864e5);
+  const e5 = entitlement([], [{ item: "max_5y", access_until: end }]), e10 = entitlement([], [{ item: "max_10y", access_until: end }]);
+  eq([e5.tier, e5.interval, e10.tier, e10.interval], ["max", "5y", "max", "10y"], "Max-Pässe");
+  const mix = entitlement([], [{ item: "plus_10y", access_until: end }, { item: "max_5y", access_until: end }]);
+  eq([mix.tier, mix.interval], ["max", "5y"], "Max schlägt Plus-Pass");
 });
