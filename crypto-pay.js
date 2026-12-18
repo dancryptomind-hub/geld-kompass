@@ -11,10 +11,10 @@
     solana: { n: 'Solana', c: '#14f195' }, optimism: { n: 'Optimism', c: '#ff0420' }, base: { n: 'Base', c: '#2f6bff' }
   };
   /* Ungefähre Netzgebühr für eine Überweisung, die der Absender zusätzlich zahlt (Stand 18.12.2026, gemessen: Gaspreise der Netze,
-     Kraken-Kurse, mempool.space; ERC-20-Überweisung ca. 65.000 Gas, Bitcoin ca. 140 vB). Obergrenzen für Andrang-Zeiten, in Euro. */
+     Kraken-Kurse, mempool.space; ERC-20-Überweisung ca. 65.000 Gas, Bitcoin ca. 140 vB). Obergrenzen für Andrang-Zeiten, auf Deutsch in Euro, auf Englisch in US-Dollar (Kraken EUR/USD 1,07). */
   var FEE = {
-    bitcoin: ['ca. 0,20–3 €', 'approx. €0.20–3'], ethereum: ['ca. 0,01–3 €', 'approx. €0.01–3'], bsc: ['unter 0,05 €', 'under €0.05'],
-    solana: ['unter 0,01 €', 'under €0.01'], optimism: ['unter 0,05 €', 'under €0.05'], base: ['unter 0,05 €', 'under €0.05']
+    bitcoin: ['ca. 0,20–3 €', 'approx. $0.25–3.50'], ethereum: ['ca. 0,01–3 €', 'approx. $0.01–3.50'], bsc: ['unter 0,05 €', 'under $0.06'],
+    solana: ['unter 0,01 €', 'under $0.01'], optimism: ['unter 0,05 €', 'under $0.06'], base: ['unter 0,05 €', 'under $0.06']
   };
   var warmed = false;
   var COIN = { BTC: { n: 'Bitcoin', s: 'BTC', c: '#f7931a', g: '₿' }, USDT: { n: 'Tether', s: 'USDT', c: '#26a17b', g: 'T' }, USDC: { n: 'USD Coin', s: 'USDC', c: '#2775ca', g: '$' } };

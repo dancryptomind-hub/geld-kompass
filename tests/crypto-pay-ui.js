@@ -51,7 +51,8 @@ module.exports = async function () {
       // Server wird beim Öffnen vorgewärmt (sonst dauert die erste Bestellung gut eine Sekunde länger).
       check(p.warm >= 1, path + ': Server beim Öffnen nicht vorgewärmt');
       // Auf der Münz-Liste steht die ungefähre Gebühr für Bitcoin.
-      check(/€/.test(await dlg.locator('.gkc-opt', { hasText: 'Bitcoin' }).locator('small').innerText()), path + ': Bitcoin ohne Gebühr in Euro');
+      const btcFee = await dlg.locator('.gkc-opt', { hasText: 'Bitcoin' }).locator('small').innerText();
+      check(de ? /€/.test(btcFee) && !/\$/.test(btcFee) : /\$/.test(btcFee) && !/€/.test(btcFee), path + ': Bitcoin-Gebühr in falscher Währung: ' + btcFee);
       // Ohne E-Mail geht es nicht weiter.
       await dlg.locator('.gkc-opt', { hasText: 'USDT' }).click();
       check((await dlg.locator('.gkc-opt').count()) === 3 && p.orders.length === 0, path + ': ohne E-Mail weitergegangen');
@@ -67,7 +68,7 @@ module.exports = async function () {
       const nets = (await dlg.locator('.gkc-opt b').allInnerTexts()).join('|');
       check(nets === 'Solana|BNB Chain|Optimism|Ethereum', path + ': USDT-Netze falsch: ' + nets);
       const smalls = await dlg.locator('.gkc-opt small').allInnerTexts();
-      check(smalls.length === 4 && smalls.every(t => /€/.test(t)), path + ': jedes Netz braucht eine Gebühr in Euro: ' + smalls.join(' | '));
+      check(smalls.length === 4 && smalls.every(t => de ? /€/.test(t) && !/\$/.test(t) : /\$/.test(t) && !/€/.test(t)), path + ': jedes Netz braucht eine Gebühr (DE Euro, EN US-Dollar): ' + smalls.join(' | '));
       check(!smalls.some(t => /low network fee|niedrige Netzgebühr|higher network fee|höhere Netzgebühr/.test(t)), path + ': alte Gebühr-Worte ohne Betrag');
       await dlg.locator('.gkc-back').click();
       await dlg.locator('.gkc-opt', { hasText: 'USDC' }).click();
