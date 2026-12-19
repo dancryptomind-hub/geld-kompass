@@ -103,6 +103,7 @@ export function handle(fn: (req: Request) => Promise<Response>) {
 export const PRODUCTS: Record<string, { name: string; description: string; tax_code?: string }> = {
   gk_plus: { name: "Geld-Kompass Plus", description: "Alle Plus-Funktionen: Verhaltens-Audit, Nomaden-Modus, Kursalarme, eigene Schnellleiste.", tax_code: "txcd_10103000" },
   gk_max: { name: "Geld-Kompass Max", description: "Alles aus Plus, dazu Freiheits-Report, Stresstest, Entnahmeplan, Steuer-Cockpit und Dividendenkalender.", tax_code: "txcd_10103000" },
+  gk_max_pass: { name: "Geld-Kompass Max · Einmal-Pass", description: "Voller Zugang zu allen Max-Funktionen für den gewählten Zeitraum ohne automatische Verlängerung.", tax_code: "txcd_10103000" },
   gk_plus_pass: { name: "Geld-Kompass Plus · Einmal-Pass", description: "Voller Zugang zu allen Plus-Funktionen für den gewählten Zeitraum ohne automatische Verlängerung.", tax_code: "txcd_10103000" },
   gk_workbook_de: { name: "Arbeitsbuch „Der einfache Weg zur Finanziellen Freiheit“ (PDF)", description: "71 Seiten Übungen zu allen 16 Kapiteln, digital zum Ausdrucken oder Beschriften.", tax_code: "txcd_10302000" },
   gk_freedom_report: { name: "Freiheits-Report (PDF)", description: "Dein persönlicher Report aus deinen Geld-Kompass-Zahlen, erstellt auf deinem Gerät.", tax_code: "txcd_10701411" },
@@ -114,35 +115,41 @@ export const CATALOG: Record<string, { lookup: string; product: string; amount: 
   max_yearly: { lookup: "gk_max_yearly_eur", product: "gk_max", amount: 9900, interval: "year", mode: "subscription", needsUser: true },
   plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14900, mode: "payment", needsUser: true },
   plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24900, mode: "payment", needsUser: true },
+  // Max 5 und 10 Jahre (Dan, 19.12.2026): auch per Karte, Krypto ist nur eine Alternative.
+  max_5y: { lookup: "gk_max_5y_eur", product: "gk_max_pass", amount: 29900, mode: "payment", needsUser: true },
+  max_10y: { lookup: "gk_max_10y_eur", product: "gk_max_pass", amount: 49900, mode: "payment", needsUser: true },
   workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 999, mode: "payment", needsUser: false },
   report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1499, mode: "payment", needsUser: false },
 };
 
-/* Dollar-Preise (Dan, 14.12.2026) für die englischen Seiten: je Produkt ein eigener Stripe-Preis; die Euro-Preise bleiben unverändert.
-   Aktiv erst mit USD_PRICES_ENABLED=1 (Go von Dan): vorher wird weder angezeigt noch angelegt noch abgerechnet. White-Label hat eigene Marktpreise. */
-export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 699, plus_yearly: 5499, max_monthly: 1499, max_yearly: 10900, plus_5y: 16900, plus_10y: 27900, workbook: 1199, report: 1799 };
-/* Max 5 und 10 Jahre (Dan, 18.12.2026): gibt es nur per Krypto, deshalb absichtlich NICHT im CATALOG (Karte und Wise bieten sie nicht an).
-   Beträge in Cent. USD folgt dem Abstand von Max Jahr (99 € / 109 $). */
-export const CRYPTO_ONLY_AMOUNTS: Record<string, { eur: number; usd: number }> = { max_5y: { eur: 29900, usd: 32900 }, max_10y: { eur: 49900, usd: 54900 } };
+/* Preise je Währung (Dan, 19.12.2026): Euro für EU, Deutschland und Österreich, Pfund für UK, Franken für die Schweiz, Dollar für alle anderen.
+   Pfund und Franken haben dieselbe Zahl wie Euro. Je Währung ein eigener Stripe-Preis (Schlüssel endet auf _gbp, _chf, _usd); die Euro-Preise bleiben unverändert.
+   Aktiv erst mit REGIONAL_PRICES_ENABLED=1 (oder dem älteren USD_PRICES_ENABLED=1): vorher wird nur in Euro angezeigt und abgerechnet. */
+export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 699, plus_yearly: 5499, max_monthly: 1499, max_yearly: 10900, plus_5y: 16900, plus_10y: 27900, max_5y: 32900, max_10y: 54900, workbook: 1199, report: 1799 };
+export const CURRENCIES = ["eur", "gbp", "chf", "usd"] as const;
+export type Currency = typeof CURRENCIES[number];
 export const isMaxItem = (item: string) => item.startsWith("max_");
-export type Currency = "eur" | "usd";
-export const usdPricesEnabled = () => Deno.env.get("USD_PRICES_ENABLED") === "1";
-// Was angezeigt wurde, muss auch berechnet werden: "usd" wird nie still in Euro umgewandelt.
+export const isPassItem = (item: string) => /^(plus|max)_(5y|10y)$/.test(item);
+export const regionalPricesEnabled = () => Deno.env.get("REGIONAL_PRICES_ENABLED") === "1" || Deno.env.get("USD_PRICES_ENABLED") === "1";
+export const usdPricesEnabled = regionalPricesEnabled;
+// Was angezeigt wurde, muss auch berechnet werden: eine andere Währung wird nie still in Euro umgewandelt.
 export function checkoutCurrency(requested: unknown): Currency {
   if (requested === undefined || requested === null || requested === "eur") return "eur";
-  if (requested === "usd" && usdPricesEnabled()) return "usd";
+  if ((CURRENCIES as readonly string[]).includes(String(requested)) && regionalPricesEnabled()) return requested as Currency;
   throw new HttpError(409, "currency_unavailable");
 }
 // Testtage gibt es nur für Plus (Monat, Jahr). Max hat nie einen Test, auch nicht als Gast.
 export function guestTrialDays(item: string): number { return item === "plus_monthly" || item === "plus_yearly" ? 7 : 0; }
 export function priceOf(item: keyof typeof CATALOG, currency: Currency) {
   const c = CATALOG[item];
-  return currency === "usd" ? { amount: USD_AMOUNTS[item as string], lookup: c.lookup.replace(/_eur$/, "_usd") } : { amount: c.amount, lookup: c.lookup };
+  if (currency === "eur") return { amount: c.amount, lookup: c.lookup };
+  return { amount: currency === "usd" ? USD_AMOUNTS[item as string] : c.amount, lookup: c.lookup.replace(/_eur$/, "_" + currency) };
 }
 
-// Betrag einer Krypto-Bestellung in Cent: erst die Krypto-Laufzeiten, sonst der normale Preis.
+// Betrag einer Krypto-Bestellung in Cent: derselbe Preis wie per Karte. Krypto gibt es nur in Euro und Dollar (Kurse von Kraken).
 export function cryptoAmount(item: string, currency: Currency): number {
-  return Object.prototype.hasOwnProperty.call(CRYPTO_ONLY_AMOUNTS, item) ? CRYPTO_ONLY_AMOUNTS[item][currency] : priceOf(item as keyof typeof CATALOG, currency).amount;
+  if (currency !== "eur" && currency !== "usd") throw new HttpError(409, "currency_unavailable");
+  return priceOf(item as keyof typeof CATALOG, currency).amount;
 }
 export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe(), currency: Currency = "eur"): Promise<string> {
   const c = CATALOG[item], { amount, lookup } = priceOf(item, currency);

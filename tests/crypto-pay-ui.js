@@ -79,13 +79,13 @@ module.exports = async function () {
       check(p.errs.length === 0, path + ': JS-Fehler ' + p.errs[0]);
     }
 
-    // Plus/Max: Laufzeit wählen (1, 5, 10 Jahre) mit den Preisen aus der Schulung; Euro auf Deutsch, Dollar auf Englisch.
+    // Plus/Max: Laufzeit wählen (1, 5, 10 Jahre) mit den Preisen aus der Schulung; einmal Euro, einmal Dollar.
     for (const [lang, want, pick, wantItem] of [
       ['de', ['1 Jahr · 99 €', '5 Jahre · 299 €', '10 Jahre · 499 €'], '5 Jahre', 'max_5y'],
       ['en', ['1 year · $109', '5 years · $329', '10 years · $549'], '10 years', 'max_10y']]) {
       const p = await open(lang === 'de' ? '/arbeitsbuch/' : '/en/workbook/');
       await p.evaluate(l => {
-        window.GK_currency = x => (x === 'en' ? 'usd' : 'eur');
+        window.GK_currency = () => (l === 'en' ? 'usd' : 'eur'); // Währung kommt seit 19.12.2026 aus der Region, hier fest vorgegeben
         const de = l === 'de', P = de ? { max_yearly: 99, max_5y: 299, max_10y: 499 } : { max_yearly: 109, max_5y: 329, max_10y: 549 };
         const lab = de ? ['1 Jahr', '5 Jahre', '10 Jahre'] : ['1 year', '5 years', '10 years'];
         const d = ['max_yearly', 'max_5y', 'max_10y'].map((item, i) => ({ item, label: lab[i], title: 'Geld-Kompass Max · ' + lab[i], eur: de ? P[item] : '', usd: de ? '' : P[item] }));

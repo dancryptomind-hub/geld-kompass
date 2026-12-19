@@ -1,9 +1,10 @@
 // Jahreslizenz (Dan, 11.12.2026): EUR, dazu USD hinter dem Dollar-Schalter (14.12.2026), normales Stripe-Abo mit jährlicher Abbuchung, jederzeit kündbar.
-// GBP, CHF und CAD haben noch keinen Jahrespreis. Agency & Reseller wird nie automatisch verkauft.
-export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89900,business:219900}),USD:Object.freeze({professional:99900,business:239900})});
+// Pfund und Franken (Dan, 19.12.2026): dieselbe Zahl wie Euro. Agency & Reseller wird nie automatisch verkauft.
+export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89900,business:219900}),GBP:Object.freeze({professional:89900,business:219900}),CHF:Object.freeze({professional:89900,business:219900}),USD:Object.freeze({professional:99900,business:239900})});
 export const INTERVALS = Object.freeze(['month','year']);
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
-export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]});
+// Kanada zahlt seit 19.12.2026 in US-Dollar (Dan); kanadische Dollar entfallen.
+export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900]});
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
 // Anzeige und Ablauf richten sich nach der Zeit in Genf (Europe/Zurich, im Winter UTC+1, im Sommer UTC+2).
 export const OFFER_TIMEZONE='Europe/Zurich';
@@ -22,8 +23,11 @@ export function offerAt(now) {
  const n=Number(now); if(!Number.isFinite(n)) throw new Error('invalid_time');
  return WINDOWS.find(w=>n>=Date.parse(w.start)&&n<Date.parse(w.end))||null;
 }
+// Währung nach Land (Dan, 19.12.2026): Euro für die EU (dazu Deutschland und Österreich), Pfund für UK, Franken für die Schweiz, Dollar für alle anderen.
+export const EU_COUNTRIES = Object.freeze(['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GR','HR','HU','IE','IT','LT','LU','LV','MT','NL','PL','PT','RO','SE','SI','SK']);
 export function currencyForCountry(country){
- return ({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'CAD',US:'USD',AE:'USD'})[String(country||'').toUpperCase()]||'EUR';
+ const c=String(country||'').toUpperCase();
+ return c==='GB'?'GBP':c==='CH'?'CHF':EU_COUNTRIES.includes(c)?'EUR':'USD';
 }
 export function catalog(now=Date.now()) {
  const offer=offerAt(now);
@@ -48,8 +52,8 @@ export function checkoutQuote(plan,currency,now=Date.now(),interval='month') {
 // Explicit allowlist: foreign subscriptions must never be imported into private Plus/Max.
 // Preis-Schlüssel je Stufe. Die alten Plus-Schlüssel (4,99 € / 39 €) bleiben gültig, damit laufende Abos Plus behalten.
 export const APP_SUB_LOOKUPS = Object.freeze({
- plus:Object.freeze(['gk_plus_monthly_eur','gk_plus_yearly_eur','gk_plus_monthly_v2_eur','gk_plus_yearly_v2_eur','gk_plus_monthly_v2_usd','gk_plus_yearly_v2_usd']),
- max:Object.freeze(['gk_max_monthly_eur','gk_max_yearly_eur','gk_max_monthly_usd','gk_max_yearly_usd'])
+ plus:Object.freeze(['gk_plus_monthly_eur','gk_plus_yearly_eur',...['eur','gbp','chf','usd'].flatMap(c=>['gk_plus_monthly_v2_'+c,'gk_plus_yearly_v2_'+c])]),
+ max:Object.freeze(['eur','gbp','chf','usd'].flatMap(c=>['gk_max_monthly_'+c,'gk_max_yearly_'+c]))
 });
 export const lookupTier = (lookup) => APP_SUB_LOOKUPS.max.includes(lookup) ? 'max' : APP_SUB_LOOKUPS.plus.includes(lookup) ? 'plus' : null;
 export function appSubscriptionTier(sub){

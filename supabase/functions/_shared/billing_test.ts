@@ -1,5 +1,5 @@
 // Sicherheitstests der Billing-Helfer (CI: deno test). Kein Netz, keine Schlüssel nötig.
-import { guestTrialDays, catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement, cryptoAmount, isMaxItem, CRYPTO_ONLY_AMOUNTS } from "./billing.ts";
+import { guestTrialDays, catalogItem, readJson, HttpError, cors, checkoutCurrency, priceOf, USD_AMOUNTS, entitlement, cryptoAmount, isMaxItem, isPassItem } from "./billing.ts";
 import { appSubscriptionTier, isPrivatePlusSubscription } from "../../../whitelabel-policy.mjs";
 
 function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(msg + ": " + JSON.stringify(a)); }
@@ -116,7 +116,7 @@ Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptie
 });
 
 Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, ohne Schalter keine Dollar-Abrechnung", () => {
-  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:699 plus_yearly:5499 max_monthly:1499 max_yearly:10900 plus_5y:16900 plus_10y:27900 workbook:1199 report:1799", "Dan 14.12.2026");
+  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:699 plus_yearly:5499 max_monthly:1499 max_yearly:10900 plus_5y:16900 plus_10y:27900 max_5y:32900 max_10y:54900 workbook:1199 report:1799", "Dan 14./18./19.12.2026");
   eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_v2_usd", "Schlüssel");
   eq(priceOf("plus_yearly", "eur").amount, 4900, "Euro unverändert");
   eq(priceOf("workbook", "eur").lookup, "gk_workbook_de_eur", "Euro-Schlüssel unverändert");
@@ -127,8 +127,12 @@ Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro u
   eq(code, "currency_unavailable", "ohne Schalter abgelehnt, nie still Euro");
   Deno.env.set("USD_PRICES_ENABLED", "1");
   eq(checkoutCurrency("usd"), "usd", "mit Schalter");
-  try { code = ""; checkoutCurrency("chf"); } catch (e) { code = (e as Error).message; }
+  eq(checkoutCurrency("gbp"), "gbp", "Pfund mit Schalter (19.12.2026)");
+  eq(checkoutCurrency("chf"), "chf", "Franken mit Schalter (19.12.2026)");
+  try { code = ""; checkoutCurrency("jpy"); } catch (e) { code = (e as Error).message; }
   eq(code, "currency_unavailable", "andere Währung");
+  try { code = ""; checkoutCurrency("cad"); } catch (e) { code = (e as Error).message; }
+  eq(code, "currency_unavailable", "kanadische Dollar entfallen");
   Deno.env.delete("USD_PRICES_ENABLED");
 });
 
@@ -167,21 +171,34 @@ Deno.test("Testtage: nur Plus, nie Max, nie Pässe, Arbeitsbuch oder Report", ()
 Deno.test("Kasse: Gast-Test hängt allein an guestTrialDays, und Max läuft nie über die Plus-Reservierung", async () => {
   const src = await Deno.readTextFile(new URL("../billing-checkout/index.ts", import.meta.url));
   if (!src.includes("trialDays = guestTrialDays(item)")) throw new Error("Gast-Test nicht an guestTrialDays gebunden");
-  if (!/if \(isPlus && user && !guestPlus\) \{/.test(src)) throw new Error("Plus-Reservierung nicht auf Plus begrenzt");
+  if (!/if \(\(isPlus \|\| isPassItem\(item\)\) && user && !guestPlus\) \{/.test(src)) throw new Error("Reservierung nur für Plus-Abos und Pässe");
   if (!src.includes("MAX_ENABLED")) throw new Error("Max-Schalter fehlt");
 });
 
-Deno.test("Krypto: Max 5 und 10 Jahre (Dan, 18.12.2026) nur per Krypto, Preise exakt, nicht im Karten-Katalog", () => {
+Deno.test("Preise je Währung (Dan, 19.12.2026): Pfund und Franken wie Euro, eigener Schlüssel, Max 5/10 Jahre auch per Karte", () => {
+  for (const cur of ["gbp", "chf"] as const) {
+    eq(priceOf("plus_monthly", cur).amount, 599, cur + " Plus Monat");
+    eq(priceOf("plus_monthly", cur).lookup, "gk_plus_monthly_v2_" + cur, cur + " Schlüssel");
+    eq(priceOf("max_10y", cur).amount, 49900, cur + " Max 10 Jahre");
+    eq(priceOf("workbook", cur).lookup, "gk_workbook_de_" + cur, cur + " Arbeitsbuch");
+  }
+  eq(priceOf("max_5y", "eur").lookup, "gk_max_5y_eur", "Max 5 Jahre EUR");
+  eq(priceOf("max_5y", "usd").amount, 32900, "Max 5 Jahre USD");
+  if (catalogItem("max_5y") === null || catalogItem("max_10y") === null) throw new Error("Max-Pässe müssen per Karte kaufbar sein");
+  eq(catalogItem("max_10y")!.c.product, "gk_max_pass", "eigenes Produkt");
+  eq(["plus_5y", "plus_10y", "max_5y", "max_10y", "max_yearly", "plus_monthly", ""].map(isPassItem), [true, true, true, true, false, false, false], "Pass-Erkennung");
+});
+
+Deno.test("Krypto: gleicher Preis wie per Karte, nur Euro und Dollar", () => {
   eq(cryptoAmount("max_5y", "eur"), 29900, "Max 5 Jahre EUR");
   eq(cryptoAmount("max_10y", "eur"), 49900, "Max 10 Jahre EUR");
   eq(cryptoAmount("max_5y", "usd"), 32900, "Max 5 Jahre USD");
   eq(cryptoAmount("max_10y", "usd"), 54900, "Max 10 Jahre USD");
   eq(cryptoAmount("max_yearly", "eur"), 9900, "Max Jahr EUR unverändert");
-  eq(cryptoAmount("max_yearly", "usd"), 10900, "Max Jahr USD unverändert");
   eq(cryptoAmount("plus_5y", "usd"), 16900, "Plus 5 Jahre USD unverändert");
-  eq(catalogItem("max_5y"), null, "max_5y darf nicht per Karte kaufbar sein");
-  eq(catalogItem("max_10y"), null, "max_10y darf nicht per Karte kaufbar sein");
-  eq(Object.keys(CRYPTO_ONLY_AMOUNTS), ["max_5y", "max_10y"], "nur diese zwei");
+  let code = "";
+  try { cryptoAmount("plus_5y", "gbp"); } catch (e) { code = (e as Error).message; }
+  eq(code, "currency_unavailable", "Krypto nicht in Pfund");
   eq(["max_yearly", "max_5y", "max_10y", "plus_5y", "max_monthly", ""].map(isMaxItem), [true, true, true, false, true, false], "Max-Erkennung");
 });
 Deno.test("Stufen: Max-Pass 5 und 10 Jahre gilt als Max mit richtiger Laufzeit", () => {

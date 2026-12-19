@@ -8,9 +8,10 @@ assert.equal(built.status, 0, built.stderr || built.stdout);
 for (const file of ['einbinden/index.html', 'en/embed/index.html']) {
   const html = readFileSync(file, 'utf8');
   assert.ok(!html.includes('<<<<<<<'), `${file}: unresolved merge marker`);
-  for (const currency of ['EUR', 'GBP', 'CHF', 'USD', 'CAD']) {
+  for (const currency of ['EUR', 'GBP', 'CHF', 'USD']) {
     assert.match(html, new RegExp(`<option>${currency}</option>`), `${file}: ${currency} missing`);
   }
+  assert.ok(!html.includes('<option>CAD</option>'), `${file}: CAD wurde am 19.12.2026 entfernt`);
   assert.match(html, /src="\/whitelabel-pricing\.js(?:\?[^"]+)?"/, `${file}: Stripe pricing client missing`);
   assert.match(html, /src="\/billing-config\.js(?:\?[^"]+)?"/, `${file}: billing feature gates missing`);
   assert.match(html, /data-wl-inquiry="professional"/, `${file}: Stripe Professional path missing`);

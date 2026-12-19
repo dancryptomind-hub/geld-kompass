@@ -1,6 +1,6 @@
 // POST → {url} zum Stripe-Kundenportal (Abo kündigen, Zahlungsart, Rechnungen). {upgrade:"max_monthly"|"max_yearly"} → Bestätigungsseite für den Wechsel von Plus auf Max. Nur für angemeldete Konten.
 import type Stripe from "npm:stripe@23.1.0";
-import { handle, json, HttpError, readJson, rateLimit, stripe, sql, userFrom, ensurePrice, SITE } from "../_shared/billing.ts";
+import { handle, json, HttpError, readJson, rateLimit, stripe, sql, userFrom, ensurePrice, SITE, CURRENCIES, type Currency } from "../_shared/billing.ts";
 import { appSubscriptionTier } from "../../../whitelabel-policy.mjs";
 
 async function portalConfig(): Promise<string | undefined> {
@@ -26,7 +26,7 @@ async function upgradeSession(customer: string, item: "max_monthly" | "max_yearl
   const sub = subs.data.find((x) => ["active", "trialing", "past_due"].includes(x.status) && appSubscriptionTier(x) === "plus");
   if (!sub) throw new HttpError(404, "no_plus_subscription");
   // Währung bleibt die des laufenden Abos.
-  const price = await ensurePrice(item, s, sub.currency === "usd" ? "usd" : "eur");
+  const price = await ensurePrice(item, s, (CURRENCIES as readonly string[]).includes(sub.currency) ? sub.currency as Currency : "eur");
   const product = (await s.prices.retrieve(price)).product as string;
   const key = "gk_upgrade_" + price;
   const known = await s.billingPortal.configurations.list({ active: true, limit: 100 });

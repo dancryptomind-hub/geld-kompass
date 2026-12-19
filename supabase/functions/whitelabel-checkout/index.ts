@@ -18,7 +18,7 @@ Deno.serve(handle(async(req)=>{
  let quote;
  try{quote=checkoutQuote(plan,currency,Date.now(),interval);}catch{throw new HttpError(400,"invalid_selection");}
  // Jahreslizenz in Dollar erst mit dem Dollar-Schalter (die Monatslizenz in Dollar gibt es schon).
- if(interval==="year"&&currency==="USD"&&!usdPricesEnabled())throw new HttpError(409,"currency_unavailable");
+ if(interval==="year"&&currency!=="EUR"&&!usdPricesEnabled())throw new HttpError(409,"currency_unavailable");
  const user=await userFrom(req);
  // Ohne Konto zahlen: Die Lizenz gehört nach der Zahlung der E-Mail-Adresse, die Stripe erfasst.
  const guest=!user||!user.email_confirmed_at;

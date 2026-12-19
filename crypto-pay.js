@@ -33,7 +33,8 @@
   window.GK_cryptoPay = function (order, opts) {
     opts = opts || {};
     var en = opts.lang === 'en', T = function (de, e) { return en ? e : de; };
-    var usd = !!order.item && !!window.GK_currency && window.GK_currency(en ? 'en' : 'de') === 'usd'; // Dollar nur für Produkte auf englischen Seiten
+    var cur = (!!order.item && window.GK_currency && window.GK_currency()) || 'eur', usd = cur === 'usd'; // Krypto rechnet in Euro oder Dollar
+    if (cur === 'gbp' || cur === 'chf') return; // Knopf ist dort ausgeblendet
     var B = window.GK_BILLING || {}, needEmail = !opts.token && !!order.item && /^(workbook|report)$/.test(order.item);
     if (!document.getElementById('gkc-css')) { var st = document.createElement('style'); st.id = 'gkc-css'; st.textContent = CSS; document.head.appendChild(st); }
     var dlg = document.createElement('dialog'); dlg.className = 'gkc'; dlg.setAttribute('aria-label', T('Mit Krypto zahlen', 'Pay with crypto'));
@@ -195,7 +196,8 @@
   }
   window.GK_cryptoSession = session;
   function wire() {
-    var on = !!(window.GK_BILLING && window.GK_BILLING.cryptoEnabled);
+    // Krypto rechnet nur in Euro oder Dollar (Kraken-Kurse); bei Pfund und Franken bleibt der Knopf weg.
+    var on = !!(window.GK_BILLING && window.GK_BILLING.cryptoEnabled) && !/^(gbp|chf)$/.test((window.GK_currency && window.GK_currency()) || 'eur');
     document.querySelectorAll('[data-crypto-item],[data-crypto-plan]').forEach(function (b) { if (on) { b.hidden = false; b.style.display = ''; } });
     if (!on) return;
     document.addEventListener('click', function (e) {

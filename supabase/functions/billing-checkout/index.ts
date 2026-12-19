@@ -1,10 +1,10 @@
-// POST {item: "plus_monthly"|"plus_yearly"|"max_monthly"|"max_yearly"|"workbook"|"report", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
+// POST {item: "plus_monthly"|"plus_yearly"|"max_monthly"|"max_yearly"|"plus_5y"|"plus_10y"|"max_5y"|"max_10y"|"workbook"|"report", currency?: "eur"|"gbp"|"chf"|"usd", lang?: "de"|"en", code?: Aktionscode (Arbeitsbuch), trial?: Checkout-ID eines bezahlten Arbeitsbuch-Kaufs} → {url} zur Stripe-Checkout-Seite.
 // Plus-Pässe (5/10 Jahre) brauchen ein angemeldetes Konto. Plus- und Max-Abos, Arbeitsbuch und Report gehen auch als Gast: Das Abo gehört danach der E-Mail-Adresse der Zahlung.
 import { resolveOneTimePartner } from "../_shared/partner-attribution.ts";
 import { isOneTimeItem, normalizeCampaign } from "../../../whitelabel-partner-policy.mjs";
 import { lookupTier } from "../../../whitelabel-policy.mjs";
 import { claimHashFrom } from "../_shared/claim.ts";
-import { guestTrialDays, handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency } from "../_shared/billing.ts";
+import { guestTrialDays, handle, json, HttpError, CATALOG, catalogItem, readJson, rateLimit, ensurePrice, ensurePromo, managedPayments, checkoutText, customerFor, stripe, sql, userFrom, SITE, checkoutCurrency, isPassItem } from "../_shared/billing.ts";
 
 import { releaseError } from "../_shared/release-policy.ts";
 import { PartnerPilotEngine, isPartnerPilotActive, isPartnerSandboxAllowed } from "../_shared/whitelabel-partner.ts";
@@ -35,7 +35,8 @@ Deno.serve(handle(async (req) => {
     if (live.length) return json(req, { already: true, ...(isMax && !live.some((r) => lookupTier(r.price_lookup_key as string) === "max") ? { upgrade: item } : {}) });
   }
   let trialDays = 0, plusIntentId: string | null = null;
-  if (isPlus && user && !guestPlus) {
+  // Plus-Abos und alle Pässe (Plus und Max, 5/10 Jahre) laufen über eine Reservierung, damit der Webhook die Laufzeit freischalten kann.
+  if ((isPlus || isPassItem(item)) && user && !guestPlus) {
     const rawTrial = typeof body.trial === "string" && body.trial ? body.trial : "";
     if (rawTrial && !/^cs_(test|live)_[A-Za-z0-9]{20,}$/.test(rawTrial)) throw new HttpError(400, "trial_invalid");
     const prev = await sql()`select id, item, workbook_session, state, checkout_session_id from billing.plus_checkouts where user_id = ${user.id} and state in ('reserved','pending') limit 1`;
@@ -110,8 +111,8 @@ Deno.serve(handle(async (req) => {
       ...(c.mode === "subscription" ? { subscription_data: { metadata: { ...(guestPlus ? { gk_guest: "1", gk_item: item } : { gk_user: user!.id, gk_item: item }), ...(partnerCode ? { gk_partner_ref: partnerCode, ...(normalizeCampaign(body.partner_campaign) ? { gk_partner_campaign: normalizeCampaign(body.partner_campaign)! } : {}) } : {}) }, ...(trialDays ? { trial_period_days: trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}) } } : mp ? {} : { payment_intent_data: { metadata: { gk_item: item, ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) } } }),
       ...(!mp && Deno.env.get("TOS_CONSENT") === "1" ? { consent_collection: { terms_of_service: "required" } } : {}),
       ...checkoutText(mp, lang === "en"
-        ? (isPlus || isMax ? (c.mode === "payment" ? "Plus activates immediately for the full period, with no renewal." : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : `You can cancel anytime in your account. ${tierName} stays active until the end of the paid period.`)) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
-        : (isPlus || isMax ? (c.mode === "payment" ? "Plus startet sofort für die volle Laufzeit, ohne automatische Verlängerung." : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : `Jederzeit kündbar im Konto. ${tierName} bleibt bis zum Ende des bezahlten Zeitraums aktiv.`)) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
+        ? (isPlus || isMax ? (c.mode === "payment" ? `${tierName} activates immediately for the full period, with no renewal.` : (trialDays ? `${trialDays} days free, then the price shown. Cancel anytime in your account.` : `You can cancel anytime in your account. ${tierName} stays active until the end of the paid period.`)) : (item === "report" ? "Report generation unlocks right after payment confirmation." : "PDF access starts after your payment has been confirmed."))
+        : (isPlus || isMax ? (c.mode === "payment" ? `${tierName} startet sofort für die volle Laufzeit, ohne automatische Verlängerung.` : (trialDays ? `${trialDays} Tage kostenlos, danach der angezeigte Preis. Jederzeit im Konto kündbar.` : `Jederzeit kündbar im Konto. ${tierName} bleibt bis zum Ende des bezahlten Zeitraums aktiv.`)) : (item === "report" ? "Der Report wird direkt nach Zahlungsbestätigung in der App freigeschaltet." : "Die PDF steht nach bestätigter Zahlung bereit."))),
       metadata: { gk_item: item, ...(partnerCode ? { gk_partner_ref: partnerCode, ...(normalizeCampaign(body.partner_campaign) ? { gk_partner_campaign: normalizeCampaign(body.partner_campaign)! } : {}) } : {}), ...(guestPlus ? { gk_guest: "1", ...(claimHashFrom(body) ? { gk_claim_hash: claimHashFrom(body)! } : {}) } : {}), ...(plusIntentId ? { gk_intent: plusIntentId, gk_plus_intent: plusIntentId, gk_user: user!.id } : {}) },
     }, plusIntentId ? { idempotencyKey: "gk-plus-" + plusIntentId } : undefined);
   } catch (e) {

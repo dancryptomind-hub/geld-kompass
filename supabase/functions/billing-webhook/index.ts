@@ -32,7 +32,7 @@ async function fulfill(s: Stripe.Checkout.Session) {
     }
     return;
   }
-  if (s.mode === "payment" && intent && ["plus_5y", "plus_10y"].includes(s.metadata?.gk_item || "")) {
+  if (s.mode === "payment" && intent && ["plus_5y", "plus_10y", "max_5y", "max_10y"].includes(s.metadata?.gk_item || "")) {
     if (!["paid", "no_payment_required"].includes(s.payment_status)) return;
     const pi = (typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id) || s.id;
     let paidAt = new Date((s.created || Math.floor(Date.now() / 1000)) * 1000);

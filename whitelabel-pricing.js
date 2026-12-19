@@ -73,13 +73,11 @@ async function refresh(){
 select.addEventListener('change',()=>{manual=true;render();});
 render();refresh();
 // Country preselection from the browser's own time zone (no request, nothing stored). The site runs on GitHub Pages, so there is no server-side country.
-const ZONES={'Europe/London':'GB','Europe/Belfast':'GB','Europe/Guernsey':'GB','Europe/Jersey':'GB','Europe/Isle_of_Man':'GB','Europe/Zurich':'CH','Europe/Berlin':'DE','Europe/Busingen':'DE','Europe/Vienna':'AT','Europe/Luxembourg':'LU','Asia/Dubai':'AE','America/Toronto':'CA','America/Vancouver':'CA','America/Edmonton':'CA','America/Winnipeg':'CA','America/Halifax':'CA','America/St_Johns':'CA','America/Regina':'CA','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Phoenix':'US','America/Anchorage':'US','Pacific/Honolulu':'US'};
+const ZONES={'Europe/London':'GB','Europe/Belfast':'GB','Europe/Guernsey':'GB','Europe/Jersey':'GB','Europe/Isle_of_Man':'GB','Europe/Zurich':'CH','Europe/Berlin':'DE','Europe/Busingen':'DE','Europe/Vienna':'AT','Europe/Luxembourg':'LU','Europe/Paris':'FR','Europe/Madrid':'ES','Africa/Ceuta':'ES','Atlantic/Canary':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL','Europe/Brussels':'BE','Europe/Dublin':'IE','Europe/Lisbon':'PT','Atlantic/Madeira':'PT','Atlantic/Azores':'PT','Europe/Warsaw':'PL','Europe/Prague':'CZ','Europe/Bratislava':'SK','Europe/Budapest':'HU','Europe/Ljubljana':'SI','Europe/Zagreb':'HR','Europe/Bucharest':'RO','Europe/Sofia':'BG','Europe/Athens':'GR','Asia/Nicosia':'CY','Asia/Famagusta':'CY','Europe/Nicosia':'CY','Europe/Valletta':'MT','Europe/Copenhagen':'DK','Europe/Stockholm':'SE','Europe/Helsinki':'FI','Europe/Mariehamn':'FI','Europe/Tallinn':'EE','Europe/Riga':'LV','Europe/Vilnius':'LT'};
 let zone='';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch{}
-const country=ZONES[zone];
-if(country){
- if(!manual)select.value=currencyForCountry(country);
- note.textContent=EN?'Currency suggested by your region; you can change it at any time. Other countries default to EUR.':'Währung nach Region vorausgewählt; jederzeit änderbar. Für andere Länder gilt EUR als Standard.';render();
-}else note.textContent=EN?'Default: EUR. Choose your preferred billing currency.':'Standard: EUR. Wähle deine gewünschte Abrechnungswährung.';
+const country=ZONES[zone]; // Unbekannte Zone = „alle anderen“ = USD (Dan, 19.12.2026)
+if(!manual)select.value=currencyForCountry(country);
+note.textContent=EN?'Currency suggested by your region (EUR in the EU, GBP in the UK, CHF in Switzerland, USD elsewhere); you can change it at any time.':'Währung nach Region vorausgewählt (EUR in der EU, GBP in UK, CHF in der Schweiz, sonst USD); jederzeit änderbar.';render();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 
 async function token(){const r=authClient?await authClient.auth.getSession().catch(()=>null):null;return r?.data?.session?.access_token||null;}

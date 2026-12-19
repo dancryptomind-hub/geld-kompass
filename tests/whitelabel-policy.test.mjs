@@ -7,8 +7,10 @@ for(const [time,expected] of [
  ['2026-12-07T22:59:59.999Z','black_friday_2026'],['2026-12-07T23:00:00.000Z',null],
  ['2026-12-19T22:59:59.999Z',null],['2026-12-19T23:00:00.000Z','christmas_2026'],
  ['2027-01-01T22:59:59.999Z','christmas_2026'],['2027-01-01T23:00:00.000Z',null]])a.equal(offerAt(at(time))?.id||null,expected,time);
-for(const [cc,c] of Object.entries({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'CAD',US:'USD',AE:'USD',TH:'EUR',FR:'EUR'}))a.equal(currencyForCountry(cc),c);
-const expected={EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]};
+// Dan, 19.12.2026: EU = EUR, UK = GBP, Schweiz = CHF, alle anderen (auch Kanada und unbekannt) = USD.
+for(const [cc,c] of Object.entries({DE:'EUR',AT:'EUR',LU:'EUR',FR:'EUR',IE:'EUR',PL:'EUR',SE:'EUR',CH:'CHF',GB:'GBP',CA:'USD',US:'USD',AE:'USD',TH:'USD',NO:'USD',GE:'USD'}))a.equal(currencyForCountry(cc),c,cc);
+a.equal(currencyForCountry(undefined),'USD','unbekannt');
+const expected={EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900]};
 for(const [c,prices] of Object.entries(expected))for(const [i,p] of ['professional','business','agency'].entries()){
  a.equal(quote(p,c,at('2026-12-10T00:00:00Z')).amount,prices[i]);
  const q=quote(p,c,at('2026-11-28T12:00:00Z'));a.equal(q.amount,c==='EUR'&&i===0?3900:prices[i]);a.equal(q.discountPayments,c==='EUR'&&i===0?1:0);a.equal(q.from,i===2);
@@ -24,10 +26,10 @@ a.equal(isPrivatePlusSubscription(wrap('gk_whitelabel_business','gk_whitelabel_b
 
 a.equal(typeof policy.checkoutQuote,'function','server checkout quote must exist');
 const checkoutExpected={
- professional:{limit:3,product:'gk_whitelabel_professional',EUR:7900,GBP:7900,CHF:7900,USD:8900,CAD:11900},
- business:{limit:10,product:'gk_whitelabel_business',EUR:19900,GBP:19900,CHF:19900,USD:21900,CAD:29900}
+ professional:{limit:3,product:'gk_whitelabel_professional',EUR:7900,GBP:7900,CHF:7900,USD:8900},
+ business:{limit:10,product:'gk_whitelabel_business',EUR:19900,GBP:19900,CHF:19900,USD:21900}
 };
-for(const [plan,rule] of Object.entries(checkoutExpected))for(const currency of ['EUR','GBP','CHF','USD','CAD']){
+for(const [plan,rule] of Object.entries(checkoutExpected))for(const currency of ['EUR','GBP','CHF','USD']){
  const q=policy.checkoutQuote(plan,currency,Date.parse('2026-12-10T12:00:00Z'));
  a.deepEqual(q,{plan,currency,interval:'month',amount:rule[currency],regularAmount:rule[currency],discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:rule.limit,product:rule.product,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`});
 }
@@ -42,7 +44,11 @@ for(const [plan,amount,limit] of [['professional',89900,3],['business',219900,10
   const y=policy.checkoutQuote(plan,'EUR',Date.parse(when),'year');
   a.deepEqual(y,{plan,currency:'EUR',interval:'year',amount,regularAmount:amount,discountPayments:0,taxBehavior:'inclusive',offer:null,domainLimit:limit,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_yearly_eur`},when);
  }
- for(const currency of ['GBP','CHF','CAD'])a.throws(()=>policy.checkoutQuote(plan,currency,Date.now(),'year'),/invalid_selection/,currency+' hat noch keinen Jahrespreis');
+ // Pfund und Franken (19.12.2026): dieselbe Zahl wie Euro. Kanadische Dollar gibt es nicht mehr.
+ for(const currency of ['GBP','CHF'])a.equal(policy.checkoutQuote(plan,currency,Date.now(),'year').lookup,`gk_whitelabel_${plan}_yearly_${currency.toLowerCase()}`,currency+' Jahr');
+ for(const currency of ['GBP','CHF'])a.equal(policy.checkoutQuote(plan,currency,Date.now(),'year').amount,amount,currency+' Jahr Betrag');
+ a.throws(()=>policy.checkoutQuote(plan,'CAD',Date.now(),'year'),/invalid_selection/,'CAD gibt es nicht mehr');
+ a.throws(()=>policy.checkoutQuote(plan,'CAD',Date.now(),'month'),/invalid_selection/,'CAD gibt es nicht mehr');
  // Dollar-Jahreslizenz (14.12.2026); der Server gibt sie nur mit dem Dollar-Schalter frei.
  a.equal(policy.checkoutQuote(plan,'USD',Date.now(),'year').amount,plan==='professional'?99900:239900,'USD Jahr');
 }

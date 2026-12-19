@@ -23,7 +23,9 @@ Deno.serve(handle(async (req) => {
   const decimals = decimalsFor(asset, network);
   if (decimals === null) throw new HttpError(400, "invalid_coin");
   const lang = body.lang === "en" ? "en" : "de";
-  const currency = checkoutCurrency(body.currency);
+  const requested = checkoutCurrency(body.currency);
+  if (requested !== "eur" && requested !== "usd") throw new HttpError(409, "currency_unavailable"); // Krypto nur in Euro und Dollar (Kraken-Kurse)
+  const currency: "eur" | "usd" = requested;
   await rateLimit(req, "crypto_checkout", 10, 600);
   const user = await userFrom(req);
   const confirmed = !!user?.email_confirmed_at;
