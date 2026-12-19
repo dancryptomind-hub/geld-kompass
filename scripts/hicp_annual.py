@@ -74,6 +74,51 @@ def fetch_us():
     with urlopen(Request(FRED_CSV, headers={'User-Agent': 'geld-kompass'}), timeout=30) as response:
         return annual_us(csv.DictReader(io.StringIO(response.read().decode('utf-8-sig'))))
 
+BLS_API = 'https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?annualaverage=true'
+
+def fetch_us_bls(prior):
+    # The unauthenticated API supplies recent official monthly and M13 annual observations.
+    # Preserve the previously verified older FRED history and the same 2015 scaling.
+    if prior.get('base') != '2015=100' or prior.get('index', {}).get('2025') != 135.83:
+        raise ValueError('official BLS fallback needs the verified history')
+    with urlopen(Request(BLS_API, headers={'User-Agent': 'geld-kompass'}), timeout=30) as response:
+        data = json.load(response)
+    if data.get('status') != 'REQUEST_SUCCEEDED':
+        raise ValueError('BLS request failed')
+    series, = data['Results']['series']
+    if series['seriesID'] != 'CUUR0000SA0':
+        raise ValueError('unexpected BLS series')
+    annual, monthly = {}, {}
+    for item in series['data']:
+        p, y, v = item['period'], item['year'], item['value']
+        if v == '-':
+            continue
+        value = float(v)
+        if not math.isfinite(value) or value <= 0 or len(y) != 4 or not y.isdigit():
+            raise ValueError('invalid BLS observation')
+        if p == 'M13':
+            annual[y] = value
+        elif p.startswith('M') and len(p) == 3 and p[1:].isdigit() and 1 <= int(p[1:]) <= 12:
+            monthly[y + '-' + p[1:]] = value
+    if 321.943 != annual.get('2025', 321.943) or not annual or not monthly:
+        raise ValueError('incomplete or unexpected BLS snapshot')
+    date = max(monthly)
+    base = 237.017  # official BLS annual US value for 2015
+    idx = {**prior['index'], **{k: round(v / base * 100, 2) for k, v in annual.items()}}
+    return {**prior, 'index': dict(sorted(idx.items())), 'latest_month': {'date': date, 'index': monthly[date]},
+            'source': 'U.S. Bureau of Labor Statistics · CPI-U (CUUR0000SA0)'}
+
+def current_us(prior):
+    def verify(us):
+        if us['latest_month']['date'] < prior.get('latest_month', {}).get('date', '') or max(us['index']) < max(prior.get('index') or {'0': None}):
+            raise ValueError('US series is older than the last verified snapshot')
+        return us
+    try:
+        return verify(fetch_us())
+    except Exception as e:
+        print('FRED US nicht nutzbar; amtlicher BLS-Ersatz:', e, file=sys.stderr)
+        return verify(fetch_us_bls(prior))
+
 path = Path('data/hicp_annual.json')
 previous = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
 res = {**previous, 'checked': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
@@ -82,11 +127,7 @@ for geo in ('DE', 'EA20', 'AT'):
     try: res[geo] = fetch(geo)
     except Exception as e: print('Fehler', geo, e, file=sys.stderr)
 try:
-    us = fetch_us()
-    prior = previous.get('US', {})
-    if us['latest_month']['date'] < prior.get('latest_month', {}).get('date', '') or max(us['index']) < max(prior.get('index') or {'0': None}):
-        raise ValueError('FRED series is older than the last verified snapshot')
-    res['US'] = us
+    res['US'] = current_us(previous.get('US', {}))
 except Exception as e:
     print('Fehler US (letzter bestätigter Stand bleibt erhalten):', e, file=sys.stderr)
 if 'DE' not in res: sys.exit('Keine Daten für DE')
