@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 19.12.2026 · Wise-Extras
+
+- `feat/wise-extras`: Wise-Box (`fx`) in der Android-App (Play) ausgeblendet, bis Wise die App bestätigt; jeder Wise-Link trägt die Seite als Partnerize-`pubref` (z. B. `rechner-eur-in-gbp`). Ersetzt PR #125 (doppelt zu #128).
+- Geprüft: `node --check partner.js`, `scripts/csp.py --check`, Render-Test für 5 Fälle (UK, DE, TH, Play, App). Nächster Schritt: GitHub-Prüfungen, Merge, danach in Partnerize Klicks je pubref ansehen.
+
 ## 19.12.2026 · Immobilienfinanzierung und Miet-Cashflow
 
 - PR #124: DE/EN-Rechner mit separater Restschuld und Gesamttilgungsdauer, Zins-/Tilgungsanteil, verzögerter Miete und Stress-Szenario. Die bestehenden White-Label-Angebote führen 12 Rechner; Immobilienfinanzierung ist in beiden Sprachen auswählbar, inklusive rechnender Vorschau und Embed-Code. Preise, Checkout und Voraussetzungen unverändert. Kein Akademie-Rollout in diesem PR.
