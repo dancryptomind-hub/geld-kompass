@@ -29,6 +29,7 @@
 .property-calc #property-error{color:var(--bad)}
 .property-calc h2,.property-calc h3{margin-top:20px}
 @media(max-width:560px){.property-calc .grid{grid-template-columns:minmax(0,1fr)}}
+.property-calc .res b,main.wrap > h1{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -63,7 +64,7 @@
 <div><span>Total acquisition cost</span><b id="capital">–</b></div>
 <div><span>Equity used</span><b id="equity-used">–</b></div>
 <div><span>Mortgage amount</span><b id="loan">–</b></div>
-<div><span>First-month payment</span><b id="payment">–</b></div>
+<div id="big"><span>First-month payment</span><b id="payment">–</b></div>
 <div><span>First-month interest</span><b id="interest">–</b></div>
 <div><span>First-month principal</span><b id="principal">–</b></div>
 <div><span>First-month cash flow</span><b id="cash1">–</b></div>
