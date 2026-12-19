@@ -206,7 +206,13 @@ def main():
                 infl[geo] = cand
             if ann:
                 idx = annual(series)
-                if len(idx) > 10:
+                prev = ann.get(geo) or {}
+                old_idx = prev.get("index") or {}
+                # Nie eine geprüfte oder längere Reihe durch eine lückenhafte ersetzen (z. B. BLS-Ersatz mit
+                # nur einem Jahrzehnt). USA pflegt hicp_annual.py mit Prüfung gegen die amtlichen BLS-Werte.
+                verified_us = geo == "US" and "latest_month" in prev
+                newer = not old_idx or (max(idx) >= max(old_idx) and len(idx) >= len(old_idx))
+                if len(idx) > 10 and newer and not verified_us:
                     ann[geo] = dict(index=idx, base="2015=100", url=url, source=source, updated=NOW)
         except Exception as e:
             errors.append(f"{geo}: {e}")
