@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const MAX_MONEY = 1000000000;
+  const PAYOFF_LIMIT_MONTHS = 1200;
   const keys = ['price','equity','buyCosts','annualRate','initialRepayment','years',
     'rent','rentStart','ownerCosts','propertyTax','rentTax','stressRate','stressDelay'];
   function check(x) {
@@ -27,12 +28,15 @@
     const entry = [];
     let firstYear = 0, totalInterest = 0;
     let payoffMonth = loan === 0 ? 0 : null;
-    for (let m = 1; m <= x.years * 12; ++m) {
+    const canRepay = contractPayment > Math.round(loan * monthlyRate);
+    const projectionMonths = x.years * 12;
+    for (let m = 1; m <= projectionMonths || (canRepay && payoffMonth === null && m <= PAYOFF_LIMIT_MONTHS); ++m) {
       const interest = Math.round(balance * monthlyRate);
       const payment = Math.min(contractPayment, balance + interest);
       const principal = payment - interest;
       balance -= principal;
       if (balance === 0 && payoffMonth === null) payoffMonth = m;
+      if (m > projectionMonths) continue;
       const rent = start > 0 && m >= start ? c(x.rent) : 0;
       const costs = c(x.ownerCosts) + c(x.propertyTax);
       const rentTax = rent > 0 ? c(x.rentTax) : 0;
@@ -43,7 +47,8 @@
         principal:principal/100, balance:balance/100, net:net/100});
     }
     const last = entry[entry.length - 1];
-    return {entry, payoffMonth, scheduledPayment:Math.min(contractPayment,loan+Math.round(loan*monthlyRate))/100,
+    const payoffStatus = !loan ? 'no-debt' : !canRepay ? 'no-amortization' : payoffMonth === null ? 'not-reached' : 'paid';
+    return {entry, payoffMonth, payoffStatus, scheduledPayment:Math.min(contractPayment,loan+Math.round(loan*monthlyRate))/100,
       remaining:last.balance, totalInterest:totalInterest/100, firstYear:firstYear/100,
       firstRented: x.rent > 0 && start > 0 ? entry[start-1] ?? null : null};
   }
@@ -56,7 +61,7 @@
     const stress = scenario(x,loan,x.annualRate+x.stressRate,x.rentStart > 0 ? x.rentStart+x.stressDelay : 0);
     return {acquisition:acquisition/100, usedEquity:usedEquity/100, loan:loan/100, base, stress};
   }
-  const api = {calculate, keys};
+  const api = {calculate, keys, PAYOFF_LIMIT_MONTHS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GKPropertyFinance = api;
 })(typeof globalThis === 'object' ? globalThis : this);
