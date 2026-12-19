@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 19.12.2026 · Wise-Partnerlink
+
+- `feat/wise-partnerlink-geo`: Partner-Platz `fx` in `partner.js` mit Wise belegt (Auswandern-Seite DE/EN und alle Währungsrechner mit `data-partner="fx"`), in der Android-App (Play) ausgeblendet, bis Wise die App bestätigt. Neue Weiterleitung `/go/wise/`: Land über `/cdn-cgi/trace` (eigene Domain), sonst Zeitzone; UK -> GBP-Kampagne, EU/EWR/Schweiz -> EUR, sonst USD, unbekannt -> EUR; `pubref` = Herkunftsseite.
+- Geprüft: `scripts/csp.py --check`, `node --check partner.js`, Länderlogik per Node-Test (9 Fälle). Nächster Schritt: GitHub-Prüfungen, nach Merge `/go/wise/` live aus UK/DE/US testen, in Partnerize Klicks je `pubref` ansehen.
+
 ## 15.12.2026 · App-Rechner
 
 - `codex/app-rechner-katalog` (`630835e`) ergänzt zehn Rechner in `/app/#calc` in DE/EN über vorhandene Rechner-Embeds. Der App-Währungsrechner mit TradingView deckt die Währungspaare ab. Der Dividenden-Kalender ist direkt verlinkt.
