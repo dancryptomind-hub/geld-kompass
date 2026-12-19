@@ -10,9 +10,7 @@ export function annualPrepayAmount(regularAmount,firstPayment=regularAmount){
 }
 export const WINDOWS = Object.freeze([
  {id:'black_friday_2026',start:'2026-11-26T23:00:00Z',end:'2026-12-07T23:00:00Z',label:'Black Friday',endDate:'07.12.2026',
-  title:{de:'Black-Friday-Angebot',en:'Black Friday offer'},badge:{de:'Black Friday',en:'Black Friday'}},
- {id:'christmas_2026',start:'2026-12-19T23:00:00Z',end:'2027-01-01T23:00:00Z',label:'Christmas Special',endDate:'01.01.2027',
-  title:{de:'Weihnachts-Angebot',en:'Christmas offer'},badge:{de:'Weihnachts-Edition',en:'Christmas Edition'}}
+  title:{de:'Black-Friday-Angebot',en:'Black Friday offer'},badge:{de:'Black Friday',en:'Black Friday'}}
 ]);
 export function offerAt(now) {
  const n=Number(now); if(!Number.isFinite(n)) throw new Error('invalid_time');

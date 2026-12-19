@@ -5,8 +5,8 @@ const at=s=>Date.parse(s);
 for(const [time,expected] of [
  ['2026-11-26T22:59:59.999Z',null],['2026-11-26T23:00:00.000Z','black_friday_2026'],
  ['2026-12-07T22:59:59.999Z','black_friday_2026'],['2026-12-07T23:00:00.000Z',null],
- ['2026-12-19T22:59:59.999Z',null],['2026-12-19T23:00:00.000Z','christmas_2026'],
- ['2027-01-01T22:59:59.999Z','christmas_2026'],['2027-01-01T23:00:00.000Z',null]])a.equal(offerAt(at(time))?.id||null,expected,time);
+ ['2026-12-19T22:59:59.999Z',null],['2026-12-19T23:00:00.000Z',null],
+ ['2027-01-01T22:59:59.999Z',null],['2027-01-01T23:00:00.000Z',null]])a.equal(offerAt(at(time))?.id||null,expected,time);
 for(const [cc,c] of Object.entries({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'CAD',US:'USD',AE:'USD',TH:'EUR',FR:'EUR'}))a.equal(currencyForCountry(cc),c);
 const expected={EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]};
 for(const [c,prices] of Object.entries(expected))for(const [i,p] of ['professional','business','agency'].entries()){
