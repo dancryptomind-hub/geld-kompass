@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 19.12.2026 · Wise-Partnerlink (cd/wise-partnerlink)
+
+- `partner.js`: Platz `fx` aktiv mit Wise (Partnerize, freigegeben 17.12.). Neuer Mechanismus `byRegion`: Link nach Zeitzone, Europe/London → GBP-Kampagne, EU-Länder und Schweiz → EUR, sonst USD (Dans Entscheidung 19.12.). Erscheint auf den 31 Seiten mit `data-partner="fx"` (DE und EN, App).
+- Geprüft: `node --check`, Rendertest mit 5 Zeitzonen und DE/EN, `python3 scripts/csp.py --check` OK. Nächster Schritt: nach Merge live auf einer Währungsrechner-Seite prüfen.
+
 ## 15.12.2026 · App-Rechner
 
 - `codex/app-rechner-katalog` (`630835e`) ergänzt zehn Rechner in `/app/#calc` in DE/EN über vorhandene Rechner-Embeds. Der App-Währungsrechner mit TradingView deckt die Währungspaare ab. Der Dividenden-Kalender ist direkt verlinkt.
