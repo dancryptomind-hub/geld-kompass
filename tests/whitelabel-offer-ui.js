@@ -103,7 +103,7 @@ module.exports = async function () {
       const v = await p.inputValue('#wlCurrency');
       const price = (await p.locator('[data-wl-price="professional"]').innerText()).replace(/\s+/g, ' ');
       check(v === cur, tz + ' ' + url + ': Währung ' + v + ' statt ' + cur);
-      if (cur === 'GBP') check(/£\s?79|79\s?£/.test(price), tz + ' ' + url + ': Preis nicht in Pfund (' + price + ')');
+      if (cur === 'GBP') check(/£\s?79([.,]95)?|79([.,]95)?\s?£/.test(price), tz + ' ' + url + ': Preis nicht in Pfund (' + price + ')');
       check(trace.length === 0, tz + ': Anfrage an nicht vorhandenen Länderdienst ' + trace[0]);
       check(errs.length === 0, tz + ' ' + url + ': JS-Fehler ' + errs[0]);
       await c.close();
