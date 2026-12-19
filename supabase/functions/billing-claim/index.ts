@@ -17,7 +17,7 @@ Deno.serve(handle(async (req) => {
     if (sub) {
       const r = await sql()`update billing.subscriptions set user_id = ${user.id}::uuid, updated_at = now()
         where stripe_subscription_id = ${sub} and user_id is null and status in ('trialing','active')
-          and price_lookup_key like 'gk_plus%' returning stripe_customer_id`;
+          and (price_lookup_key like 'gk_plus%' or price_lookup_key like 'gk_max%') returning stripe_customer_id`;
       if (r[0]) {
         claimed++;
         if (r[0].stripe_customer_id) await sql()`insert into billing.customers(user_id, stripe_customer_id) values (${user.id}::uuid, ${r[0].stripe_customer_id}) on conflict (user_id) do nothing`;

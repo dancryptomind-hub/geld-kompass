@@ -10,7 +10,7 @@ module.exports = async function () {
   const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_gast';
 
   async function open(path, signedIn, store, statusBody, reportedLicence) {
-    const c = await b.newContext({ serviceWorkers: 'block' });
+    const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
     if (store) await c.addInitScript(st => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); } }, store);
     const p = await c.newPage();
     p.calls = []; p.errs = [];
@@ -88,10 +88,6 @@ module.exports = async function () {
       const lonely = await open(path, true, { 'gk-wl-claim': SID });
       check(!(lonely.lic || []).some(x => x.body.action === 'claim'), path + ': Session-Nummer ohne Geheimnis darf nicht gesendet werden');
       check(back.errs.length === 0, path + ': JS-Fehler ' + back.errs);
-
-      // Wise ist seit 19.12.2026 ausgeblendet (Dan): kein sichtbarer Wise-Knopf.
-      const wise = await open(path, false);
-      check((await wise.locator('[data-wise]:visible').count()) === 0, path + ': Wise-Knopf sichtbar, obwohl ausgeblendet');
 
       const signed = await open(path, true);
       await signed.locator('[data-wl-inquiry="professional"]').click();

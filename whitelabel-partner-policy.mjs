@@ -3,13 +3,19 @@
 // Option B (Partner-Level-Freischaltung): Ein geworbener Partner ab konfiguriertem Kundenlevel schaltet 20 % ausschließlich für EIGENE neue Abschlüsse frei (nie rückwirkend, 0 % auf fremde Verkäufe).
 // Alle Geldbeträge werden in kleinsten Währungseinheiten (z. B. Cent / Pence) ohne Gleitkomma-Rundungsdrift gerechnet.
 
+// Wachstumsleiter (Dan, 12.12.2026): Zählt werden bestätigte Neukunden, App-Abo (Plus) und White-Label zusammen.
 export const PARTNER_TIERS = Object.freeze([
-  Object.freeze({ id: 'tier_1', minCustomers: 1, maxCustomers: 4, rateBps: 1000, percent: 10 }),
-  Object.freeze({ id: 'tier_2', minCustomers: 5, maxCustomers: 9, rateBps: 1200, percent: 12 }),
-  Object.freeze({ id: 'tier_3', minCustomers: 10, maxCustomers: 19, rateBps: 1500, percent: 15 }),
-  Object.freeze({ id: 'tier_4', minCustomers: 20, maxCustomers: 39, rateBps: 1800, percent: 18 }),
-  Object.freeze({ id: 'tier_5', minCustomers: 40, maxCustomers: null, rateBps: 2000, percent: 20 }),
+  Object.freeze({ id: 'tier_1', minCustomers: 1, maxCustomers: 25, rateBps: 1000, percent: 10 }),
+  Object.freeze({ id: 'tier_2', minCustomers: 26, maxCustomers: 50, rateBps: 1200, percent: 12 }),
+  Object.freeze({ id: 'tier_3', minCustomers: 51, maxCustomers: 100, rateBps: 1500, percent: 15 }),
+  Object.freeze({ id: 'tier_4', minCustomers: 101, maxCustomers: 250, rateBps: 1800, percent: 18 }),
+  Object.freeze({ id: 'tier_5', minCustomers: 251, maxCustomers: null, rateBps: 2000, percent: 20 }),
 ]);
+// Preise des App-Abos (Geld-Kompass Plus) in Cent; per Test gegen billing-config.js und den Katalog der Kasse geprüft.
+export const PLUS_PRICES_EUR = Object.freeze({ month: 595, year: 4995 });
+// White-Label darf empfehlen, wer mindestens Stufe 3 erreicht hat oder von Hand freigeschaltet wurde.
+export const WHITELABEL_MIN_TIER_INDEX = 3;
+
 
 /** @type {Readonly<{ enabled: boolean; unlockRateBps: number; minRecruitedQualifiedPartners: number; recruitedPartnerMinConfirmedCustomers: number }>} */
 export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
@@ -19,7 +25,7 @@ export const PARTNER_REFERRAL_UNLOCK = Object.freeze({
   recruitedPartnerMinConfirmedCustomers: 5,
 });
 
-export const PARTNER_TERMS_VERSION = '2026-12';
+export const PARTNER_TERMS_VERSION = '2026-12-j';
 export const PARTNER_TERMS_URLS = Object.freeze({
   de: '/partner-bedingungen/',
   en: '/partner-bedingungen/?lang=en',
@@ -31,7 +37,12 @@ export const PARTNER_POLICY = Object.freeze({
   scope: 'whitelabel',
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
-  allowedPlans: Object.freeze(['professional', 'business']),
+  // Wie viele bezahlte Rechnungen je Neukunde zählen (Standard): Monatsabo 3 Zahlungen, Jahresabo die erste Jahreszahlung.
+  maxPaidPayments: Object.freeze({ month: 3, year: 1, once: 1 }),
+  // Jahreszahlung: Provision auf wie viele Monatsanteile der Rechnung (12 = ganze Rechnung, 3 = nur ein Viertel).
+  yearlyCommissionBasisMonths: 12,
+  allowedPlans: Object.freeze(['plus', 'professional', 'business']),
+  whitelabelPlans: Object.freeze(['professional', 'business']),
   allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD']),
   tiers: PARTNER_TIERS,
   partnerReferralUnlock: PARTNER_REFERRAL_UNLOCK,
@@ -175,6 +186,59 @@ export function partnerDemoLink(partnerCode, lang = 'de', site = 'https://geld-k
   return `${base}${path}?ref=${encodeURIComponent(code)}`;
 }
 
+/** Währungen, für die eine automatische Auszahlung eingerichtet ist (Verfügbarkeit bestätigt Stripe; öffentliche Texte sagen dazu nichts Festes zu). */
+export const PAYOUT_CURRENCIES = Object.freeze(['EUR', 'GBP', 'USD']);
+
+/**
+ * Länder, in die Stripe Connect von einer US-Plattform auszahlen kann (grenzüberschreitende Auszahlungen: US, UK, EWR, CA, CH).
+ * Alle anderen Länder: keine automatische Auszahlung; freigegebene Beträge bleiben als Guthaben stehen.
+ */
+export const CONNECT_COUNTRIES = Object.freeze([
+  'US', 'CA', 'GB', 'CH',
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'IS', 'LI', 'NO',
+]);
+export function payoutRoute(countryRaw) {
+  const c = String(countryRaw || '').trim().toUpperCase();
+  return CONNECT_COUNTRIES.includes(c) ? 'connect' : 'manual';
+}
+
+/** Kampagnenname eines Partner-Links: klein geschrieben, nur a-z 0-9 _ -, höchstens 32 Zeichen; sonst null. */
+export function normalizeCampaign(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(s) ? s : null;
+}
+
+/**
+ * Empfehlungslink mit Kampagne. product: 'plus' (App) oder 'whitelabel' (Einbinden-Seite).
+ * @param {string} partnerCode
+ * @param {string} [product]
+ * @param {string|null} [campaign]
+ * @param {string} [lang]
+ * @param {string} [site]
+ */
+export function partnerCampaignLink(partnerCode, product = 'plus', campaign = null, lang = 'de', site = 'https://geld-kompass.com') {
+  const code = normalizePartnerCode(partnerCode);
+  if (!code) throw new Error('invalid_partner_code');
+  const camp = campaign ? normalizeCampaign(campaign) : null;
+  if (campaign && !camp) throw new Error('invalid_campaign');
+  const base = String(site || 'https://geld-kompass.com').replace(/\/+$/, '');
+  const path = product === 'whitelabel' ? (lang === 'en' ? '/en/embed/' : '/einbinden/') : '/app/';
+  const q = [];
+  if (product !== 'whitelabel' && lang === 'en') q.push('lang=en');
+  q.push('ref=' + encodeURIComponent(code));
+  if (camp) q.push('c=' + encodeURIComponent(camp));
+  return `${base}${path}?${q.join('&')}`;
+}
+
+/** Empfehlungslink für das App-Abo (Geld-Kompass Plus). */
+export function partnerAppLink(partnerCode, lang = 'de', site = 'https://geld-kompass.com') {
+  const code = normalizePartnerCode(partnerCode);
+  if (!code) throw new Error('invalid_partner_code');
+  const base = String(site || 'https://geld-kompass.com').replace(/\/+$/, '');
+  return `${base}/app/?${lang === 'en' ? 'lang=en&' : ''}ref=${encodeURIComponent(code)}`;
+}
+
 export function normalizeEmail(raw) {
   const s = String(raw || '').trim().toLowerCase();
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? s : null;
@@ -276,6 +340,64 @@ export function calculateRefundAdjustmentMinor({
 export function isEligibleBillingMonth(monthIndex, maxMonths = PARTNER_POLICY.maxPaidBillingMonths) {
   const m = Math.trunc(Number(monthIndex) || 0);
   return m >= 1 && m <= maxMonths;
+}
+
+/** Stufe (1 bis 5) eines Partners nach bestätigten Neukunden; ohne Kunden gilt Stufe 1. */
+export function partnerStageNumber(confirmedCustomers, tiers = PARTNER_TIERS) {
+  const n = Math.max(1, Math.floor(Number(confirmedCustomers) || 0));
+  const idx = tiers.findIndex((t) => n >= t.minCustomers && (t.maxCustomers === null || n <= t.maxCustomers));
+  return idx < 0 ? 1 : idx + 1;
+}
+
+/** White-Label empfehlen: ab Stufe 3 oder durch Freischaltung von Hand (Admin). App-Abo (Plus) ist immer erlaubt. */
+export function canReferWhiteLabel({ confirmedCustomersCount = 0, adminUnlocked = false } = {}) {
+  return adminUnlocked === true || partnerStageNumber(confirmedCustomersCount) >= WHITELABEL_MIN_TIER_INDEX;
+}
+
+/**
+ * Zählt diese bezahlte Rechnung für die Provision?
+ * Standard begrenzt (Monat: 3 Zahlungen, Jahr: 1 Zahlung). Bei "lebenslang" zählt jede bezahlte Rechnung,
+ * solange das Abo zahlt; Erstattung und Chargeback buchen danach zurück.
+ */
+export function isEligiblePayment({ interval = 'month', paymentNumber = 1, lifetime = false } = {}) {
+  if (interval !== 'month' && interval !== 'year' && interval !== 'once') return false;
+  const n = Math.trunc(Number(paymentNumber) || 0);
+  if (n < 1) return false;
+  return lifetime === true || n <= PARTNER_POLICY.maxPaidPayments[interval];
+}
+
+/** Einmalpakete (App-Abo Plus, 5/10 Jahre): einmalige Provision auf den Netto-Kaufbetrag. */
+/* Max 5/10 Jahre (Dan, 18.12.2026): gleiche Provision wie die Plus-Pässe. */
+export const ONE_TIME_PASSES = Object.freeze(['plus_5y', 'plus_10y', 'max_5y', 'max_10y']);
+/** Zusatzprodukte (Dan 13.12.2026): Arbeitsbuch und Freiheits-Report bringen dem Partner eine einmalige Provision wie die Pässe. */
+export const ADD_ON_ITEMS = Object.freeze(['workbook', 'report']);
+export const ONE_TIME_ITEMS = Object.freeze([...ONE_TIME_PASSES, ...ADD_ON_ITEMS]);
+export const isOneTimeItem = (item) => ONE_TIME_ITEMS.includes(String(item));
+/** Vermerk in der Buchung je Produkt. */
+/** Zählt der Kauf für den Stufenaufstieg? Arbeitsbuch und Report: nein (nur Provision). */
+export const countsForTier = (item) => !ADD_ON_ITEMS.includes(String(item));
+export const oneTimeNote = (item) => (item === 'workbook' ? 'Arbeitsbuch' : item === 'report' ? 'Freiheits-Report' : 'Einmalpaket');
+
+/**
+ * Netto eines Einmalkaufs: bezahlter Betrag minus Umsatzsteuer minus Zahlungsgebühr des Anbieters (Stripe), nie unter 0.
+ * Krypto hat keine Anbieter-Gebühr und keine berechnete Steuer (fee = 0, tax = 0).
+ */
+/** @param {{amountMinor?: number, taxMinor?: number, feeMinor?: number}} [p] */
+export function oneTimeNetMinor({ amountMinor, taxMinor = 0, feeMinor = 0 } = {}) {
+  const gross = Math.trunc(Number(amountMinor) || 0);
+  if (gross <= 0) return { eligible: false, reason: 'zero_amount_paid', grossMinor: 0, taxMinor: 0, feeMinor: 0, netMinor: 0 };
+  const tax = Math.min(gross, Math.max(0, Math.trunc(Number(taxMinor) || 0)));
+  const fee = Math.min(gross - tax, Math.max(0, Math.trunc(Number(feeMinor) || 0)));
+  const net = gross - tax - fee;
+  return { eligible: net > 0, reason: net > 0 ? null : 'zero_net_revenue', grossMinor: gross, taxMinor: tax, feeMinor: fee, netMinor: net };
+}
+
+/** Basis der Provision einer Rechnung: Monat = ganze Netto-Summe, Jahr = Netto-Summe mal Monatsanteil/12. */
+export function commissionBasisMinor(netMinor, interval = 'month') {
+  const net = Math.max(0, Math.trunc(Number(netMinor) || 0));
+  if (interval !== 'year') return net; // Monat und Einmalpaket: ganzer Netto-Betrag
+  const months = Math.min(12, Math.max(1, Math.trunc(PARTNER_POLICY.yearlyCommissionBasisMonths)));
+  return Math.round((net * months) / 12);
 }
 
 export function reviewEligibleAt(firstPaidAtMs, reviewHoldDays = PARTNER_POLICY.reviewHoldDays) {

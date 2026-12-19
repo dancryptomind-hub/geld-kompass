@@ -1,3 +1,7 @@
+// Jahreslizenz (Dan, 11.12.2026): EUR, dazu USD hinter dem Dollar-Schalter (14.12.2026), normales Stripe-Abo mit jährlicher Abbuchung, jederzeit kündbar.
+// Pfund und Franken (Dan, 19.12.2026): dieselbe Zahl wie Euro. Agency & Reseller wird nie automatisch verkauft.
+export const ANNUAL_PRICES = Object.freeze({EUR:Object.freeze({professional:89995,business:219995}),GBP:Object.freeze({professional:89995,business:219995}),CHF:Object.freeze({professional:89995,business:219995}),USD:Object.freeze({professional:99995,business:239995})});
+export const INTERVALS = Object.freeze(['month','year']);
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
 export const MARKETS = Object.freeze({EUR:[7995,19995,39995],GBP:[7995,19995,39995],CHF:[7995,19995,39995],USD:[8995,21995,44995]});
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
@@ -16,12 +20,15 @@ export function offerAt(now) {
  const n=Number(now); if(!Number.isFinite(n)) throw new Error('invalid_time');
  return WINDOWS.find(w=>n>=Date.parse(w.start)&&n<Date.parse(w.end))||null;
 }
+// Währung nach Land (Dan, 19.12.2026): Euro für die EU (dazu Deutschland und Österreich), Pfund für UK, Franken für die Schweiz, Dollar für alle anderen.
+export const EU_COUNTRIES = Object.freeze(['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GR','HR','HU','IE','IT','LT','LU','LV','MT','NL','PL','PT','RO','SE','SI','SK']);
 export function currencyForCountry(country){
- return ({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'USD',US:'USD',AE:'USD'})[String(country||'').toUpperCase()]||'EUR';
+ const c=String(country||'').toUpperCase();
+ return c==='GB'?'GBP':c==='CH'?'CHF':EU_COUNTRIES.includes(c)?'EUR':'USD';
 }
 export function catalog(now=Date.now()) {
  const offer=offerAt(now);
- return {version:1,generatedAt:new Date(now).toISOString(),validUntil:new Date(Math.min(now+60000,offer?Date.parse(offer.end):Infinity)).toISOString(),prices:MARKETS,taxBehavior:'inclusive',checkoutEnabled:false,
+ return {version:1,generatedAt:new Date(now).toISOString(),validUntil:new Date(Math.min(now+60000,offer?Date.parse(offer.end):Infinity)).toISOString(),prices:MARKETS,annualPrices:ANNUAL_PRICES,taxBehavior:'inclusive',checkoutEnabled:false,
  offer:offer?{...offer,currency:'EUR',plan:'professional',amount:PROFESSIONAL_EUR_OFFER_AMOUNT,regularAmount:MARKETS.EUR[0],monthlyPayments:OFFER_DISCOUNT_PAYMENTS,timezone:OFFER_TIMEZONE}:null};
 }
 export function quote(plan,currency,now=Date.now()) {
@@ -30,14 +37,28 @@ export function quote(plan,currency,now=Date.now()) {
  const offer=plan==='professional'&&currency==='EUR'?offerAt(now):null;
  return {plan,currency,regularAmount:regular,amount:offer?PROFESSIONAL_EUR_OFFER_AMOUNT:regular,discountPayments:offer?OFFER_DISCOUNT_PAYMENTS:0,from:plan==='agency',taxBehavior:'inclusive',offer};
 }
-export function checkoutQuote(plan,currency,now=Date.now()) {
- if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency))throw new Error('invalid_selection');
- const q=quote(plan,currency,now);
- return {plan,currency,amount:q.amount,regularAmount:q.regularAmount,discountPayments:q.discountPayments,taxBehavior:q.taxBehavior,offer:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_monthly_${currency.toLowerCase()}`};
+export function checkoutQuote(plan,currency,now=Date.now(),interval='month') {
+ if(!['professional','business'].includes(plan)||!Object.hasOwn(MARKETS,currency)||!INTERVALS.includes(interval))throw new Error('invalid_selection');
+ const yearly=interval==='year';
+ if(yearly&&!ANNUAL_PRICES[currency]?.[plan])throw new Error('invalid_selection');
+ // Die Aktion gilt nur für den ersten Monat eines Monatsabos, nie für die Jahreslizenz.
+ const q=yearly?null:quote(plan,currency,now);
+ const regularAmount=yearly?ANNUAL_PRICES[currency][plan]:q.regularAmount;
+ return {plan,currency,interval,amount:yearly?regularAmount:q.amount,regularAmount,discountPayments:yearly?0:q.discountPayments,taxBehavior:'inclusive',offer:yearly?null:q.offer,domainLimit:plan==='professional'?3:10,product:`gk_whitelabel_${plan}`,lookup:`gk_whitelabel_${plan}_${yearly?'yearly':'monthly'}_${currency.toLowerCase()}`};
 }
-// Explicit allowlist: foreign subscriptions must never be imported into private Plus.
-export function isPrivatePlusSubscription(sub){
+// Explicit allowlist: foreign subscriptions must never be imported into private Plus/Max.
+// Preis-Schlüssel je Stufe. Die alten Plus-Schlüssel (4,99 € / 39 €) bleiben gültig, damit laufende Abos Plus behalten.
+export const APP_SUB_LOOKUPS = Object.freeze({
+ plus:Object.freeze(['gk_plus_monthly_eur','gk_plus_yearly_eur',...['eur','gbp','chf','usd'].flatMap(c=>['gk_plus_monthly_v2_'+c,'gk_plus_yearly_v2_'+c])]),
+ max:Object.freeze(['eur','gbp','chf','usd'].flatMap(c=>['gk_max_monthly_'+c,'gk_max_yearly_'+c]))
+});
+export const lookupTier = (lookup) => APP_SUB_LOOKUPS.max.includes(lookup) ? 'max' : APP_SUB_LOOKUPS.plus.includes(lookup) ? 'plus' : null;
+export function appSubscriptionTier(sub){
  const items=sub?.items?.data;
- return Array.isArray(items)&&items.length===1&&['gk_plus_monthly_eur','gk_plus_yearly_eur','gk_plus_monthly_v2_eur','gk_plus_yearly_v2_eur'].includes(items[0]?.price?.lookup_key)&&
- (typeof items[0].price.product==='string'?items[0].price.product:items[0].price.product?.id)==='gk_plus';
+ if(!Array.isArray(items)||items.length!==1)return null;
+ const tier=lookupTier(items[0]?.price?.lookup_key);
+ const product=typeof items[0]?.price?.product==='string'?items[0].price.product:items[0]?.price?.product?.id;
+ return tier&&product===(tier==='max'?'gk_max':'gk_plus')?tier:null;
 }
+// Name aus der Zeit vor Max: meint jedes private App-Abo (Plus oder Max).
+export const isPrivatePlusSubscription = (sub) => appSubscriptionTier(sub)!==null;
