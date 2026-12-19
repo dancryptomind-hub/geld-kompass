@@ -5,7 +5,7 @@ import { btcTxToTransfer, contractsFor, evmLogToTransfer, NETWORKS, solanaTxToTr
 // wird dieselbe Abfrage bei der nächsten versucht. Ein eigenes Secret CRYPTO_RPC_<NETZ> steht immer vorn.
 const FALLBACK_RPCS: Partial<Record<Network, string[]>> = {
   ethereum: ["https://eth.drpc.org", "https://1rpc.io/eth", "https://eth.llamarpc.com"],
-  bsc: ["https://bsc.drpc.org", "https://1rpc.io/bnb", "https://binance.llamarpc.com"],
+  bsc: ["https://bsc.drpc.org", "https://bsc-mainnet.public.blastapi.io"],
   optimism: ["https://optimism.drpc.org", "https://mainnet.optimism.io"],
   base: ["https://base.drpc.org", "https://mainnet.base.org"],
   solana: [],
@@ -44,6 +44,7 @@ export async function latestBlock(network: Exclude<Network, "bitcoin" | "solana"
 // BNB Chain hat sehr kurze Blockzeiten, darum größere Abschnitte; zu große Abschnitte werden halbiert.
 const CHUNK: Partial<Record<Network, number>> = { bsc: 5000 };
 const MIN_CHUNK = 250;
+const LOOKBACK: Partial<Record<Network, number>> = { bsc: 12_000 };
 const pad = (addr: string) => "0x" + addr.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
 /** ERC-20-Eingänge an unsere Adresse ab fromBlock. Gibt auch zurück, bis wohin sicher gelesen wurde. */
@@ -52,8 +53,10 @@ export async function evmTransfers(network: Exclude<Network, "bitcoin" | "solana
   const contracts = [...contractsFor("USDT", network), ...contractsFor("USDC", network)];
   const out: Transfer[] = [];
   const nowMs = Date.now();
-  // Höchstens ~24 Stunden zurück, damit ein einzelner Lauf nicht ausufert.
-  const start = Math.max(fromBlock, latest - 120_000);
+  // Höchstens ~24 Stunden zurück, damit ein einzelner Lauf nicht ausufert. BNB Chain: öffentliche
+  // Schnittstellen liefern nur die jüngste Log-Historie ("pruned history unavailable"), darum dort nur
+  // die letzten ~1,5 Stunden; das deckt das Zahlungsfenster (60 Minuten) ab, der Lauf kommt alle 2 Minuten.
+  const start = Math.max(fromBlock, latest - (LOOKBACK[network] ?? 120_000));
   let chunk = CHUNK[network] ?? 2000;
   for (let from = start; from <= latest;) {
     const to = Math.min(latest, from + chunk - 1);
