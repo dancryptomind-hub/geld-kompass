@@ -38,6 +38,12 @@ BUNDLES = {
     )),
 }
 
+# Public-site chrome mirrors the English Embed page and reuses its shared styles.
+CANONICAL_CHROME = {"espresa", "segic", "member-benefits-au"}
+CANONICAL_HEADER = '<header class="top gk-chrome"><div class="wrap"><a class="logo" href="/?lang=en"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Money <span>Compass</span> <span class="pro">Pro</span></b></a><nav><a href="/en/calculators/">Calculators</a><a href="/en/embed/?lang=en">Embed</a><a href="/en/expat-money-app/">Expats & nomads</a><a class="navapp" href="/app/?lang=en"><span class="l">Open app</span><span class="s">App</span></a></nav></div></header>'
+CANONICAL_FOOTER = '<footer class="gk-foot"><div class="wrap"><nav><a href="/en/calculators/">Calculators</a><a href="/en/embed/?lang=en">Licensing overview</a><a href="/en/expat-money-app/">Expats & nomads</a><a href="/en/workbook/">Workbook</a><a href="/impressum/?lang=en">Legal notice</a><a href="/datenschutz/?lang=en">Privacy notice</a><a href="/agb/?lang=en">Terms</a><a href="/werbung/?lang=en">Advertising</a><a href="https://geld-kompass.com/go/whatsapp/" target="_blank" rel="noopener">WhatsApp</a></nav><p>Money Compass Pro · © FreedomByDan · General financial education, not investment, tax or legal advice. All calculations are model calculations.</p></div></footer>'
+
+
 def main():
     for partner, (lang, currency, eyebrow, demos) in BUNDLES.items():
         de = lang == "de"
@@ -89,6 +95,45 @@ def main():
 </body>
 </html>
 '''
+            if partner in CANONICAL_CHROME:
+                html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>{h(title)} | {brand}</title>
+<link rel="stylesheet" href="/rechner/rechner.css">
+<link rel="stylesheet" href="/visuals.css?v20261104a">
+<script src="/visuals.js?v20261104a"></script>
+<link rel="stylesheet" href="/ui.css?v=1">
+<script defer src="/embed.js"></script>
+</head>
+<body data-page-lang="en">
+{CANONICAL_HEADER}
+<main class="wrap">
+  <div class="eyebrow">White-label preview · {currency}</div>
+  <section aria-labelledby="demo-heading">
+    <p class="note">{h(eyebrow)}</p>
+    <h1 id="demo-heading">{h(title)}</h1>
+    <p class="lead">{h(scenario)}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+      <a class="btn pri" href="{h(contact, quote=True)}">Request an installation preview</a>
+      <a class="btn" href="../{other[0]}/">Try the second calculator</a>
+    </div>
+  </section>
+  <section class="card" aria-label="{h(label, quote=True)}">
+    <iframe data-gk src="{h(frame, quote=True)}" title="{h(label, quote=True)}" width="1000" height="{height}" style="display:block;width:100%;max-width:100%;border:0" referrerpolicy="no-referrer"></iframe>
+  </section>
+  <p class="note">This is the standard calculator preview. Branded installation is available by licence. Use fictional figures only.
+    <a href="{h(frame, quote=True)}" target="_blank" rel="noopener noreferrer">Open calculator separately</a>.
+  </p>
+</main>
+{CANONICAL_FOOTER}
+</body>
+</html>
+'''
+
             path = ROOT / target
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(build(target, html), encoding="utf-8")
