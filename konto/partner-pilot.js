@@ -311,11 +311,10 @@
     // Interaktiver Provisionsrechner + 12-Monats-SVG-Diagramm (exakte Cent-Rechnung, 3-Monats-Deckel, Staffel/Option B)
     (function renderSimulator() {
       var WL_PRICES = {
-        EUR: { professional: 7900, business: 19900 },
-        GBP: { professional: 7900, business: 19900 },
-        CHF: { professional: 7900, business: 19900 },
-        USD: { professional: 8900, business: 21900 },
-        CAD: { professional: 11900, business: 29900 },
+        EUR: { professional: 7995, business: 19995 },
+        GBP: { professional: 7995, business: 19995 },
+        CHF: { professional: 7995, business: 19995 },
+        USD: { professional: 8995, business: 21995 },
       };
       var simTiers = (policy.tiers && policy.tiers.length) ? policy.tiers : [
         { minCustomers: 1, maxCustomers: 4, rateBps: 1000 },
@@ -420,7 +419,7 @@
       var lCur = el('label', null, T('Währung', 'Currency'));
       var sCur = el('select');
       sCur.id = 'gkSimCurrency';
-      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+      ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
         var o = document.createElement('option');
         o.value = c;
         o.textContent = c;
@@ -486,7 +485,8 @@
 
       function fmtCompactMoney(minor, cur) {
         try {
-          return new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format((Number(minor) || 0) / 100);
+          const d = (Number(minor) || 0) % 100 ? 2 : 0;
+          return new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format((Number(minor) || 0) / 100);
         } catch (e) { return Math.round((Number(minor) || 0) / 100) + ' ' + cur; }
       }
 
@@ -954,7 +954,7 @@
 
     var lCur = el('label', null, T('Währung', 'Currency'));
     var sCur = el('select'); sCur.id = 'gkPayoutCurrency'; sCur.required = true;
-    ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+    ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
       var o = document.createElement('option'); o.value = c; o.textContent = c; sCur.append(o);
     });
     lCur.append(sCur);
@@ -1069,7 +1069,7 @@
       var sCsvCur = el('select'); sCsvCur.id = 'gkCsvCurrency';
       var optAllC = document.createElement('option'); optAllC.value = 'ALL'; optAllC.textContent = T('Alle Währungen', 'All currencies');
       sCsvCur.append(optAllC);
-      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+      ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
         var o = document.createElement('option'); o.value = c; o.textContent = c; sCsvCur.append(o);
       });
       lCsvCur.append(sCsvCur);

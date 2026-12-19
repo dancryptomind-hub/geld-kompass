@@ -5,11 +5,11 @@ function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSO
 
 Deno.test("Katalog: nur eigene Einträge, keine Prototyp-Namen", () => {
   for (const bad of ["constructor", "__proto__", "toString", "hasOwnProperty", "", null, 5, {}]) eq(catalogItem(bad), null, "akzeptiert " + String(bad));
-  eq(catalogItem("plus_monthly")?.c.amount, 499, "Preis Plus Monat");
-  eq(catalogItem("plus_yearly")?.c.amount, 3900, "Preis Plus Jahr");
-  eq(catalogItem("plus_5y")?.c.amount, 14900, "Preis Plus 5 Jahre");
-  eq(catalogItem("plus_10y")?.c.amount, 24900, "Preis Plus 10 Jahre");
-  eq(catalogItem("workbook")?.c.amount, 999, "Preis Arbeitsbuch");
+  eq(catalogItem("plus_monthly")?.c.amount, 595, "Preis Plus Monat");
+  eq(catalogItem("plus_yearly")?.c.amount, 4995, "Preis Plus Jahr");
+  eq(catalogItem("plus_5y")?.c.amount, 14995, "Preis Plus 5 Jahre");
+  eq(catalogItem("plus_10y")?.c.amount, 24995, "Preis Plus 10 Jahre");
+  eq(catalogItem("workbook")?.c.amount, 995, "Preis Arbeitsbuch");
 });
 
 Deno.test("JSON-Körper: Größenlimit und nur Objekte", async () => {
@@ -44,7 +44,7 @@ Deno.test('Rabatt verwendet das tatsächlich zum Preis gehörende Produkt', asyn
 
 Deno.test('Vorhandener Arbeitsbuch-Preis muss 9,99 EUR inklusive Steuer sein', async () => {
  const {ensurePrice}=await import('./billing.ts');
- const base={id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:999,tax_behavior:'inclusive',recurring:null};
+ const base={id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:995,tax_behavior:'inclusive',recurring:null};
  const fake=(p:unknown)=>({prices:{list:async()=>({data:[p]})}} as never);
  eq(await ensurePrice('workbook',fake(base)),'price_existing','korrekter Preis');
  for(const p of [{...base,currency:'usd'},{...base,unit_amount:1999},{...base,tax_behavior:'exclusive'},{...base,recurring:{interval:'month'}}]){

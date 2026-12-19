@@ -107,12 +107,12 @@ export const PRODUCTS: Record<string, { name: string; description: string; tax_c
   gk_freedom_report: { name: "Freiheits-Report (PDF)", description: "Dein persönlicher Report aus deinen Geld-Kompass-Zahlen, erstellt auf deinem Gerät.", tax_code: "txcd_10701411" },
 };
 export const CATALOG: Record<string, { lookup: string; product: string; amount: number; interval?: "month" | "year"; mode: "subscription" | "payment"; needsUser: boolean; enabledEnv?: string }> = {
-  plus_monthly: { lookup: "gk_plus_monthly_eur", product: "gk_plus", amount: 499, interval: "month", mode: "subscription", needsUser: true },
-  plus_yearly: { lookup: "gk_plus_yearly_eur", product: "gk_plus", amount: 3900, interval: "year", mode: "subscription", needsUser: true },
-  plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14900, mode: "payment", needsUser: true },
-  plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24900, mode: "payment", needsUser: true },
-  workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 999, mode: "payment", needsUser: false },
-  report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1499, mode: "payment", needsUser: false },
+  plus_monthly: { lookup: "gk_plus_monthly_v2_eur", product: "gk_plus", amount: 595, interval: "month", mode: "subscription", needsUser: true },
+  plus_yearly: { lookup: "gk_plus_yearly_v2_eur", product: "gk_plus", amount: 4995, interval: "year", mode: "subscription", needsUser: true },
+  plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14995, mode: "payment", needsUser: true },
+  plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24995, mode: "payment", needsUser: true },
+  workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 995, mode: "payment", needsUser: false },
+  report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1495, mode: "payment", needsUser: false },
 };
 
 export async function ensurePrice(item: keyof typeof CATALOG, s: Stripe = stripe()): Promise<string> {

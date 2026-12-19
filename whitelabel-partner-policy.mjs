@@ -32,7 +32,7 @@ export const PARTNER_POLICY = Object.freeze({
   reviewHoldDays: 30,
   maxPaidBillingMonths: 3,
   allowedPlans: Object.freeze(['professional', 'business']),
-  allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD', 'CAD']),
+  allowedCurrencies: Object.freeze(['EUR', 'GBP', 'CHF', 'USD']),
   tiers: PARTNER_TIERS,
   partnerReferralUnlock: PARTNER_REFERRAL_UNLOCK,
 });

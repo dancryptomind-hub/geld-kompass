@@ -18,7 +18,7 @@ function partnerRefCode(){
 }
 partnerRefCode();
 const authClient=window.supabase&&account.url&&account.key?window.supabase.createClient(account.url,account.key,{auth:{storageKey:'gk.account.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}}):null;
-function money(amount,cur){return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,maximumFractionDigits:0}).format(amount/100);}
+function money(amount,cur){const d=amount%100?2:0;return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,minimumFractionDigits:d,maximumFractionDigits:d}).format(amount/100);}
 // Letzte gültige Minute des Fensters in Genfer Zeit, z. B. „7. Dezember 2026, 23:59 Uhr“.
 function offerEnd(o){const d=new Date(Date.parse(o.end)-60000);return new Intl.DateTimeFormat(EN?'en-GB':'de-DE',{timeZone:OFFER_TIMEZONE,day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(',',EN?' at':',')+(EN?'':' Uhr');}
 function offerTexts(o){
@@ -37,7 +37,7 @@ function render(){
   }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
  // Wise (EUR): Einmalzahlung für 12 Monate zum festen Jahrespreis.
  document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise;
-  const total=plan==='professional'?89900:219900; // Jahrespreis laut Preisliste vom 19.12.2026
+  const total=plan==='professional'?89995:219995; // Jahrespreis laut PREISLISTE (,95)
   btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
  document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
  box.hidden=!live;

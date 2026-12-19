@@ -30,7 +30,7 @@ export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  if(!Array.isArray(items)||items.length!==1)return null;
  const item=items[0],price=item.price||{},product=typeof price.product==='string'?price.product:price.product?.id;
  const lookup=`gk_whitelabel_${plan}_monthly_${String(price.currency||'').toLowerCase()}`;
- if(!['eur','gbp','chf','usd','cad'].includes(String(price.currency||'').toLowerCase())||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
+ if(!['eur','gbp','chf','usd'].includes(String(price.currency||'').toLowerCase())||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
  const status=({active:'active',trialing:'active',past_due:'past_due',unpaid:'past_due',paused:'suspended',canceled:'cancelled',incomplete:'pending',incomplete_expired:'cancelled'} as Record<string,string>)[sub.status||''];
  if(!status)return null;
  return {plan,userId,domainLimit:plan==='professional'?3:10,status,currency:String(price.currency).toUpperCase(),lookup,currentPeriodEnd:item.current_period_end||null,cancelAtPeriodEnd:!!sub.cancel_at_period_end};
