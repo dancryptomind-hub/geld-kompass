@@ -206,8 +206,12 @@ def main():
                 infl[geo] = cand
             if ann:
                 idx = annual(series)
-                if len(idx) > 10:
-                    ann[geo] = dict(index=idx, base="2015=100", url=url, source=source, updated=NOW)
+                prev = ann.get(geo) or {}
+                prev_max = max(prev.get("index") or {"0": None})
+                # Nie eine kürzere oder ältere Reihe über den letzten geprüften Stand schreiben
+                # (am 19.12.2026 hat ein Teil-Abruf die US-Reihe auf 1997–2016 gekürzt).
+                if len(idx) > 10 and max(idx) >= prev_max and len(idx) >= len(prev.get("index") or {}):
+                    ann[geo] = {**prev, **dict(index=idx, base="2015=100", url=url, source=source, updated=NOW)}
         except Exception as e:
             errors.append(f"{geo}: {e}")
     MARKETS.write_text(json.dumps(markets, ensure_ascii=False, indent=1), encoding="utf-8")
