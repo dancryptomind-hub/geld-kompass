@@ -132,7 +132,17 @@ const assert = require('node:assert/strict');
       assert.equal(await p.locator('.eb-wl').isVisible(),true);
       assert.equal(await p.locator('#ebFrame').getAttribute('src'),expected);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      await p.waitForFunction(()=>{const f=document.querySelector('#ebFrame'); return f?.contentDocument?.documentElement && f.clientHeight>=f.contentDocument.documentElement.scrollHeight-2;},null,{timeout:7500});
+      // Poll with locator.evaluate: Playwright's waitForFunction uses eval and is blocked by the site's real CSP.
+      const frame=p.locator('#ebFrame');
+      const deadline=Date.now()+7500;
+      let size;
+      do {
+        size=await frame.evaluate(f=>({height:f.clientHeight, content:f.contentDocument?.documentElement.scrollHeight}));
+        if (size.content && size.height>=size.content-2) break;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      } while (Date.now()<deadline);
+      assert.ok(size.content && size.height>=size.content-2,
+        `offer iframe resized to content (${lang}: frame=${size.height}, content=${size.content})`);
       console.log('Property finance offer and branding preview OK',lang,width,theme);
     } finally { await p.close(); }
   }
