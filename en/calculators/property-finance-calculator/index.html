@@ -31,6 +31,12 @@
 .property-calc h2,.property-calc h3{margin-top:20px}
 @media(max-width:560px){.property-calc .grid{grid-template-columns:minmax(0,1fr)}}
 .property-calc .res b,main.wrap > h1{overflow-wrap:anywhere}
+/* Keep the property widget within the standard embed height on narrow offer panels. */
+@media(max-width:440px){
+  .gk-embed .property-calc .res{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .gk-embed .property-calc .res div{padding:10px}
+  .gk-embed .property-calc .res b{font-size:clamp(16px,5vw,20px)}
+}
 </style>
 </head>
 <body>
