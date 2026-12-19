@@ -315,7 +315,6 @@
         GBP: { professional: 7900, business: 19900 },
         CHF: { professional: 7900, business: 19900 },
         USD: { professional: 8900, business: 21900 },
-        CAD: { professional: 11900, business: 29900 },
       };
       var simTiers = (policy.tiers && policy.tiers.length) ? policy.tiers : [
         { minCustomers: 1, maxCustomers: 4, rateBps: 1000 },
@@ -420,7 +419,7 @@
       var lCur = el('label', null, T('Währung', 'Currency'));
       var sCur = el('select');
       sCur.id = 'gkSimCurrency';
-      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+      ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
         var o = document.createElement('option');
         o.value = c;
         o.textContent = c;
@@ -954,7 +953,7 @@
 
     var lCur = el('label', null, T('Währung', 'Currency'));
     var sCur = el('select'); sCur.id = 'gkPayoutCurrency'; sCur.required = true;
-    ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+    ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
       var o = document.createElement('option'); o.value = c; o.textContent = c; sCur.append(o);
     });
     lCur.append(sCur);
@@ -1069,7 +1068,7 @@
       var sCsvCur = el('select'); sCsvCur.id = 'gkCsvCurrency';
       var optAllC = document.createElement('option'); optAllC.value = 'ALL'; optAllC.textContent = T('Alle Währungen', 'All currencies');
       sCsvCur.append(optAllC);
-      ['EUR', 'GBP', 'CHF', 'USD', 'CAD'].forEach(function (c) {
+      ['EUR', 'GBP', 'CHF', 'USD'].forEach(function (c) {
         var o = document.createElement('option'); o.value = c; o.textContent = c; sCsvCur.append(o);
       });
       lCsvCur.append(sCsvCur);

@@ -60,7 +60,7 @@ test('12-month calculation independently matches known hours, maintenance and re
 });
 
 test('all fixed markets use regular prices for both plans, not EUR offer or conversion', () => {
-  const expected = { EUR: [94800, 238800], GBP: [94800, 238800], CHF: [94800, 238800], USD: [106800, 262800], CAD: [142800, 358800] };
+  const expected = { EUR: [94800, 238800], GBP: [94800, 238800], CHF: [94800, 238800], USD: [106800, 262800] };
   for (const [currency, [professional, business]] of Object.entries(expected)) {
     assert.equal(calculateCostComparison({ ...cost, currency }).licenseAnnualMinor, professional);
     assert.equal(calculateCostComparison({ ...cost, currency, plan: 'business' }).licenseAnnualMinor, business);

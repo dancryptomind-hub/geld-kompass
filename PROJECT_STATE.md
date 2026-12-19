@@ -297,3 +297,8 @@ Belegkommentar PR87#issuecomment-7673272700; Prüfanleitung docs/qa/b2b-selfserv
 Dan genehmigt öffentlichen Websitecheck ohne Kundenanmeldung und Veröffentlichung nach vollständig bestandener Prüfung. Backend website-check ACTIVE v3; echter Abruf der eigenen DE-Seite 21:08:13ICT HTTP200,4,973Sekunden, realer Seitentitel/Rechnerverweise sichtbar in der Antwort. Frühere Freigabesperre damit aufgehoben.
 
 Echte Laufzeitlücke gefunden: Supabase Edge1.79.1/Deno2.1.4 unterstützt node:https lookup nicht. Durch nativen TCP/TLS-Abruf mit fester geprüfter IP und Zertifikatsprüfung des ursprünglichen DNS-Namens ersetzt; strenger begrenzter HTTP-Leser.135 lokale Serverprüfungen,14 Entscheidungshilfeprüfungen, Typprüfung und CSP bestanden. Zusätzliche Edge2.1.4-CI und manuelle Live-Browserabnahme vorbereitet. Kein Merge bis gesamte aktuelle CI grün. Kein Echtgeld, keine E-Mail oder Preisänderung. Antwortbeleg _Projektdateien/abschluss/B2B-Selbstberatung-2026-12-13/backend-native-live.json.
+
+## 2026-12-19 · Preise an PREISLISTE angeglichen (Claude Duet)
+- Plus-Checkout nutzt jetzt gk_plus_monthly_v2_eur (5,99 €) und gk_plus_yearly_v2_eur (49 €); alte Plus-Preise 4,99 €/39 € sind in Stripe archiviert. Bestehende Abos mit alten Keys bleiben erkannt.
+- CAD entfernt (Stripe-Preise archiviert), Kanada zahlt USD.
+- Preisquelle: DanAi/07_Meta/PREISLISTE.md. Offen: Dan will alle Preise auf ,95 umstellen (Rundung wird geklärt), danach neue Stripe-Preise + Code-Anpassung.
