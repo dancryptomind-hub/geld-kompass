@@ -38,23 +38,23 @@ module.exports = async function () {
   try {
     for (const [path, de] of [['/einbinden/', true], ['/en/embed/', false]]) {
       const p = await open(path, '2026-12-10T12:00:00Z');
-      check(digits(await price(p, 'professional')) === '79' && digits(await price(p, 'business')) === '199', path + ': Monatspreise 79/199 fehlen');
+      check(digits(await price(p, 'professional')) === '7995' && digits(await price(p, 'business')) === '19995', path + ': Monatspreise 79,95/199,95 fehlen (' + await price(p, 'professional') + ')');
       check((await p.locator('[data-wl-interval="month"]').getAttribute('aria-pressed')) === 'true', path + ': Monat nicht vorgewählt');
       await p.locator('[data-wl-interval="year"]').click();
       check(digits(await price(p, 'professional')) === '89995', path + ': Professional Jahr nicht 899,95 (' + await price(p, 'professional') + ')');
       check(digits(await price(p, 'business')) === '219995', path + ': Business Jahr nicht 2.199,95 (' + await price(p, 'business') + ')');
-      check(digits(await price(p, 'agency')) === '399', path + ': Agency bleibt ab 399');
+      check(digits(await price(p, 'agency')) === '39995', path + ': Agency bleibt ab 399,95');
       const subs = await p.locator('.eb-subprice[data-sub-month]').allInnerTexts();
       check(subs.length === 2 && subs.every(t => de ? /pro Jahr/.test(t) : /per year/.test(t)), path + ': Untertitel nicht auf Jahr umgestellt ' + subs);
       const notes = (await p.locator('.eb-year-note').allInnerTexts()).join(' | ');
-      check(/49/.test(notes) && /189/.test(notes), path + ': Ersparnis 49 / 189 fehlt (' + notes + ')');
+      check(/59[,.]45/.test(notes) && /199[,.]45/.test(notes), path + ': Ersparnis 59,45 / 199,45 fehlt (' + notes + ')');
       check((await p.locator('a[data-wl-inquiry="agency"]').count()) === 1, path + ': Agency bleibt nur Anfrage');
       await p.locator('[data-wl-interval="month"]').click();
-      check(digits(await price(p, 'professional')) === '79' && (await p.locator('.eb-year-note').count()) === 0, path + ': Zurück auf Monat fehlgeschlagen');
+      check(digits(await price(p, 'professional')) === '7995' && (await p.locator('.eb-year-note').count()) === 0, path + ': Zurück auf Monat fehlgeschlagen');
       // Fremdwährung: Jahreslizenz gesperrt, Monatspreis bleibt.
       await p.selectOption('#wlCurrency', 'GBP');
       check(await p.locator('[data-wl-interval="year"]').isEnabled(), path + ': Jahr in GBP muss wählbar sein (Länderpreise an)');
-      check(/79/.test(await price(p, 'professional')), path + ': GBP-Monatspreis fehlt');
+      check(/79[,.]95/.test(await price(p, 'professional')), path + ': GBP-Monatspreis fehlt');
       await p.selectOption('#wlCurrency', 'EUR');
       check(await p.locator('[data-wl-interval="year"]').isEnabled(), path + ': Jahr in EUR wieder wählbar erwartet');
       check(p.errs.length === 0, path + ': JS-Fehler ' + p.errs);
@@ -70,13 +70,11 @@ module.exports = async function () {
         await q.context().close();
       }
 
-      // Weihnachtsaktion: gilt für den Monat, nie für das Jahr.
+      // Weihnachtsaktion beendet (Dan, 19.12.2026): am 25.12. kein Aktionspreis, weder Monat noch Jahr.
       const x = await open(path, '2026-12-25T12:00:00Z');
-      check(/39/.test(await price(x, 'professional')) && !(await x.locator('#wlOffer').isHidden()), path + ': Aktion im Monat fehlt');
+      check(digits(await price(x, 'professional')) === '7995' && await x.locator('#wlOffer').isHidden() && (await x.locator('.eb-sale').count()) === 0, path + ': Aktion darf nicht mehr erscheinen (Monat)');
       await x.locator('[data-wl-interval="year"]').click();
       check(digits(await price(x, 'professional')) === '89995' && await x.locator('#wlOffer').isHidden() && (await x.locator('.eb-sale').count()) === 0, path + ': Aktion darf nicht auf der Jahreslizenz stehen');
-      await x.locator('[data-wl-interval="month"]').click();
-      check(/39/.test(await price(x, 'professional')) && !(await x.locator('#wlOffer').isHidden()), path + ': Aktion nach Rückwechsel auf Monat fehlt');
       await x.context().close();
 
       // Lizenzanzeige mit Laufzeit und Datum.
@@ -89,6 +87,6 @@ module.exports = async function () {
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error(bad.join('\n'));
-  console.log('White-label term UI: monthly/annual prices, EUR-only annual, no offer on annual, purchase sends term, licence shows term and date (DE/EN).');
+  console.log('White-label term UI: monthly/annual ,95 prices, annual in all currencies, no Christmas offer, purchase sends term, licence shows term and date (DE/EN).');
 };
 if (require.main === module) module.exports().catch(e => { console.error(e.message); process.exit(1); });
