@@ -20,7 +20,7 @@ function partnerRefCode(){
 }
 partnerRefCode();
 const authClient=window.supabase&&account.url&&account.key?window.supabase.createClient(account.url,account.key,{auth:{storageKey:'gk.account.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}}):null;
-function money(amount,cur){return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,maximumFractionDigits:0}).format(amount/100);}
+function money(amount,cur){const d=amount%100?2:0;return new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:cur,minimumFractionDigits:d,maximumFractionDigits:d}).format(amount/100);}
 // Letzte gültige Minute des Fensters in Genfer Zeit, z. B. „7. Dezember 2026, 23:59 Uhr“.
 function offerEnd(o){const d=new Date(Date.parse(o.end)-60000);return new Intl.DateTimeFormat(EN?'en-GB':'de-DE',{timeZone:OFFER_TIMEZONE,day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(',',EN?' at':',')+(EN?'':' Uhr');}
 function offerTexts(o){

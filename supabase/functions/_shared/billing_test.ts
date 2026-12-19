@@ -6,13 +6,13 @@ function eq(a: unknown, b: unknown, msg: string) { if (JSON.stringify(a) !== JSO
 
 Deno.test("Katalog: nur eigene Einträge, keine Prototyp-Namen", () => {
   for (const bad of ["constructor", "__proto__", "toString", "hasOwnProperty", "", null, 5, {}]) eq(catalogItem(bad), null, "akzeptiert " + String(bad));
-  eq(catalogItem("plus_monthly")?.c.amount, 599, "Preis Plus Monat");
-  eq(catalogItem("plus_yearly")?.c.amount, 4900, "Preis Plus Jahr");
-  eq(catalogItem("max_monthly")?.c.amount, 1299, "Preis Max Monat");
-  eq(catalogItem("max_yearly")?.c.amount, 9900, "Preis Max Jahr");
-  eq(catalogItem("plus_5y")?.c.amount, 14900, "Preis Plus 5 Jahre");
-  eq(catalogItem("plus_10y")?.c.amount, 24900, "Preis Plus 10 Jahre");
-  eq(catalogItem("workbook")?.c.amount, 999, "Preis Arbeitsbuch");
+  eq(catalogItem("plus_monthly")?.c.amount, 595, "Preis Plus Monat");
+  eq(catalogItem("plus_yearly")?.c.amount, 4995, "Preis Plus Jahr");
+  eq(catalogItem("max_monthly")?.c.amount, 1295, "Preis Max Monat");
+  eq(catalogItem("max_yearly")?.c.amount, 9995, "Preis Max Jahr");
+  eq(catalogItem("plus_5y")?.c.amount, 14995, "Preis Plus 5 Jahre");
+  eq(catalogItem("plus_10y")?.c.amount, 24995, "Preis Plus 10 Jahre");
+  eq(catalogItem("workbook")?.c.amount, 995, "Preis Arbeitsbuch");
 });
 
 Deno.test("JSON-Körper: Größenlimit und nur Objekte", async () => {
@@ -36,7 +36,7 @@ Deno.test('Rabatt verwendet das tatsächlich zum Preis gehörende Produkt', asyn
   const { ensurePromo } = await import('./billing.ts');
   let targets: string[] = [];
   const fake = {
-    prices: {list: async()=>({data:[{id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:999,tax_behavior:'inclusive',recurring:null}]})},
+    prices: {list: async()=>({data:[{id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:995,tax_behavior:'inclusive',recurring:null}]})},
     promotionCodes: {list:async()=>({data:[]}),create:async()=>({id:'promo_correct'})},
     coupons: {retrieve:async()=>{throw new Error('missing')},create:async(p:{applies_to:{products:string[]}})=>{targets=p.applies_to.products;return {id:'coupon_correct'}}},
     products: {retrieve:async()=>{throw new Error('Unnötiger Zugriff auf abweichendes Produkt')},create:async()=>{throw new Error('Kein zweites Produkt anlegen')}}
@@ -47,7 +47,7 @@ Deno.test('Rabatt verwendet das tatsächlich zum Preis gehörende Produkt', asyn
 
 Deno.test('Vorhandener Arbeitsbuch-Preis muss 9,99 EUR inklusive Steuer sein', async () => {
  const {ensurePrice}=await import('./billing.ts');
- const base={id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:999,tax_behavior:'inclusive',recurring:null};
+ const base={id:'price_existing',product:'prod_dashboard',currency:'eur',unit_amount:995,tax_behavior:'inclusive',recurring:null};
  const fake=(p:unknown)=>({prices:{list:async()=>({data:[p]})}} as never);
  eq(await ensurePrice('workbook',fake(base)),'price_existing','korrekter Preis');
  for(const p of [{...base,currency:'usd'},{...base,unit_amount:1999},{...base,tax_behavior:'exclusive'},{...base,recurring:{interval:'month'}}]){
@@ -102,8 +102,8 @@ Deno.test('White-Label-Aktion wird serverseitig auf die erste EUR-Monatszahlung 
 Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptiert, Monatspreis nie für Jahr und umgekehrt', async () => {
  const module=await import('./billing.ts') as Record<string,unknown>;
  const ensureWhiteLabelPrice=module.ensureWhiteLabelPrice as (quote:Record<string,unknown>,stripe:unknown)=>Promise<string>;
- const quote={lookup:'gk_whitelabel_business_yearly_eur',product:'gk_whitelabel_business',currency:'EUR',regularAmount:219900,interval:'year'};
- const base={id:'price_wl_y',active:true,product:'gk_whitelabel_business',currency:'eur',unit_amount:219900,tax_behavior:'inclusive',recurring:{interval:'year',interval_count:1}};
+ const quote={lookup:'gk_whitelabel_business_yearly_eur',product:'gk_whitelabel_business',currency:'EUR',regularAmount:219995,interval:'year'};
+ const base={id:'price_wl_y',active:true,product:'gk_whitelabel_business',currency:'eur',unit_amount:219995,tax_behavior:'inclusive',recurring:{interval:'year',interval_count:1}};
  const fake=(price:unknown)=>({prices:{list:async()=>({data:price?[price]:[]})}});
  eq(await ensureWhiteLabelPrice(quote,fake(base)),'price_wl_y','richtiger Jahrespreis');
  for(const price of [null,{...base,unit_amount:199900},{...base,recurring:{interval:'month',interval_count:1}},{...base,recurring:{interval:'year',interval_count:5}},{...base,recurring:null},{...base,currency:'gbp'}]){
@@ -116,9 +116,9 @@ Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptie
 });
 
 Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, ohne Schalter keine Dollar-Abrechnung", () => {
-  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:699 plus_yearly:5499 max_monthly:1499 max_yearly:10900 plus_5y:16900 plus_10y:27900 max_5y:32900 max_10y:54900 workbook:1199 report:1799", "Dan 14./18./19.12.2026");
+  eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:695 plus_yearly:5495 max_monthly:1495 max_yearly:10995 plus_5y:16995 plus_10y:27995 max_5y:32995 max_10y:54995 workbook:1195 report:1795", "Dan 14./18./19.12.2026");
   eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_v2_usd", "Schlüssel");
-  eq(priceOf("plus_yearly", "eur").amount, 4900, "Euro unverändert");
+  eq(priceOf("plus_yearly", "eur").amount, 4995, "Euro unverändert");
   eq(priceOf("workbook", "eur").lookup, "gk_workbook_de_eur", "Euro-Schlüssel unverändert");
   Deno.env.delete("USD_PRICES_ENABLED");
   eq(checkoutCurrency(undefined), "eur", "Standard");
@@ -177,25 +177,25 @@ Deno.test("Kasse: Gast-Test hängt allein an guestTrialDays, und Max läuft nie 
 
 Deno.test("Preise je Währung (Dan, 19.12.2026): Pfund und Franken wie Euro, eigener Schlüssel, Max 5/10 Jahre auch per Karte", () => {
   for (const cur of ["gbp", "chf"] as const) {
-    eq(priceOf("plus_monthly", cur).amount, 599, cur + " Plus Monat");
+    eq(priceOf("plus_monthly", cur).amount, 595, cur + " Plus Monat");
     eq(priceOf("plus_monthly", cur).lookup, "gk_plus_monthly_v2_" + cur, cur + " Schlüssel");
-    eq(priceOf("max_10y", cur).amount, 49900, cur + " Max 10 Jahre");
+    eq(priceOf("max_10y", cur).amount, 49995, cur + " Max 10 Jahre");
     eq(priceOf("workbook", cur).lookup, "gk_workbook_de_" + cur, cur + " Arbeitsbuch");
   }
   eq(priceOf("max_5y", "eur").lookup, "gk_max_5y_eur", "Max 5 Jahre EUR");
-  eq(priceOf("max_5y", "usd").amount, 32900, "Max 5 Jahre USD");
+  eq(priceOf("max_5y", "usd").amount, 32995, "Max 5 Jahre USD");
   if (catalogItem("max_5y") === null || catalogItem("max_10y") === null) throw new Error("Max-Pässe müssen per Karte kaufbar sein");
   eq(catalogItem("max_10y")!.c.product, "gk_max_pass", "eigenes Produkt");
   eq(["plus_5y", "plus_10y", "max_5y", "max_10y", "max_yearly", "plus_monthly", ""].map(isPassItem), [true, true, true, true, false, false, false], "Pass-Erkennung");
 });
 
 Deno.test("Krypto: gleicher Preis wie per Karte, nur Euro und Dollar", () => {
-  eq(cryptoAmount("max_5y", "eur"), 29900, "Max 5 Jahre EUR");
-  eq(cryptoAmount("max_10y", "eur"), 49900, "Max 10 Jahre EUR");
-  eq(cryptoAmount("max_5y", "usd"), 32900, "Max 5 Jahre USD");
-  eq(cryptoAmount("max_10y", "usd"), 54900, "Max 10 Jahre USD");
-  eq(cryptoAmount("max_yearly", "eur"), 9900, "Max Jahr EUR unverändert");
-  eq(cryptoAmount("plus_5y", "usd"), 16900, "Plus 5 Jahre USD unverändert");
+  eq(cryptoAmount("max_5y", "eur"), 29995, "Max 5 Jahre EUR");
+  eq(cryptoAmount("max_10y", "eur"), 49995, "Max 10 Jahre EUR");
+  eq(cryptoAmount("max_5y", "usd"), 32995, "Max 5 Jahre USD");
+  eq(cryptoAmount("max_10y", "usd"), 54995, "Max 10 Jahre USD");
+  eq(cryptoAmount("max_yearly", "eur"), 9995, "Max Jahr EUR unverändert");
+  eq(cryptoAmount("plus_5y", "usd"), 16995, "Plus 5 Jahre USD unverändert");
   let code = "";
   try { cryptoAmount("plus_5y", "gbp"); } catch (e) { code = (e as Error).message; }
   eq(code, "currency_unavailable", "Krypto nicht in Pfund");

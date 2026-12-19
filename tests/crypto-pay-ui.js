@@ -11,7 +11,7 @@ module.exports = async function () {
   async function open(path, { enabled = true, width = 390, status = 'paid' } = {}) {
     const c = await b.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } });
     const p = await c.newPage();
-    p.errs = []; p.orders = []; p.polls = 0;
+    p.errs = []; p.orders = []; p.polls = 0; p.warm = 0;
     p.on('pageerror', e => p.errs.push(e.message));
     await p.clock.install({ time: new Date('2026-12-03T12:00:00Z') });
     await c.route('**/billing-config.js*', async r => {
@@ -22,6 +22,7 @@ module.exports = async function () {
     await c.route('https://cwznthfefbeglamnwyry.supabase.co/functions/v1/**', r => {
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, url = r.request().url();
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (url.includes('crypto-checkout') && r.request().method() === 'GET') { p.warm++; return r.fulfill({ status: 405, contentType: 'application/json', headers: cors, body: '{"error":"method_not_allowed"}' }); }
       if (url.includes('crypto-checkout')) {
         const o = JSON.parse(r.request().postData()); p.orders.push(o);
         return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ reference: 'GK-CR-00112233445566AA', asset: o.asset, network: o.network, network_label: o.network === 'solana' ? 'Solana' : 'Bitcoin', address: 'DjRpCTHHsUXw9YjSN6cWJyvVYCUweANibguDWnmmixgH', amount: '10.8171', amount_eur: 9.99, expires_at: '2026-12-03T13:00:00Z', uri: 'x', qr_svg: svg }) });
@@ -47,6 +48,11 @@ module.exports = async function () {
       const dlg = p.locator('dialog.gkc');
       check(await dlg.isVisible(), path + ': Fenster öffnet nicht');
       check((await dlg.locator('.gkc-opt').count()) === 3, path + ': genau drei Münzen erwartet (BTC, USDT, USDC)');
+      // Server wird beim Öffnen vorgewärmt (sonst dauert die erste Bestellung gut eine Sekunde länger).
+      check(p.warm >= 1, path + ': Server beim Öffnen nicht vorgewärmt');
+      // Auf der Münz-Liste steht die ungefähre Gebühr für Bitcoin.
+      const btcFee = await dlg.locator('.gkc-opt', { hasText: 'Bitcoin' }).locator('small').innerText();
+      check(de ? /€/.test(btcFee) && !/\$/.test(btcFee) : /\$/.test(btcFee) && !/€/.test(btcFee), path + ': Bitcoin-Gebühr in falscher Währung: ' + btcFee);
       // Ohne E-Mail geht es nicht weiter.
       await dlg.locator('.gkc-opt', { hasText: 'USDT' }).click();
       check((await dlg.locator('.gkc-opt').count()) === 3 && p.orders.length === 0, path + ': ohne E-Mail weitergegangen');
@@ -61,6 +67,9 @@ module.exports = async function () {
       await dlg.locator('.gkc-opt', { hasText: 'USDT' }).click();
       const nets = (await dlg.locator('.gkc-opt b').allInnerTexts()).join('|');
       check(nets === 'Solana|BNB Chain|Optimism|Ethereum', path + ': USDT-Netze falsch: ' + nets);
+      const smalls = await dlg.locator('.gkc-opt small').allInnerTexts();
+      check(smalls.length === 4 && smalls.every(t => de ? /€/.test(t) && !/\$/.test(t) : /\$/.test(t) && !/€/.test(t)), path + ': jedes Netz braucht eine Gebühr (DE Euro, EN US-Dollar): ' + smalls.join(' | '));
+      check(!smalls.some(t => /low network fee|niedrige Netzgebühr|higher network fee|höhere Netzgebühr/.test(t)), path + ': alte Gebühr-Worte ohne Betrag');
       await dlg.locator('.gkc-back').click();
       await dlg.locator('.gkc-opt', { hasText: 'USDC' }).click();
       check((await dlg.locator('.gkc-opt b').allInnerTexts()).join('|') === 'Solana|Base|BNB Chain|Optimism|Ethereum', path + ': USDC-Netze falsch');

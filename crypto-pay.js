@@ -10,6 +10,13 @@
     bitcoin: { n: 'Bitcoin', c: '#f7931a' }, ethereum: { n: 'Ethereum', c: '#8c9eff' }, bsc: { n: 'BNB Chain', c: '#f0b90b' },
     solana: { n: 'Solana', c: '#14f195' }, optimism: { n: 'Optimism', c: '#ff0420' }, base: { n: 'Base', c: '#2f6bff' }
   };
+  /* Ungefähre Netzgebühr für eine Überweisung, die der Absender zusätzlich zahlt (Stand 18.12.2026, gemessen: Gaspreise der Netze,
+     Kraken-Kurse, mempool.space; ERC-20-Überweisung ca. 65.000 Gas, Bitcoin ca. 140 vB). Obergrenzen für Andrang-Zeiten, auf Deutsch in Euro, auf Englisch in US-Dollar (Kraken EUR/USD 1,07). */
+  var FEE = {
+    bitcoin: ['ca. 0,20–3 €', 'approx. $0.25–3.50'], ethereum: ['ca. 0,01–3 €', 'approx. $0.01–3.50'], bsc: ['unter 0,05 €', 'under $0.06'],
+    solana: ['unter 0,01 €', 'under $0.01'], optimism: ['unter 0,05 €', 'under $0.06'], base: ['unter 0,05 €', 'under $0.06']
+  };
+  var warmed = false;
   var COIN = { BTC: { n: 'Bitcoin', s: 'BTC', c: '#f7931a', g: '₿' }, USDT: { n: 'Tether', s: 'USDT', c: '#26a17b', g: 'T' }, USDC: { n: 'USD Coin', s: 'USDC', c: '#2775ca', g: '$' } };
   var CSS = '.gkc{border:1px solid var(--line,rgba(227,181,90,.3));border-radius:20px;background:var(--card,#16244a);color:var(--ink,#f4f1ea);padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;font:inherit}' +
     '.gkc::backdrop{background:rgba(5,10,25,.72)}.gkc-in{padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px}' +
@@ -78,7 +85,7 @@
       }
       var list = el('<div class="gkc-list"></div>');
       ['BTC', 'USDT', 'USDC'].forEach(function (c) {
-        var sub = c === 'BTC' ? T('Bitcoin-Netzwerk', 'Bitcoin network') : T(NETS[c].length + ' Netzwerke zur Wahl', NETS[c].length + ' networks to choose from');
+        var sub = c === 'BTC' ? T('Bitcoin-Netzwerk · Netzgebühr ' + FEE.bitcoin[0], 'Bitcoin network · network fee ' + FEE.bitcoin[1]) : T(NETS[c].length + ' Netzwerke zur Wahl', NETS[c].length + ' networks to choose from');
         var b = el('<button type="button" class="gkc-opt">' + icon(c) + '<span><b>' + COIN[c].n + ' · ' + COIN[c].s + '</b><small>' + sub + '</small></span><span class="gkc-go">›</span></button>');
         b.onclick = function () {
           // Der Grund steht sichtbar unter dem Feld: die Browser-Blase fehlt in vielen Handy-Browsern und bei "a@b" ganz.
@@ -99,7 +106,7 @@
       var back = el('<button type="button" class="gkc-back">‹ ' + T('Andere Münze', 'Other coin') + '</button>'); back.onclick = stepCoin; body.insertBefore(back, body.children[1]);
       var list = el('<div class="gkc-list"></div>');
       NETS[c].forEach(function (n) {
-        var fee = n === 'ethereum' ? T('höhere Netzgebühr', 'higher network fee') : T('niedrige Netzgebühr', 'low network fee');
+        var fee = T('Netzgebühr ' + FEE[n][0], 'network fee ' + FEE[n][1]);
         var b = el('<button type="button" class="gkc-opt"><span class="gkc-dot" style="background:' + NET[n].c + '"></span><span><b>' + NET[n].n + '</b><small>' + COIN[c].s + ' · ' + fee + '</small></span><span class="gkc-go">›</span></button>');
         b.onclick = function () { create(c, n); };
         list.appendChild(b);
@@ -184,6 +191,8 @@
 
     if (opts.durations && opts.durations.length) stepDuration(); else stepCoin();
     dlg.showModal();
+    /* Der Server schläft, wenn länger niemand bestellt hat: ein leerer Anruf beim Öffnen weckt ihn, bis die Münze gewählt ist. */
+    if (!warmed) { warmed = true; call('crypto-checkout', { method: 'GET' }).catch(function () {}); }
   };
   /* Knöpfe auf den Seiten: data-crypto-item="workbook" oder data-crypto-plan="professional" (+ data-crypto-interval).
      Sichtbar nur, wenn die Krypto-Zahlung eingeschaltet ist. Anmeldung wird aus der gespeicherten Sitzung gelesen. */

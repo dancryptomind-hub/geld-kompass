@@ -35,7 +35,7 @@ export function whiteLabelSubscription(sub: WhiteLabelSubscriptionInput) {
  if(price.recurring&&price.recurring.interval_count!==undefined&&price.recurring.interval_count!==1)return null;
  const cur=String(price.currency||'').toLowerCase();
  const lookup=`gk_whitelabel_${plan}_${interval==='year'?'yearly':'monthly'}_${cur}`;
- if(!['eur','gbp','chf','usd','cad'].includes(cur)||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
+ if(!['eur','gbp','chf','usd'].includes(cur)||price.lookup_key!==lookup||product!==`gk_whitelabel_${plan}`)return null;
  if(interval==='year'&&cur!=='eur'&&cur!=='usd')return null;
  const status=({active:'active',trialing:'active',past_due:'past_due',unpaid:'past_due',paused:'suspended',canceled:'cancelled',incomplete:'pending',incomplete_expired:'cancelled'} as Record<string,string>)[sub.status||''];
  if(!status)return null;

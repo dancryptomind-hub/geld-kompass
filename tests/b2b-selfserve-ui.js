@@ -1,10 +1,11 @@
 /* Run with existing Playwright; no downloads. GK_TEST_EXECUTABLE_PATH is optional.
  * Local recorder fallback: GK_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg.
- * GK_TEST_PROOF_DIR selects artifacts (default /private/tmp/gk-b2b-proof).
+ * GK_TEST_PROOF_DIR selects artifacts (default: gk-b2b-proof in the OS temp directory).
  * GK_TEST_RECORDING=1 adds two 1280px videos; GK_TEST_SCREENSHOTS=0 disables screenshots.
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { tmpdir } = require('node:os');
 const assert = require('node:assert/strict');
 let packagePath;
 try { packagePath = require.resolve('playwright/package.json'); }
@@ -12,7 +13,7 @@ catch (error) {
   if (error.code !== 'MODULE_NOT_FOUND') throw error;
   packagePath = require.resolve('/private/tmp/gk-acceptance/node_modules/playwright/package.json');
 }
-const proof = process.env.GK_TEST_PROOF_DIR || '/private/tmp/gk-b2b-proof';
+const proof = process.env.GK_TEST_PROOF_DIR || path.join(tmpdir(), 'gk-b2b-proof');
 const record = process.env.GK_TEST_RECORDING === '1';
 const takeScreenshots = process.env.GK_TEST_SCREENSHOTS !== '0';
 fs.mkdirSync(proof, { recursive: true });
@@ -106,11 +107,11 @@ async function decision(page, lang, width, shots) {
   await page.locator('#wlCurrency').selectOption('EUR');
   await fill('development', 20); await fill('rate', 80); await fill('maintenance', 1);
   await expect(costs.locator('.b2b-own-cost')).toContainText(money(lang, 'EUR', 2560));
-  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'EUR', 948));
+  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'EUR', 959.4));
   await page.locator('#b2bDecision').scrollIntoViewIfNeeded(); await overflow(page, 'decision');
   shots.push(await screenshot(page, `decision-${lang}-${width}-eur`));
   await page.locator('#wlCurrency').selectOption('USD');
-  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'USD', 1068));
+  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'USD', 1079.4));
   await expect(costs.locator('.b2b-own-cost')).toContainText(money(lang, 'USD', 2560));
   for (const key of ['development', 'rate', 'maintenance']) {
     const old = await page.locator(`#b2b-${key}`).inputValue();
@@ -119,7 +120,7 @@ async function decision(page, lang, width, shots) {
   }
   for (const key of ['development', 'rate', 'maintenance']) await fill(key, 0);
   await expect(costs.locator('.b2b-own-cost')).toContainText(money(lang, 'USD', 0));
-  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'USD', 1068));
+  await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'USD', 1079.4));
   await pick('branding', 'no');
   await expect(costs.locator('.b2b-license-cost')).toContainText(money(lang, 'USD', 0));
   await page.locator('#b2b-reseller').check();

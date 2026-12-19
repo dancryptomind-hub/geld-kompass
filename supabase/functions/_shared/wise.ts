@@ -1,7 +1,10 @@
 // Geld-Kompass Pro · Wise Business Helfer (zusätzliche Zahlungsalternative neben Stripe).
 // Alle Zugangsdaten (WISE_ENABLED, WISE_PAYMENT_LINKS_JSON, WISE_ACCOUNT_IBAN, WISE_ACCOUNT_HOLDER, WISE_ACCOUNT_BIC, WISE_WEBHOOK_PUBLIC_KEY)
 // kommen ausschließlich aus Supabase-Secrets — niemals aus dem Repository.
-import { annualPrepayAmount, checkoutQuote } from "../../../whitelabel-policy.mjs";
+import { checkoutQuote } from "../../../whitelabel-policy.mjs";
+
+// Bestätigte Jahrespreise (Preisliste 19.12.2026), gleich wie die Stripe-Jahrespreise in EUR.
+export const WHITELABEL_ANNUAL_EUR: Record<string, number> = { professional: 89995, business: 219995 };
 
 export interface WiseCatalogItem {
   code: string;
@@ -15,7 +18,7 @@ export interface WiseCatalogItem {
 export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   workbook: {
     code: "WB",
-    amountCents: 999,
+    amountCents: 995,
     currency: "EUR",
     needsUser: false,
     labelDe: "Arbeitsbuch (PDF)",
@@ -23,7 +26,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   report: {
     code: "FR",
-    amountCents: 1499,
+    amountCents: 1495,
     currency: "EUR",
     needsUser: false,
     labelDe: "Freiheits-Report (PDF)",
@@ -31,7 +34,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_yearly: {
     code: "P1Y",
-    amountCents: 4900,
+    amountCents: 4995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (1 Jahr)",
@@ -39,7 +42,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   max_yearly: {
     code: "M1Y",
-    amountCents: 9900,
+    amountCents: 9995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Max (1 Jahr)",
@@ -47,7 +50,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_5y: {
     code: "P5Y",
-    amountCents: 14900,
+    amountCents: 14995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (5-Jahres-Pass)",
@@ -55,7 +58,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_10y: {
     code: "P10Y",
-    amountCents: 24900,
+    amountCents: 24995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (10-Jahres-Pass)",
@@ -63,7 +66,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_professional_yearly: {
     code: "WLPY",
-    amountCents: 94800,
+    amountCents: 89995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Professional (jährlich)",
@@ -71,7 +74,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_professional_monthly: {
     code: "WLPM",
-    amountCents: 7900,
+    amountCents: 7995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Professional (monatlich)",
@@ -79,7 +82,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_business_yearly: {
     code: "WLTY",
-    amountCents: 238800,
+    amountCents: 219995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Business (jährlich)",
@@ -87,7 +90,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_business_monthly: {
     code: "WLTM",
-    amountCents: 19900,
+    amountCents: 19995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Business (monatlich)",
@@ -98,13 +101,12 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
 export function whiteLabelWiseItem(plan:string,interval:string,now=Date.now()):{key:string;item:WiseCatalogItem;offerId:string|null;domainLimit:number}{
   if(!["month","year"].includes(interval))throw new Error("invalid_selection");
   const q=checkoutQuote(plan,"EUR",now);
-  const offer=interval==="year"?q.offer:null;
-  // Only the annual Wise prepayment receives the first-month discount. Monthly
-  // orders have no recurring mandate or first-payment eligibility check.
-  const amount=interval==="year"?annualPrepayAmount(q.regularAmount,offer?q.amount:q.regularAmount):q.regularAmount;
-  // Do not reuse a potentially fixed-amount legacy €468 payment link.
-  const key=`whitelabel_${plan}_${offer?"offer_first_month_":""}${interval==='year'?'yearly':'monthly'}`;
-  return {key,item:{code:plan==='professional'?'WLP':'WLB',amountCents:amount,currency:"EUR",needsUser:true,labelDe:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'jährlich':'monatlich'})`,labelEn:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'annual':'monthly'})`},offerId:offer?.id||null,domainLimit:q.domainLimit};
+  // Jahreslizenz: fester Jahrespreis laut Preisliste, ohne Aktionsrabatt. Monatlich: Marktpreis.
+  const offer=null;
+  const amount=interval==="year"?WHITELABEL_ANNUAL_EUR[plan]:q.regularAmount;
+  if(!amount)throw new Error("invalid_selection");
+  const key=`whitelabel_${plan}_${interval==='year'?'yearly':'monthly'}`;
+  return {key,item:{code:plan==='professional'?'WLP':'WLB',amountCents:amount,currency:"EUR",needsUser:true,labelDe:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'jährlich':'monatlich'})`,labelEn:`White-Label ${plan==='professional'?'Professional':'Business'} (${interval==='year'?'annual':'monthly'})`},offerId:offer,domainLimit:q.domainLimit};
 }
 
 export type WiseEnv = Record<string, string | undefined>;

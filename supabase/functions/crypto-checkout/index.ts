@@ -94,7 +94,7 @@ Deno.serve(handle(async (req) => {
 
   let checkoutId: string | null = null;
   if (plan) {
-    const regular = plan === "professional" ? (interval === "year" ? 94800 : 7900) : (interval === "year" ? 238800 : 19900);
+    const regular = plan === "professional" ? (interval === "year" ? 89995 : 7995) : (interval === "year" ? 219995 : 19995);
     const co = await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state,provider_reference)
       values(${user!.id},'crypto',${plan},'EUR',${amountCents},${regular},${domainLimit},${offerId},'pending',${reference}) returning id`;
     checkoutId = co[0].id as string;

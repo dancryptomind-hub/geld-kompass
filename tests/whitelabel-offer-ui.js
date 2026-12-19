@@ -64,9 +64,8 @@ module.exports = async function () {
 
       await later(p, '2026-12-24T09:00:00Z');
       s = await state(p);
-      check(/39/.test(s.now) && /79/.test(s.struck.join(' ')), url + ': Weihnachts-Fenster erscheint nicht wieder');
-      check(de ? /Weihnacht/i.test(s.badge) : /Christmas/i.test(s.badge), url + ': Weihnachts-Plakette fehlt (' + s.badge + ')');
-      check(s.badge !== 'Black Friday' && !/Black/.test(s.banner), url + ': Black-Friday-Text im Weihnachts-Fenster');
+      // 39-€-Aktion beendet (Dan, 19.12.2026): kein Weihnachts-Fenster mehr, Normalpreis 79 €.
+      check(s.struck.length === 0 && s.badge === '' && s.sale === '' && s.banner === '' && /79/.test(s.price), url + ': 39-€-Aktion erscheint im Dezember wieder ' + JSON.stringify(s));
 
       await p.selectOption('#wlCurrency', 'USD');
       s = await state(p);
@@ -104,7 +103,7 @@ module.exports = async function () {
       const v = await p.inputValue('#wlCurrency');
       const price = (await p.locator('[data-wl-price="professional"]').innerText()).replace(/\s+/g, ' ');
       check(v === cur, tz + ' ' + url + ': Währung ' + v + ' statt ' + cur);
-      if (cur === 'GBP') check(/£\s?79|79\s?£/.test(price), tz + ' ' + url + ': Preis nicht in Pfund (' + price + ')');
+      if (cur === 'GBP') check(/£\s?79([.,]95)?|79([.,]95)?\s?£/.test(price), tz + ' ' + url + ': Preis nicht in Pfund (' + price + ')');
       check(trace.length === 0, tz + ': Anfrage an nicht vorhandenen Länderdienst ' + trace[0]);
       check(errs.length === 0, tz + ' ' + url + ': JS-Fehler ' + errs[0]);
       await c.close();

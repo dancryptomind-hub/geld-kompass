@@ -46,7 +46,7 @@ const fs = require('fs');
   p = await page(true);
   await p.goto(base + '/app/?lang=de#plus'); await p.waitForTimeout(1500);
   if (p.errs.length) console.log('ERRS', p.errs); d = await p.evaluate(() => { const x = document.getElementById('plusDlg'); if (!x) return { yearly: false, text: 'kein Dialog ' + location.hash + ' ' + !!window.GK_BILLING }; return { yearly: x.querySelector('input[value=plus_yearly]').checked, text: x.innerText }; });
-  if (!d.yearly || !/49,00\s€ pro Jahr/.test(d.text) || !/5,99\s€ pro Monat/.test(d.text) || !/4,08\s€ im Monat/.test(d.text)) bad.push('Plus-Fenster Preise/Vorauswahl falsch: ' + d.text.replace(/\n/g, ' | ').slice(0, 300));
+  if (!d.yearly || !/49,95\s€ pro Jahr/.test(d.text) || !/5,95\s€ pro Monat/.test(d.text) || !/4,16\s€ im Monat/.test(d.text)) bad.push('Plus-Fenster Preise/Vorauswahl falsch: ' + d.text.replace(/\n/g, ' | ').slice(0, 300));
   // Plus-Abo ohne Konto: erst bezahlen (Gastkauf), danach Konto anlegen.
   const goText = await p.locator('#plusGo').innerText();
   if (/Konto erstellen/.test(goText)) bad.push('Plus-Abo ohne Konto zeigt noch "Konto erstellen": ' + goText);
@@ -63,7 +63,7 @@ const fs = require('fs');
   await p.goto(base + '/app/?lang=de&stufe=max#plus'); await p.waitForTimeout(1500);
   await p.click('#plusDlg [data-plan-tier=max] >> nth=0');
   const mx = await p.locator('#plusDlg').innerText();
-  if (!/99,00\s€ pro Jahr/.test(mx) || !/12,99\s€ pro Monat/.test(mx) || !/Freiheits-Report/.test(mx)) bad.push('Max-Tarife falsch: ' + mx.replace(/\n/g, ' | ').slice(0, 300));
+  if (!/99,95\s€ pro Jahr/.test(mx) || !/12,95\s€ pro Monat/.test(mx) || !/Freiheits-Report/.test(mx)) bad.push('Max-Tarife falsch: ' + mx.replace(/\n/g, ' | ').slice(0, 300));
   if (/kostenlos testen/.test(await p.locator('#plusGo').innerText())) bad.push('Max verspricht einen Gratis-Test');
   await p.click('#plusGo'); await p.waitForURL(/checkout\.stripe\.com/, { timeout: 5000 }).catch(() => bad.push('Max ohne Konto führt nicht zur Kasse'));
   if (!p.calls.some(c => /billing-checkout/.test(c) && /max_yearly/.test(c))) bad.push('Max: Kasse nicht mit max_yearly aufgerufen ' + JSON.stringify(p.calls));
@@ -73,11 +73,11 @@ const fs = require('fs');
   else { await p.click('#abBuy'); await p.waitForURL('https://checkout.stripe.com/**', { timeout: 5000 }).catch(() => bad.push('Keine Weiterleitung zu Stripe Checkout')); if (!p.calls.some(c => /billing-checkout .*"item":"workbook"/.test(c))) bad.push('Arbeitsbuch-Checkout falsch aufgerufen: ' + p.calls); }
   await p.goto(base + '/arbeitsbuch/'); await p.waitForTimeout(600);
   if (!/WhatsApp-Kanal/.test(await p.evaluate(() => (document.querySelector('.abcode') || {}).innerText || ''))) bad.push('Arbeitsbuch ohne Kanal-Hinweis zum Rabattcode');
-  // Aktionslink ?code=KOMPASS20 → Preis 7,99 € angezeigt und Code an den Server übergeben
+  // Aktionslink ?code=KOMPASS20 → Preis 7,96 € (20 % auf 9,95 €) angezeigt und Code an den Server übergeben
   p = await page(true);
   await p.goto(base + '/arbeitsbuch/?code=kompass20'); await p.waitForTimeout(600);
   const pr = await p.evaluate(() => document.getElementById('abBuy').innerText + ' | ' + (document.querySelector('.abcode') || {}).innerText);
-  if (!/7,99/.test(pr) || !/KOMPASS20/.test(pr)) bad.push('Aktionslink zeigt keinen Rabatt: ' + pr);
+  if (!/7,96/.test(pr) || !/KOMPASS20/.test(pr)) bad.push('Aktionslink zeigt keinen Rabatt: ' + pr);
   await p.click('#abBuy'); await p.waitForURL('https://checkout.stripe.com/**', { timeout: 5000 }).catch(() => {});
   if (!p.calls.some(c => /"code":"KOMPASS20"/.test(c))) bad.push('Aktionscode nicht an Checkout übergeben: ' + p.calls);
   // 3) Danke-Seite
@@ -102,5 +102,5 @@ const fs = require('fs');
   if (!/kostenlose Plus-Testzeit läuft/.test(await p.evaluate(() => document.getElementById('thxState').innerText))) bad.push('Danke-Seite: Testphase nicht bestätigt');
   await b.close();
   if (bad.length) { console.error('Bezahlweg FEHLER', bad); process.exit(1); }
-  console.log('Bezahlweg: ausgeschaltet ohne Kaufknöpfe, Plus-Fenster (Jahr vorausgewählt, 49 € / 5,99 €), Anmeldung nötig, Arbeitsbuch-Checkout, Danke-Seite mit Download und Plus-Bestätigung, 30 Tage Plus gratis für Arbeitsbuch-Käufer');
+  console.log('Bezahlweg: ausgeschaltet ohne Kaufknöpfe, Plus-Fenster (Jahr vorausgewählt, 49,95 € / 5,95 €), Anmeldung nötig, Arbeitsbuch-Checkout, Danke-Seite mit Download und Plus-Bestätigung, 30 Tage Plus gratis für Arbeitsbuch-Käufer');
 })();

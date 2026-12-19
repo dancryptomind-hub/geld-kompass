@@ -1,4 +1,4 @@
-/* Laufzeit-Auswahl Monat/Jahr (Dan, 11.12.2026): Professional 79 €/Monat oder 899 €/Jahr, Business 199 €/Monat oder 2.199 €/Jahr.
+/* Laufzeit-Auswahl Monat/Jahr (Dan, 11.12.2026): Professional 79,95 €/Monat oder 899,95 €/Jahr, Business 199,95 €/Monat oder 2.199,95 €/Jahr.
    Jahreslizenz nur in EUR, nie mit der Aktion, Kauf sendet die gewählte Laufzeit, Lizenz zeigt Laufzeit und Datum. */
 const { chromium } = require('playwright');
 const { pathToFileURL } = require('node:url'), nodePath = require('node:path');
@@ -41,8 +41,8 @@ module.exports = async function () {
       check(digits(await price(p, 'professional')) === '79' && digits(await price(p, 'business')) === '199', path + ': Monatspreise 79/199 fehlen');
       check((await p.locator('[data-wl-interval="month"]').getAttribute('aria-pressed')) === 'true', path + ': Monat nicht vorgewählt');
       await p.locator('[data-wl-interval="year"]').click();
-      check(digits(await price(p, 'professional')) === '899', path + ': Professional Jahr nicht 899 (' + await price(p, 'professional') + ')');
-      check(digits(await price(p, 'business')) === '2199', path + ': Business Jahr nicht 2.199 (' + await price(p, 'business') + ')');
+      check(digits(await price(p, 'professional')) === '89995', path + ': Professional Jahr nicht 899,95 (' + await price(p, 'professional') + ')');
+      check(digits(await price(p, 'business')) === '219995', path + ': Business Jahr nicht 2.199,95 (' + await price(p, 'business') + ')');
       check(digits(await price(p, 'agency')) === '399', path + ': Agency bleibt ab 399');
       const subs = await p.locator('.eb-subprice[data-sub-month]').allInnerTexts();
       check(subs.length === 2 && subs.every(t => de ? /pro Jahr/.test(t) : /per year/.test(t)), path + ': Untertitel nicht auf Jahr umgestellt ' + subs);
@@ -53,7 +53,7 @@ module.exports = async function () {
       check(digits(await price(p, 'professional')) === '79' && (await p.locator('.eb-year-note').count()) === 0, path + ': Zurück auf Monat fehlgeschlagen');
       // Fremdwährung: Jahreslizenz gesperrt, Monatspreis bleibt.
       await p.selectOption('#wlCurrency', 'GBP');
-      check(await p.locator('[data-wl-interval="year"]').isDisabled(), path + ': Jahr in GBP nicht gesperrt');
+      check(await p.locator('[data-wl-interval="year"]').isEnabled(), path + ': Jahr in GBP muss wählbar sein (Länderpreise an)');
       check(/79/.test(await price(p, 'professional')), path + ': GBP-Monatspreis fehlt');
       await p.selectOption('#wlCurrency', 'EUR');
       check(await p.locator('[data-wl-interval="year"]').isEnabled(), path + ': Jahr in EUR wieder wählbar erwartet');
@@ -74,7 +74,7 @@ module.exports = async function () {
       const x = await open(path, '2026-12-25T12:00:00Z');
       check(/39/.test(await price(x, 'professional')) && !(await x.locator('#wlOffer').isHidden()), path + ': Aktion im Monat fehlt');
       await x.locator('[data-wl-interval="year"]').click();
-      check(digits(await price(x, 'professional')) === '899' && await x.locator('#wlOffer').isHidden() && (await x.locator('.eb-sale').count()) === 0, path + ': Aktion darf nicht auf der Jahreslizenz stehen');
+      check(digits(await price(x, 'professional')) === '89995' && await x.locator('#wlOffer').isHidden() && (await x.locator('.eb-sale').count()) === 0, path + ': Aktion darf nicht auf der Jahreslizenz stehen');
       await x.locator('[data-wl-interval="month"]').click();
       check(/39/.test(await price(x, 'professional')) && !(await x.locator('#wlOffer').isHidden()), path + ': Aktion nach Rückwechsel auf Monat fehlt');
       await x.context().close();

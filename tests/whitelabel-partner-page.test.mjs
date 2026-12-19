@@ -21,7 +21,7 @@ for(const [lang,file] of Object.entries(pages)){
  const T3=PARTNER_TIERS[2];assert.equal(T3.rateBps,1500,'Stufe 3 ist 15 %');
  const fmt=c=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100);
  const per=amt=>Math.round(amt*T3.rateBps/10000);
- for(const c of [3*per(PLUS_PRICES_EUR.month),per(PLUS_PRICES_EUR.year),3*per(7900),per(89900),3*per(19900),per(219900)])assert.ok(text.includes(fmt(c)),`${file}: Beispiel ${fmt(c)} fehlt`);
+ for(const c of [3*per(PLUS_PRICES_EUR.month),per(PLUS_PRICES_EUR.year),3*per(7995),per(89995),3*per(19995),per(219995)])assert.ok(text.includes(fmt(c)),`${file}: Beispiel ${fmt(c)} fehlt`);
  assert.ok(lang==='de'?/Beispiele bei Stufe 3 \(15 %, ab 51 aktiven Kunden\)/.test(text):/Examples at tier 3 \(15%, from 51 active customers\)/.test(text),file+': Beispiele müssen die Stufe nennen');
  assert.ok(lang==='de'?/kein Einkommensversprechen/.test(text):/not an income promise/.test(text),file+': Hinweis kein Einkommensversprechen');
  assert.ok(!/10 bis 20|10 to 20|10–20/.test(text),file+': nie "10 bis 20" (es gilt: bis zu 20 %)');

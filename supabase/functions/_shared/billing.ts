@@ -109,23 +109,23 @@ export const PRODUCTS: Record<string, { name: string; description: string; tax_c
   gk_freedom_report: { name: "Freiheits-Report (PDF)", description: "Dein persönlicher Report aus deinen Geld-Kompass-Zahlen, erstellt auf deinem Gerät.", tax_code: "txcd_10701411" },
 };
 export const CATALOG: Record<string, { lookup: string; product: string; amount: number; interval?: "month" | "year"; mode: "subscription" | "payment"; needsUser: boolean; enabledEnv?: string }> = {
-  plus_monthly: { lookup: "gk_plus_monthly_v2_eur", product: "gk_plus", amount: 599, interval: "month", mode: "subscription", needsUser: true },
-  plus_yearly: { lookup: "gk_plus_yearly_v2_eur", product: "gk_plus", amount: 4900, interval: "year", mode: "subscription", needsUser: true },
-  max_monthly: { lookup: "gk_max_monthly_eur", product: "gk_max", amount: 1299, interval: "month", mode: "subscription", needsUser: true },
-  max_yearly: { lookup: "gk_max_yearly_eur", product: "gk_max", amount: 9900, interval: "year", mode: "subscription", needsUser: true },
-  plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14900, mode: "payment", needsUser: true },
-  plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24900, mode: "payment", needsUser: true },
+  plus_monthly: { lookup: "gk_plus_monthly_v2_eur", product: "gk_plus", amount: 595, interval: "month", mode: "subscription", needsUser: true },
+  plus_yearly: { lookup: "gk_plus_yearly_v2_eur", product: "gk_plus", amount: 4995, interval: "year", mode: "subscription", needsUser: true },
+  max_monthly: { lookup: "gk_max_monthly_eur", product: "gk_max", amount: 1295, interval: "month", mode: "subscription", needsUser: true },
+  max_yearly: { lookup: "gk_max_yearly_eur", product: "gk_max", amount: 9995, interval: "year", mode: "subscription", needsUser: true },
+  plus_5y: { lookup: "gk_plus_5y_eur", product: "gk_plus_pass", amount: 14995, mode: "payment", needsUser: true },
+  plus_10y: { lookup: "gk_plus_10y_eur", product: "gk_plus_pass", amount: 24995, mode: "payment", needsUser: true },
   // Max 5 und 10 Jahre (Dan, 19.12.2026): auch per Karte, Krypto ist nur eine Alternative.
-  max_5y: { lookup: "gk_max_5y_eur", product: "gk_max_pass", amount: 29900, mode: "payment", needsUser: true },
-  max_10y: { lookup: "gk_max_10y_eur", product: "gk_max_pass", amount: 49900, mode: "payment", needsUser: true },
-  workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 999, mode: "payment", needsUser: false },
-  report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1499, mode: "payment", needsUser: false },
+  max_5y: { lookup: "gk_max_5y_eur", product: "gk_max_pass", amount: 29995, mode: "payment", needsUser: true },
+  max_10y: { lookup: "gk_max_10y_eur", product: "gk_max_pass", amount: 49995, mode: "payment", needsUser: true },
+  workbook: { lookup: "gk_workbook_de_eur", product: "gk_workbook_de", amount: 995, mode: "payment", needsUser: false },
+  report: { lookup: "gk_freedom_report_eur", product: "gk_freedom_report", amount: 1495, mode: "payment", needsUser: false },
 };
 
 /* Preise je Währung (Dan, 19.12.2026): Euro für EU, Deutschland und Österreich, Pfund für UK, Franken für die Schweiz, Dollar für alle anderen.
    Pfund und Franken haben dieselbe Zahl wie Euro. Je Währung ein eigener Stripe-Preis (Schlüssel endet auf _gbp, _chf, _usd); die Euro-Preise bleiben unverändert.
    Aktiv erst mit REGIONAL_PRICES_ENABLED=1 (oder dem älteren USD_PRICES_ENABLED=1): vorher wird nur in Euro angezeigt und abgerechnet. */
-export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 699, plus_yearly: 5499, max_monthly: 1499, max_yearly: 10900, plus_5y: 16900, plus_10y: 27900, max_5y: 32900, max_10y: 54900, workbook: 1199, report: 1799 };
+export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 695, plus_yearly: 5495, max_monthly: 1495, max_yearly: 10995, plus_5y: 16995, plus_10y: 27995, max_5y: 32995, max_10y: 54995, workbook: 1195, report: 1795 };
 export const CURRENCIES = ["eur", "gbp", "chf", "usd"] as const;
 export type Currency = typeof CURRENCIES[number];
 export const isMaxItem = (item: string) => item.startsWith("max_");
