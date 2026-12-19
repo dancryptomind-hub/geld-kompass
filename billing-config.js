@@ -7,7 +7,7 @@ window.GK_BILLING = Object.freeze({
   wiseEnabled: false,
   cryptoEnabled: true,
   whitelabelCheckoutEnabled: true,
-  whitelabelWiseEnabled: true,
+  whitelabelWiseEnabled: false, // Dan, 19.12.2026: Wise auf den White-Label-Seiten ausgeblendet; Karte und Krypto bleiben.
   whitelabelPartnerPilotEnabled: true,
   providers: Object.freeze({ stripe: true, wise: false }),
   mode: "live",
