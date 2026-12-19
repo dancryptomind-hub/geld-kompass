@@ -46,4 +46,14 @@ assert.equal(dan.loan,200000);
 assert.deepEqual(dan.base.entry[0],{m:1,rent:0,payment:1000,interest:666.67,principal:333.33,balance:199666.67,net:-1200});
 assert.equal(dan.base.firstRented.net,0);
 assert.equal(dan.stress.firstRented.m,6); assert.equal(dan.stress.firstRented.net,-166.67);
+// Payoff is independent of the 10-year projection; years/months from origin.
+assert.equal(dan.base.entry.length,120);
+assert.equal(dan.base.payoffStatus,'paid'); assert.equal(dan.base.payoffMonth,331);
+assert.equal(dan.base.remaining,150916.73);
+assert.equal(dan.stress.payoffStatus,'paid'); assert.equal(dan.stress.payoffMonth,302);
+assert.equal(io.base.payoffStatus,'no-amortization'); assert.equal(io.base.payoffMonth,null);
+assert.equal(cash.base.payoffStatus,'no-debt');
+const beyond = calculate({...x,annualRate:0,initialRepayment:0.1});
+assert.equal(beyond.base.payoffStatus,'not-reached'); assert.equal(beyond.base.payoffMonth,null);
+assert.equal(beyond.base.entry.length,120);
 console.log('Property finance: cash flow, stress, rent timing, tax, payoff, rounding and validation OK');
