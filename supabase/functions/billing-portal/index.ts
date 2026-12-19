@@ -61,7 +61,7 @@ Deno.serve(handle(async (req) => {
     : await sql()`select stripe_customer_id from billing.customers where user_id = ${user.id}`;
   if (!rows[0]?.stripe_customer_id) throw new HttpError(404, "no_customer");
   if (body.upgrade === "max_monthly" || body.upgrade === "max_yearly") {
-    if (Deno.env.get("MAX_ENABLED") !== "1") throw new HttpError(503, "not_available");
+    if (Deno.env.get("MAX_ENABLED") === "0") throw new HttpError(503, "not_available");
     const up = await upgradeSession(rows[0].stripe_customer_id as string, body.upgrade, returnUrl, lang);
     return json(req, { url: up.url });
   }

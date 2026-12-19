@@ -15,9 +15,10 @@ Deno.test('Arbeitsbuch benötigt eingerichtete Steuer- und Zustimmungsabläufe',
  eq(releaseError('plus_yearly',{WORKBOOK_ENABLED:'1'}),'not_available');
 });
 
-Deno.test('Max: nur mit MAX_ENABLED=1, unabhängig vom Plus-Schalter; Plus bleibt davon unberührt',()=>{
+Deno.test('Max: standardmäßig an, MAX_ENABLED=0 stoppt; Plus-Schalter gilt mit; Plus bleibt davon unberührt',()=>{
  const e={WORKBOOK_ENABLED:'1',MANAGED_PAYMENTS:'1',TOS_CONSENT:'1'};
- for(const item of ['max_monthly','max_yearly'])eq(releaseError(item,e),'not_available');
+ for(const item of ['max_monthly','max_yearly','max_5y','max_10y'])eq(releaseError(item,e),null);
+ for(const item of ['max_monthly','max_yearly'])eq(releaseError(item,{...e,MAX_ENABLED:'0'}),'not_available');
  for(const item of ['max_monthly','max_yearly'])eq(releaseError(item,{...e,MAX_ENABLED:'1'}),null);
  eq(releaseError('max_yearly',{...e,MAX_ENABLED:'1',PLUS_ENABLED:'0'}),'not_available');
  eq(releaseError('plus_yearly',e),null);

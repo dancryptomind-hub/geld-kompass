@@ -124,13 +124,13 @@ export const CATALOG: Record<string, { lookup: string; product: string; amount: 
 
 /* Preise je Währung (Dan, 19.12.2026): Euro für EU, Deutschland und Österreich, Pfund für UK, Franken für die Schweiz, Dollar für alle anderen.
    Pfund und Franken haben dieselbe Zahl wie Euro. Je Währung ein eigener Stripe-Preis (Schlüssel endet auf _gbp, _chf, _usd); die Euro-Preise bleiben unverändert.
-   Aktiv erst mit REGIONAL_PRICES_ENABLED=1 (oder dem älteren USD_PRICES_ENABLED=1): vorher wird nur in Euro angezeigt und abgerechnet. */
+   Seit 19.12.2026 (Dan: "live schalten") standardmäßig an; REGIONAL_PRICES_ENABLED=0 (oder USD_PRICES_ENABLED=0) schaltet zurück auf nur Euro. */
 export const USD_AMOUNTS: Record<string, number> = { plus_monthly: 695, plus_yearly: 5495, max_monthly: 1495, max_yearly: 10995, plus_5y: 16995, plus_10y: 27995, max_5y: 32995, max_10y: 54995, workbook: 1195, report: 1795 };
 export const CURRENCIES = ["eur", "gbp", "chf", "usd"] as const;
 export type Currency = typeof CURRENCIES[number];
 export const isMaxItem = (item: string) => item.startsWith("max_");
 export const isPassItem = (item: string) => /^(plus|max)_(5y|10y)$/.test(item);
-export const regionalPricesEnabled = () => Deno.env.get("REGIONAL_PRICES_ENABLED") === "1" || Deno.env.get("USD_PRICES_ENABLED") === "1";
+export const regionalPricesEnabled = () => Deno.env.get("REGIONAL_PRICES_ENABLED") !== "0" && Deno.env.get("USD_PRICES_ENABLED") !== "0";
 export const usdPricesEnabled = regionalPricesEnabled;
 // Was angezeigt wurde, muss auch berechnet werden: eine andere Währung wird nie still in Euro umgewandelt.
 export function checkoutCurrency(requested: unknown): Currency {
