@@ -1,5 +1,5 @@
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
-export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900],CAD:[11900,29900,59900]});
+export const MARKETS = Object.freeze({EUR:[7995,19995,39995],GBP:[7995,19995,39995],CHF:[7995,19995,39995],USD:[8995,21995,44995]});
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
 // Anzeige und Ablauf richten sich nach der Zeit in Genf (Europe/Zurich, im Winter UTC+1, im Sommer UTC+2).
 export const OFFER_TIMEZONE='Europe/Zurich';
@@ -17,7 +17,7 @@ export function offerAt(now) {
  return WINDOWS.find(w=>n>=Date.parse(w.start)&&n<Date.parse(w.end))||null;
 }
 export function currencyForCountry(country){
- return ({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'CAD',US:'USD',AE:'USD'})[String(country||'').toUpperCase()]||'EUR';
+ return ({DE:'EUR',AT:'EUR',LU:'EUR',CH:'CHF',GB:'GBP',CA:'USD',US:'USD',AE:'USD'})[String(country||'').toUpperCase()]||'EUR';
 }
 export function catalog(now=Date.now()) {
  const offer=offerAt(now);
@@ -38,6 +38,6 @@ export function checkoutQuote(plan,currency,now=Date.now()) {
 // Explicit allowlist: foreign subscriptions must never be imported into private Plus.
 export function isPrivatePlusSubscription(sub){
  const items=sub?.items?.data;
- return Array.isArray(items)&&items.length===1&&['gk_plus_monthly_eur','gk_plus_yearly_eur'].includes(items[0]?.price?.lookup_key)&&
+ return Array.isArray(items)&&items.length===1&&['gk_plus_monthly_eur','gk_plus_yearly_eur','gk_plus_monthly_v2_eur','gk_plus_yearly_v2_eur'].includes(items[0]?.price?.lookup_key)&&
  (typeof items[0].price.product==='string'?items[0].price.product:items[0].price.product?.id)==='gk_plus';
 }

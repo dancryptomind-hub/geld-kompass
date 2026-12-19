@@ -1,8 +1,13 @@
 # PROJECT_STATE.md — Geld-Kompass
 
-## 19.12.2026 · Immobilienfinanzierung (Entwurf)
+## 19.12.2026 · Immobilienfinanzierung und Miet-Cashflow
 
-- `dot/property-finance-calculator`: getrennte DE-/EN-Rechner für Kredit, laufende Ausgaben, Mietbeginn, Steuerreserve und Stress-Szenario. Lokale Node-Modelltests bestanden; Browser-CI prüft beide Sprachen bei 390/1280 px. Kein Merge, keine Veröffentlichung. Nächster Schritt: grüne PR-Prüfungen und Abnahme der Vorschau.
+- PR #124: DE/EN-Rechner mit separater Restschuld und Gesamttilgungsdauer, Zins-/Tilgungsanteil, verzögerter Miete und Stress-Szenario. Die bestehenden White-Label-Angebote führen 12 Rechner; Immobilienfinanzierung ist in beiden Sprachen auswählbar, inklusive rechnender Vorschau und Embed-Code. Preise, Checkout und Voraussetzungen unverändert. Kein Akademie-Rollout in diesem PR.
+
+## 19.12.2026 · Wise-Partnerlink (cd/wise-partnerlink)
+
+- `partner.js`: Platz `fx` aktiv mit Wise (Partnerize, freigegeben 17.12.). Neuer Mechanismus `byRegion`: Link nach Zeitzone, Europe/London → GBP-Kampagne, EU-Länder und Schweiz → EUR, sonst USD (Dans Entscheidung 19.12.). Erscheint auf den 31 Seiten mit `data-partner="fx"` (DE und EN, App).
+- Geprüft: `node --check`, Rendertest mit 5 Zeitzonen und DE/EN, `python3 scripts/csp.py --check` OK. Nächster Schritt: nach Merge live auf einer Währungsrechner-Seite prüfen.
 
 ## 15.12.2026 · App-Rechner
 
@@ -301,3 +306,9 @@ Belegkommentar PR87#issuecomment-7673272700; Prüfanleitung docs/qa/b2b-selfserv
 Dan genehmigt öffentlichen Websitecheck ohne Kundenanmeldung und Veröffentlichung nach vollständig bestandener Prüfung. Backend website-check ACTIVE v3; echter Abruf der eigenen DE-Seite 21:08:13ICT HTTP200,4,973Sekunden, realer Seitentitel/Rechnerverweise sichtbar in der Antwort. Frühere Freigabesperre damit aufgehoben.
 
 Echte Laufzeitlücke gefunden: Supabase Edge1.79.1/Deno2.1.4 unterstützt node:https lookup nicht. Durch nativen TCP/TLS-Abruf mit fester geprüfter IP und Zertifikatsprüfung des ursprünglichen DNS-Namens ersetzt; strenger begrenzter HTTP-Leser.135 lokale Serverprüfungen,14 Entscheidungshilfeprüfungen, Typprüfung und CSP bestanden. Zusätzliche Edge2.1.4-CI und manuelle Live-Browserabnahme vorbereitet. Kein Merge bis gesamte aktuelle CI grün. Kein Echtgeld, keine E-Mail oder Preisänderung. Antwortbeleg _Projektdateien/abschluss/B2B-Selbstberatung-2026-12-13/backend-native-live.json.
+
+## 2026-12-19 · Preise an PREISLISTE angeglichen (Claude Duet)
+- Plus-Checkout nutzt jetzt gk_plus_monthly_v2_eur (5,99 €) und gk_plus_yearly_v2_eur (49 €); alte Plus-Preise 4,99 €/39 € sind in Stripe archiviert. Bestehende Abos mit alten Keys bleiben erkannt.
+- CAD entfernt (Stripe-Preise archiviert), Kanada zahlt USD.
+- Alle Preise auf ,95 (Dan, aufgerundet): Stripe-Preise neu angelegt mit denselben lookup_keys; Code-Beträge (CATALOG, MARKETS, Wise, Krypto, Partner-Pilot), Arbeitsbuch-Texte und White-Label-Startwerte angepasst.
+- Preisquelle: DanAi/07_Meta/PREISLISTE.md. Offen: übrige Preistexte (Plus/Max-Seiten, Ratgeber, Academy) prüfen; Max-Preise in Stripe noch alt.

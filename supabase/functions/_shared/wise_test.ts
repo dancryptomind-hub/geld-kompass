@@ -23,13 +23,13 @@ Deno.test("Wise White-Label uses confirmed prices and server campaign time", () 
   const candidate=(wiseModule as Record<string,unknown>).whiteLabelWiseItem;
   assertEquals(typeof candidate,"function");
   const item=candidate as (plan:string,interval:string,now:number)=>{key:string;offerId:string|null;item:{amountCents:number;needsUser:boolean}};
-  assertEquals(item("professional","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,7900);
-  assertEquals(item("professional","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,89900);
-  assertEquals(item("business","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,19900);
-  assertEquals(item("business","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,219900);
-  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,7900);
+  assertEquals(item("professional","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,7995);
+  assertEquals(item("professional","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,89995);
+  assertEquals(item("business","month",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,19995);
+  assertEquals(item("business","year",Date.parse("2026-12-10T00:00:00Z")).item.amountCents,219995);
+  assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).item.amountCents,7995);
   const annualOffer = item("professional","year",Date.parse("2026-11-30T00:00:00Z"));
-  assertEquals(annualOffer.item.amountCents,89900);
+  assertEquals(annualOffer.item.amountCents,89995);
   assertEquals(annualOffer.key,"whitelabel_professional_yearly");
   assertEquals(annualOffer.offerId,null);
   assertEquals(item("professional","month",Date.parse("2026-11-30T00:00:00Z")).offerId,null);
@@ -39,20 +39,20 @@ Deno.test("Wise White-Label uses confirmed prices and server campaign time", () 
     WISE_ACCOUNT_HOLDER: "FreedomByDan LLC",
   });
   assertEquals(instruction?.mode,"bank_transfer");
-  assertEquals(instruction?.amount_cents,89900);
+  assertEquals(instruction?.amount_cents,89995);
   assertEquals(item("professional","month",Date.now()).item.needsUser,true);
   let rejected=false;try{item("agency","month",Date.now())}catch{rejected=true}assertEquals(rejected,true);
 });
 
 Deno.test("wise catalog & reference formatting", () => {
   const wb = wiseCatalogItem("workbook");
-  assertEquals(wb?.item.amountCents, 999);
+  assertEquals(wb?.item.amountCents, 995);
   assertEquals(wb?.item.needsUser, false);
   const pro = wiseCatalogItem("whitelabel_professional_monthly");
-  assertEquals(pro?.item.amountCents, 7900);
+  assertEquals(pro?.item.amountCents, 7995);
   assertEquals(pro?.item.needsUser, true);
   const business = wiseCatalogItem("whitelabel_business_monthly");
-  assertEquals(business?.item.amountCents, 19900);
+  assertEquals(business?.item.amountCents, 19995);
   assertEquals(business?.item.needsUser, true);
   assertEquals(wiseCatalogItem("whitelabel_pro_monthly"), null);
   assertEquals(wiseCatalogItem("whitelabel_team_monthly"), null);

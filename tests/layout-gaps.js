@@ -103,6 +103,39 @@ const assert = require('node:assert/strict');
       console.log('Property finance browser OK',lang,width,embed,theme);
     } finally { await p.close(); }
   }
+  // Test the property calculator through both actual White-Label offer pages.
+  for (const [offer,lang,cur,theme,width] of [['/einbinden/','de','EUR','light',390],['/en/embed/','en','GBP','dark',1280]]) {
+    const p=await b.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+    const base=process.env.BASE || 'http://localhost:8765';
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    try {
+      assert.equal((await p.goto(base+offer+'?lang='+lang,{waitUntil:'domcontentloaded'})).status(),200);
+      assert.equal(await p.locator('#ebCalc option').count(),12);
+      assert.equal(await p.locator('header.gk-chrome img.gk-logo').isVisible(),true);
+      await p.locator('#ebLang').selectOption(lang);
+      await p.locator('#ebCur').selectOption(cur);
+      await p.locator('#ebTheme').selectOption(theme);
+      await p.locator('#ebCalc').selectOption('11');
+      const calc=lang==='de'?'/rechner/immobilienfinanzierung-rechner/':'/en/calculators/property-finance-calculator/';
+      const expected=calc+'?embed=1&cur='+cur+'&theme='+theme;
+      assert.equal(await p.locator('#ebFrame').getAttribute('src'),expected);
+      assert.ok((await p.locator('#ebCode').inputValue()).includes('https://geld-kompass.com'+expected));
+      const f=p.frameLocator('#ebFrame');
+      assert.equal(await f.locator('html').getAttribute('lang'),lang);
+      assert.equal(await f.locator('#gkCur').inputValue(),cur);
+      const payoff=lang==='de'?'27 Jahre, 7 Monate':'27 years, 7 months';
+      await f.locator('#payoff-base').filter({hasText:payoff}).waitFor();
+      const before=await f.locator('#cash-rented').innerText();
+      await f.locator('#rent').fill('1500');
+      assert.notEqual(await f.locator('#cash-rented').innerText(),before);
+      await p.locator('[data-ebmode="wl"]').click();
+      assert.equal(await p.locator('.eb-wl').isVisible(),true);
+      assert.equal(await p.locator('#ebFrame').getAttribute('src'),expected);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await p.waitForFunction(()=>{const f=document.querySelector('#ebFrame'); return f?.contentDocument?.documentElement && f.clientHeight>=f.contentDocument.documentElement.scrollHeight-2;},null,{timeout:7500});
+      console.log('Property finance offer and branding preview OK',lang,width,theme);
+    } finally { await p.close(); }
+  }
   await b.close();
   if (bad.length) { console.error('Lücken zwischen Karten:\n' + bad.join('\n')); process.exit(1); }
   console.log('Layout: keine Lücken zwischen Kartenpaaren (1024/1440 px, DE/EN)');

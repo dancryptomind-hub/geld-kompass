@@ -4,7 +4,7 @@
 import { checkoutQuote } from "../../../whitelabel-policy.mjs";
 
 // Bestätigte Jahrespreise (Preisliste 19.12.2026), gleich wie die Stripe-Jahrespreise in EUR.
-export const WHITELABEL_ANNUAL_EUR: Record<string, number> = { professional: 89900, business: 219900 };
+export const WHITELABEL_ANNUAL_EUR: Record<string, number> = { professional: 89995, business: 219995 };
 
 export interface WiseCatalogItem {
   code: string;
@@ -18,7 +18,7 @@ export interface WiseCatalogItem {
 export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   workbook: {
     code: "WB",
-    amountCents: 999,
+    amountCents: 995,
     currency: "EUR",
     needsUser: false,
     labelDe: "Arbeitsbuch (PDF)",
@@ -26,7 +26,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   report: {
     code: "FR",
-    amountCents: 1499,
+    amountCents: 1495,
     currency: "EUR",
     needsUser: false,
     labelDe: "Freiheits-Report (PDF)",
@@ -34,7 +34,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_yearly: {
     code: "P1Y",
-    amountCents: 3900,
+    amountCents: 4995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (1 Jahr)",
@@ -42,7 +42,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_5y: {
     code: "P5Y",
-    amountCents: 14900,
+    amountCents: 14995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (5-Jahres-Pass)",
@@ -50,7 +50,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   plus_10y: {
     code: "P10Y",
-    amountCents: 24900,
+    amountCents: 24995,
     currency: "EUR",
     needsUser: true,
     labelDe: "Geld-Kompass Plus (10-Jahres-Pass)",
@@ -58,7 +58,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_professional_yearly: {
     code: "WLPY",
-    amountCents: 89900,
+    amountCents: 89995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Professional (jährlich)",
@@ -66,7 +66,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_professional_monthly: {
     code: "WLPM",
-    amountCents: 7900,
+    amountCents: 7995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Professional (monatlich)",
@@ -74,7 +74,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_business_yearly: {
     code: "WLTY",
-    amountCents: 219900,
+    amountCents: 219995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Business (jährlich)",
@@ -82,7 +82,7 @@ export const WISE_CATALOG: Record<string, WiseCatalogItem> = {
   },
   whitelabel_business_monthly: {
     code: "WLTM",
-    amountCents: 19900,
+    amountCents: 19995,
     currency: "EUR",
     needsUser: true,
     labelDe: "White-Label Business (monatlich)",
