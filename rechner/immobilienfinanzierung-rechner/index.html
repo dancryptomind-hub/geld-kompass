@@ -71,6 +71,7 @@
 <div><span>Restschuld zum Ende des Zeitraums</span><b id="remaining">–</b></div>
 <div><span>Cashflow im ersten Jahr</span><b id="year1">–</b></div>
 <div><span>Zinsen im gesamten Zeitraum</span><b id="interest-total">–</b></div>
+<div><span>Bis zur vollständigen Tilgung</span><b id="payoff-base">–</b></div>
 <div><span>Cashflow im ersten Mietmonat</span><b id="cash-rented">–</b></div>
 <div><span>Erster Mietmonat</span><b id="rent-month">–</b></div>
 </div>
@@ -81,12 +82,13 @@
 <div><span>Erster Mietmonat (Stress)</span><b id="stress-month">–</b></div>
 <div><span>Cashflow im ersten Jahr (Stress)</span><b id="stress-year1">–</b></div>
 <div><span>Restschuld zum Ende (Stress)</span><b id="stress-remaining">–</b></div>
+<div><span>Bis zur vollständigen Tilgung (Stress)</span><b id="payoff-stress">–</b></div>
 </div>
 <div class="property-scroll" tabindex="0" role="region" aria-label="Ausgewählte Monate im Vergleich">
 <table class="property-table"><caption>Ausgewählte Monate im Vergleich</caption><thead><tr><th scope="col">Monat</th><th scope="col">Miete</th><th scope="col">Rate</th><th scope="col">Zinsen</th><th scope="col">Tilgung</th><th scope="col">Restschuld</th><th scope="col">Cashflow</th><th scope="col">Cashflow (Stress)</th></tr></thead><tbody id="property-rows"></tbody></table>
 </div>
 </section>
-<details><summary>So rechnet das Modell</summary><p class="note">Die Anfangsrate ergibt sich aus Darlehen × (Sollzins + anfängliche Tilgung) ÷ 12. In der Rate sinkt der Zinsanteil, wenn die Restschuld fällt. Beim letzten Zahlungstermin wird nur der verbleibende Betrag fällig. Beide Szenarien rechnen mit konstantem Sollzins; die Vorschau enthält keine Anschlussfinanzierung.</p><p class="note">Cashflow = tatsächlich angesetzte Miete minus Kreditrate, Eigentümerkosten, Grundsteuer und gegebenenfalls Steuerrücklage. Die Steuerrücklage wird erst ab tatsächlichem Mieteingang angesetzt. Die Grundsteuer und andere laufende Kosten fallen auch ohne Miete an. Kosten, Steuern und Rücklagen gibst du selbst ein; keine Länderregeln oder Steuerabzüge werden berechnet.</p><p class="note">Das Stress-Szenario verwendet den höheren Zins ab Kreditbeginn und verzögert den Mietbeginn. Keine Wertsteigerung, kein Mietwachstum und kein Währungswechsel. Eine Währungswahl ändert nur die Einheit. Modellrechnung, keine Finanzierungs- oder Steuerberatung.</p></details>
+<details><summary>So rechnet das Modell</summary><p class="note">Die Anfangsrate ergibt sich aus Darlehen × (Sollzins + anfängliche Tilgung) ÷ 12. In der Rate sinkt der Zinsanteil, wenn die Restschuld fällt. Beim letzten Zahlungstermin wird nur der verbleibende Betrag fällig. Beide Szenarien rechnen mit konstantem Sollzins; die Vorschau enthält keine Anschlussfinanzierung.</p><p class="note">Cashflow = tatsächlich angesetzte Miete minus Kreditrate, Eigentümerkosten, Grundsteuer und gegebenenfalls Steuerrücklage. Die Steuerrücklage wird erst ab tatsächlichem Mieteingang angesetzt. Die Grundsteuer und andere laufende Kosten fallen auch ohne Miete an. Kosten, Steuern und Rücklagen gibst du selbst ein; keine Länderregeln oder Steuerabzüge werden berechnet.</p><p class="note">Das Stress-Szenario verwendet den höheren Zins ab Kreditbeginn und verzögert den Mietbeginn. Keine Wertsteigerung, kein Mietwachstum und kein Währungswechsel. Eine Währungswahl ändert nur die Einheit. Modellrechnung, keine Finanzierungs- oder Steuerberatung.</p><p class="note">Die Zeit bis zur vollständigen Tilgung zählt ab Kreditbeginn und wird unabhängig vom gewählten Zeitraum mit gleichbleibendem Zins und regelmäßigen Raten bis zu 100 Jahre berechnet. Im Stress-Szenario wird die Anfangsrate neu berechnet. Durch die größere Rate kann das Darlehen früher getilgt sein.</p></details>
 </section>
 </main>
 <footer class="gk-foot"><div class="wrap"><nav><a href="/rechner/">Rechner</a><a href="/ratgeber/">Ratgeber</a><a href="/einbinden/">Rechner einbinden</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a></nav><p>Geld-Kompass Pro · © FreedomByDan</p></div></footer>
