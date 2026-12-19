@@ -1,5 +1,9 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 19.12.2026 · Immobilienfinanzierung und Miet-Cashflow
+
+- PR #124: DE/EN-Rechner mit separater Restschuld und Gesamttilgungsdauer, Zins-/Tilgungsanteil, verzögerter Miete und Stress-Szenario. Die bestehenden White-Label-Angebote führen 12 Rechner; Immobilienfinanzierung ist in beiden Sprachen auswählbar, inklusive rechnender Vorschau und Embed-Code. Preise, Checkout und Voraussetzungen unverändert. Kein Akademie-Rollout in diesem PR.
+
 ## 19.12.2026 · Wise-Partnerlink (cd/wise-partnerlink)
 
 - `partner.js`: Platz `fx` aktiv mit Wise (Partnerize, freigegeben 17.12.). Neuer Mechanismus `byRegion`: Link nach Zeitzone, Europe/London → GBP-Kampagne, EU-Länder und Schweiz → EUR, sonst USD (Dans Entscheidung 19.12.). Erscheint auf den 31 Seiten mit `data-partner="fx"` (DE und EN, App).

@@ -1,5 +1,5 @@
 /* White-Label-Lieferung: Auf lizenzierten Domains kein Geld-Kompass-Hinweis, dafür die eigene Marke.
-   Ohne Lizenz oder bei Serverfehler bleibt der Anbieterhinweis sichtbar. Alle 11 Rechner in DE und EN. */
+   Ohne Lizenz oder bei Serverfehler bleibt der Anbieterhinweis sichtbar. Alle 12 Rechner in DE und EN. */
 const { chromium } = require('playwright');
 const fs = require('fs');
 module.exports = async function () {
@@ -9,7 +9,7 @@ module.exports = async function () {
   for (const [de, en] of [['sparplan-rechner', 'savings-plan-calculator'], ['notgroschen-rechner', 'emergency-fund-calculator'], ['freiheitstage-rechner', 'freedom-days-calculator'],
     ['schuldenfrei-rechner', 'debt-free-calculator'], ['schneeball-lawine-rechner', 'debt-snowball-avalanche-calculator'], ['vier-prozent-regel-rechner', '4-percent-rule-calculator'],
     ['kreditkarten-rechner', 'credit-card-payoff-calculator'], ['inflationsrechner', 'inflation-calculator'], ['abo-als-aktie', 'subscription-as-investment'],
-    ['waehrungsrechner', 'currency-converter'], ['steuern-nach-wohnsitz', 'taxes-by-residence']]) pages.push('/rechner/' + de + '/', '/en/calculators/' + en + '/');
+    ['waehrungsrechner', 'currency-converter'], ['steuern-nach-wohnsitz', 'taxes-by-residence'], ['immobilienfinanzierung-rechner', 'property-finance-calculator']]) pages.push('/rechner/' + de + '/', '/en/calculators/' + en + '/');
   // Chromium blockiert Rahmen von fremden Seiten auf localhost, daher ein Test-Hostname.
   const app = 'http://gk.example';
   const b = await chromium.launch();
@@ -59,9 +59,9 @@ module.exports = async function () {
       if (s.asked[0] !== 'www.kunde.example') bad.push(path + ': Domain nicht geprueft ' + s.asked);
       if (s.errs.length) bad.push(path + ' JS-Fehler ' + s.errs[0]);
     }
-    for (const mode of ['free', 'error']) {
-      const s = await embed(pages[0], mode, brand);
-      if (!/Bereitgestellt von/i.test(s.text) || !s.links) bad.push(mode + ': Anbieterhinweis fehlt');
+    for (const [path, lang] of [[pages[0], 'de'], ['/rechner/immobilienfinanzierung-rechner/', 'de'], ['/en/calculators/property-finance-calculator/', 'en']]) for (const mode of ['free', 'error']) {
+      const s = await embed(path, mode, brand);
+      if (!(lang === 'en' ? /Powered by/i : /Bereitgestellt von/i).test(s.text) || !s.links) bad.push(mode + ': Anbieterhinweis fehlt');
       if (s.text.includes('Muster')) bad.push(mode + ': eigene Marke ohne Lizenz sichtbar');
       if (s.accent.toLowerCase() === '#ff0000') bad.push(mode + ': eigene Farbe ohne Lizenz');
     }
@@ -80,6 +80,6 @@ module.exports = async function () {
     }
   } finally { await b.close(); }
   if (bad.length) throw new Error(bad.join('\n'));
-  console.log('White-label delivery: 22 embedded calculators branded only on licensed domains.');
+  console.log('White-label delivery: 24 embedded calculators branded only on licensed domains.');
 };
 if (require.main === module) module.exports().catch(e => { console.error(e.message); process.exit(1); });

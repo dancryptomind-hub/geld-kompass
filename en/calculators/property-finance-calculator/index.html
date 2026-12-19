@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" data-gk-csp content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cwznthfefbeglamnwyry.supabase.co https://cloudflareinsights.com https://api.coingecko.com https://proxy.cors.dev https://api.frankfurter.app https://mempool.space https://eth.blockscout.com https://solana-rpc.publicnode.com https://xrplcluster.com https://ec.europa.eu https://31e773d5.sibforms.com; frame-src 'self' https://geld-kompass.com https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://31e773d5.sibforms.com">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Property finance calculator: mortgage and rental cash flow | Money Compass Pro</title>
+<meta name="description" content="Model monthly mortgage payments, interest, principal, remaining debt and rental cash flow. Compare a higher rate and later rental start.">
+<link rel="canonical" href="https://geld-kompass.com/en/calculators/property-finance-calculator/">
+<link rel="alternate" hreflang="en" href="https://geld-kompass.com/en/calculators/property-finance-calculator/">
+<link rel="alternate" hreflang="de" href="https://geld-kompass.com/rechner/immobilienfinanzierung-rechner/">
+<link rel="alternate" hreflang="x-default" href="https://geld-kompass.com/rechner/immobilienfinanzierung-rechner/">
+<meta name="theme-color" content="#0E1730">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png?v=3">
+<link rel="stylesheet" href="/rechner/rechner.css">
+<link rel="stylesheet" href="/visuals.css?v20261104a">
+<link rel="stylesheet" href="/ui.css?v=1">
+<script src="/visuals.js?v20261104a"></script>
+<style>
+.property-scroll{max-width:100%;overflow-x:auto;margin-top:16px}
+.property-scroll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.property-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.property-table caption{text-align:left;font-weight:700;margin-bottom:8px}
+.property-table th,.property-table td{border-bottom:1px solid var(--line);text-align:right;padding:9px;white-space:nowrap}
+.property-table th:first-child{text-align:left}
+.property-calc .grid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.property-calc .res{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+.property-calc [aria-invalid=true]{border-color:var(--bad)}
+.property-calc #property-error{color:var(--bad)}
+.property-calc h2,.property-calc h3{margin-top:20px}
+@media(max-width:560px){.property-calc .grid{grid-template-columns:minmax(0,1fr)}}
+.property-calc .res b,main.wrap > h1{overflow-wrap:anywhere}
+/* Keep the property widget within the standard embed height on narrow offer panels. */
+@media(max-width:440px){
+  .gk-embed .property-calc .res{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .gk-embed .property-calc .res div{padding:10px}
+  .gk-embed .property-calc .res b{font-size:clamp(16px,5vw,20px)}
+}
+</style>
+</head>
+<body>
+<header class="top gk-chrome"><div class="wrap"><a class="logo" href="/?lang=en"><img class="gk-logo" src="/icons/logo-badge.webp?v=3" alt="" aria-hidden="true" width="34" height="34"><b>Money <span>Compass</span> <span class="pro">Pro</span></b></a><nav><a href="/en/calculators/">Calculators</a><a href="/en/expat-money-app/">Expats & nomads</a><a class="langsw" href="/rechner/immobilienfinanzierung-rechner/?lang=de" hreflang="de">Deutsch</a><a class="navapp" href="/app/?lang=en"><span class="l">Open app</span><span class="s">App</span></a></nav></div></header>
+<main class="wrap">
+<div class="eyebrow">Property · Financing model</div>
+<h1>Property finance calculator: mortgage and rental cash flow</h1><p class="lead">Model monthly mortgage payments, interest, principal, remaining debt and rental cash flow. Compare a higher rate and later rental start.</p>
+<section class="card calc property-calc" aria-label="Property finance calculator: mortgage and rental cash flow">
+<h2>Purchase and financing</h2><div class="grid" role="group" aria-label="Purchase and financing">
+<label>Purchase price (€)<input id="price" inputmode="decimal" value="250000" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Equity contribution (€)<input id="equity" inputmode="decimal" value="75000" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Purchase costs incl. transfer tax (€)<input id="buyCosts" inputmode="decimal" value="25000" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Annual nominal interest rate (%)<input id="annualRate" inputmode="decimal" value="4" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Initial annual principal repayment (%)<input id="initialRepayment" inputmode="decimal" value="2" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Projection period (1–40 years)<input id="years" inputmode="numeric" value="10" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+</div>
+<h2>Rent and ongoing costs</h2><div class="grid" role="group" aria-label="Rent and ongoing costs">
+<label>Monthly rent excluding utilities (€)<input id="rent" inputmode="decimal" value="1300" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>First rental month (0 = never)<input id="rentStart" inputmode="numeric" value="3" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Monthly owner costs incl. reserves (€)<input id="ownerCosts" inputmode="decimal" value="200" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Monthly property tax (€)<input id="propertyTax" inputmode="decimal" value="0" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Monthly rental-income tax reserve (€)<input id="rentTax" inputmode="decimal" value="100" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+</div>
+<h2>Stress scenario</h2><div class="grid" role="group" aria-label="Stress scenario">
+<label>Rate increase (percentage points)<input id="stressRate" inputmode="decimal" value="1" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+<label>Extra months without rent<input id="stressDelay" inputmode="numeric" value="3" autocomplete="off" maxlength="14" aria-describedby="property-error"></label>
+</div>
+<p id="property-error" class="note" role="alert" hidden>Check the marked fields. Enter amounts without thousands separators and with up to two decimal places. Interest and repayment rates: 0 to 100%. Months: whole numbers from 0 to 480.</p>
+<section id="property-results" aria-label="Financing and cash flow">
+<h2>Financing and cash flow</h2>
+<div class="res">
+<div><span>Total acquisition cost</span><b id="capital">–</b></div>
+<div><span>Equity used</span><b id="equity-used">–</b></div>
+<div><span>Mortgage amount</span><b id="loan">–</b></div>
+<div id="big"><span>First-month payment</span><b id="payment">–</b></div>
+<div><span>First-month interest</span><b id="interest">–</b></div>
+<div><span>First-month principal</span><b id="principal">–</b></div>
+<div><span>First-month cash flow</span><b id="cash1">–</b></div>
+<div><span>Mortgage balance at end of projection</span><b id="remaining">–</b></div>
+<div><span>First-year cash flow</span><b id="year1">–</b></div>
+<div><span>Interest over the projection</span><b id="interest-total">–</b></div>
+<div><span>Time to fully repay</span><b id="payoff-base">–</b></div>
+<div><span>Cash flow in first rental month</span><b id="cash-rented">–</b></div>
+<div><span>First rental month</span><b id="rent-month">–</b></div>
+</div>
+<h3>Stress scenario</h3>
+<div class="res">
+<div><span>Initial payment (stress)</span><b id="stress-payment">–</b></div>
+<div><span>Cash flow in first rental month (stress)</span><b id="stress-rented">–</b></div>
+<div><span>First rental month (stress)</span><b id="stress-month">–</b></div>
+<div><span>First-year cash flow (stress)</span><b id="stress-year1">–</b></div>
+<div><span>Balance at end of projection (stress)</span><b id="stress-remaining">–</b></div>
+<div><span>Time to fully repay (stress)</span><b id="payoff-stress">–</b></div>
+</div>
+<div class="property-scroll" tabindex="0" role="region" aria-label="Selected months compared">
+<table class="property-table"><caption>Selected months compared</caption><thead><tr><th scope="col">Month</th><th scope="col">Rent</th><th scope="col">Payment</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Mortgage balance</th><th scope="col">Cash flow</th><th scope="col">Cash flow (stress)</th></tr></thead><tbody id="property-rows"></tbody></table>
+</div>
+</section>
+<details><summary>How the model works</summary><p class="note">Initial payment = mortgage × (nominal interest rate + initial principal repayment rate) ÷ 12. Interest declines as the outstanding balance falls. The final payment is limited to the outstanding amount including that month’s interest. Both scenarios keep their respective interest rate fixed; refinancing is not modelled.</p><p class="note">Cash flow = rent received minus mortgage instalment, owner costs, property tax and any rental-income tax reserve. The tax reserve applies only when rent comes in. Property tax and other ongoing ownership costs apply even with no rent. Enter your own costs, taxes and reserves; no jurisdiction rules or tax deductions are calculated.</p><p class="note">The stress scenario starts with a higher interest rate and postpones rental income. No property appreciation, rent growth or FX conversion. Currency selection changes the unit only. An illustration, not mortgage or tax advice.</p><p class="note">Time to fully repay is measured from mortgage start, independent of the selected projection, using an unchanged rate and regular repayment for up to 100 years. The stress scenario recalculates the initial payment, so its larger instalment can repay the loan sooner.</p></details>
+</section>
+</main>
+<footer class="gk-foot"><div class="wrap"><nav><a href="/en/calculators/">Calculators</a><a href="/en/embed/">Embed</a><a href="/en/expat-money-app/">Expats & nomads</a><a href="/en/workbook/">Workbook</a><a href="/impressum/?lang=en">Legal notice</a><a href="/datenschutz/?lang=en">Privacy</a><a href="/agb/?lang=en">Terms</a><a href="/werbung/?lang=en">Advertising</a><a href="https://geld-kompass.com/go/whatsapp/" target="_blank" rel="noopener">WhatsApp</a></nav><p>Money Compass Pro · © FreedomByDan · General financial education, not investment, tax or legal advice. All calculations are model calculations.</p></div></footer>
+<script src="/share-state.js"></script>
+<script src="/rechner/rechner.js"></script>
+<script src="/rechner/property-finance-model.js"></script>
+<script src="/rechner/property-finance-ui.js"></script>
+</body>
+</html>

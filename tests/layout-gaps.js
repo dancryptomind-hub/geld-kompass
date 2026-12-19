@@ -59,6 +59,93 @@ const assert = require('node:assert/strict');
       }
     } finally { await p.close(); }
   }
+  // Property finance: production paths, standard page and branded embed.
+  require('./property-finance.js');
+  for (const [slug,lang,cur] of [
+    ['/rechner/immobilienfinanzierung-rechner/','de','EUR'],
+    ['/en/calculators/property-finance-calculator/','en','GBP']
+  ]) for (const [width,embed,theme] of [[390,true,'light'],[390,true,'dark'],[1280,false,'dark']]) {
+    const p=await b.newPage({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
+    const base=process.env.BASE || 'http://localhost:8765';
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    try {
+      const response=await p.goto(base+slug+'?cur='+cur+(embed?'&embed=1&theme='+theme:''),{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200);
+      assert.equal(await p.locator('html').getAttribute('lang'),lang);
+      assert.equal(await p.locator('#gkCur').inputValue(),cur);
+      assert.equal(await p.locator('header.gk-chrome img.gk-logo').isVisible(),!embed);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),'property page horizontal overflow');
+      const fmt=await p.evaluate(([lang,cur])=>[200000,1000,666.67,333.33,-1200,0,-166.67,-40].map(n=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-GB',{style:'currency',currency:cur,minimumFractionDigits:2,maximumFractionDigits:2}).format(n)),[lang,cur]);
+      const ids=['loan','payment','interest','principal','cash1','cash-rented','stress-rented'];
+      assert.deepEqual(await Promise.all(ids.map(id=>p.locator('#'+id).innerText())),fmt.slice(0,7));
+      assert.equal(await p.locator('#rent-month').innerText(),'3');
+      assert.equal(await p.locator('#stress-month').innerText(),'6');
+      assert.equal(await p.locator('#payoff-base').innerText(),lang==='de'?'27 Jahre, 7 Monate':'27 years, 7 months');
+      assert.equal(await p.locator('#payoff-stress').innerText(),lang==='de'?'25 Jahre, 2 Monate':'25 years, 2 months');
+      await p.locator('#years').fill('1');
+      assert.equal(await p.locator('#payoff-base').innerText(),lang==='de'?'27 Jahre, 7 Monate':'27 years, 7 months');
+      await p.locator('#initialRepayment').fill('0');
+      assert.equal(await p.locator('#payoff-base').innerText(),lang==='de'?'Keine Tilgung':'No principal repayment');
+      await p.locator('#initialRepayment').fill('2');
+      await p.locator('#equity').fill('275000');
+      assert.equal(await p.locator('#payoff-base').innerText(),lang==='de'?'Kein Darlehen':'No mortgage');
+      await p.locator('#equity').fill('75000');
+      await p.locator('#years').fill('10');
+      await p.locator('#propertyTax').fill('40');
+      assert.equal(await p.locator('#cash-rented').innerText(),fmt[7]);
+      await p.locator('#rentStart').fill('0');
+      assert.equal(await p.locator('#cash-rented').innerText(),'–');
+      await p.locator('#price').fill('invalid');
+      assert.equal(await p.locator('#property-error').isVisible(),true);
+      assert.equal(await p.locator('#property-results').isVisible(),false);
+      await p.locator('#price').fill('250000');
+      assert.equal(await p.locator('#property-results').isVisible(),true);
+      console.log('Property finance browser OK',lang,width,embed,theme);
+    } finally { await p.close(); }
+  }
+  // Test the property calculator through both actual White-Label offer pages.
+  for (const [offer,lang,cur,theme,width] of [['/einbinden/','de','EUR','light',390],['/en/embed/','en','GBP','dark',1280]]) {
+    const p=await b.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+    const base=process.env.BASE || 'http://localhost:8765';
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    try {
+      assert.equal((await p.goto(base+offer+'?lang='+lang,{waitUntil:'domcontentloaded'})).status(),200);
+      assert.equal(await p.locator('#ebCalc option').count(),12);
+      assert.equal(await p.locator('header.gk-chrome img.gk-logo').isVisible(),true);
+      await p.locator('#ebLang').selectOption(lang);
+      await p.locator('#ebCur').selectOption(cur);
+      await p.locator('#ebTheme').selectOption(theme);
+      await p.locator('#ebCalc').selectOption('11');
+      const calc=lang==='de'?'/rechner/immobilienfinanzierung-rechner/':'/en/calculators/property-finance-calculator/';
+      const expected=calc+'?embed=1&cur='+cur+'&theme='+theme;
+      assert.equal(await p.locator('#ebFrame').getAttribute('src'),expected);
+      assert.ok((await p.locator('#ebCode').inputValue()).includes('https://geld-kompass.com'+expected));
+      const f=p.frameLocator('#ebFrame');
+      assert.equal(await f.locator('html').getAttribute('lang'),lang);
+      assert.equal(await f.locator('#gkCur').inputValue(),cur);
+      const payoff=lang==='de'?'27 Jahre, 7 Monate':'27 years, 7 months';
+      await f.locator('#payoff-base').filter({hasText:payoff}).waitFor();
+      const before=await f.locator('#cash-rented').innerText();
+      await f.locator('#rent').fill('1500');
+      assert.notEqual(await f.locator('#cash-rented').innerText(),before);
+      await p.locator('[data-ebmode="wl"]').click();
+      assert.equal(await p.locator('.eb-wl').isVisible(),true);
+      assert.equal(await p.locator('#ebFrame').getAttribute('src'),expected);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      // Poll with locator.evaluate: Playwright's waitForFunction uses eval and is blocked by the site's real CSP.
+      const frame=p.locator('#ebFrame');
+      const deadline=Date.now()+7500;
+      let size;
+      do {
+        size=await frame.evaluate(f=>({height:f.clientHeight, content:f.contentDocument?.documentElement.scrollHeight}));
+        if (size.content && size.height>=size.content-2) break;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      } while (Date.now()<deadline);
+      assert.ok(size.content && size.height>=size.content-2,
+        `offer iframe resized to content (${lang}: frame=${size.height}, content=${size.content})`);
+      console.log('Property finance offer and branding preview OK',lang,width,theme);
+    } finally { await p.close(); }
+  }
   await b.close();
   if (bad.length) { console.error('Lücken zwischen Karten:\n' + bad.join('\n')); process.exit(1); }
   console.log('Layout: keine Lücken zwischen Kartenpaaren (1024/1440 px, DE/EN)');
