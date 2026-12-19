@@ -115,16 +115,19 @@ Deno.test('White-Label-Jahrespreis: nur der bestätigte Jahrestakt wird akzeptie
  eq(code,'price_configuration_mismatch','Jahrespreis nie als Monatspreis');
 });
 
-Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, ohne Schalter keine Dollar-Abrechnung", () => {
+Deno.test("Dollar-Preise: bestätigte Beträge, eigener Preis-Schlüssel, Euro unverändert, Schalter standardmäßig an, =0 nur Euro", () => {
   eq(Object.entries(USD_AMOUNTS).map(([k, v]) => `${k}:${v}`).join(" "), "plus_monthly:695 plus_yearly:5495 max_monthly:1495 max_yearly:10995 plus_5y:16995 plus_10y:27995 max_5y:32995 max_10y:54995 workbook:1195 report:1795", "Dan 14./18./19.12.2026");
   eq(priceOf("plus_yearly", "usd").lookup, "gk_plus_yearly_v2_usd", "Schlüssel");
   eq(priceOf("plus_yearly", "eur").amount, 4995, "Euro unverändert");
   eq(priceOf("workbook", "eur").lookup, "gk_workbook_de_eur", "Euro-Schlüssel unverändert");
-  Deno.env.delete("USD_PRICES_ENABLED");
+  Deno.env.delete("USD_PRICES_ENABLED"); Deno.env.delete("REGIONAL_PRICES_ENABLED");
   eq(checkoutCurrency(undefined), "eur", "Standard");
+  eq(checkoutCurrency("usd"), "usd", "ohne Schalter an (seit 19.12.2026)");
   let code = "";
+  Deno.env.set("REGIONAL_PRICES_ENABLED", "0");
   try { checkoutCurrency("usd"); } catch (e) { code = (e as Error).message; }
-  eq(code, "currency_unavailable", "ohne Schalter abgelehnt, nie still Euro");
+  eq(code, "currency_unavailable", "mit Schalter 0 abgelehnt, nie still Euro");
+  Deno.env.delete("REGIONAL_PRICES_ENABLED");
   Deno.env.set("USD_PRICES_ENABLED", "1");
   eq(checkoutCurrency("usd"), "usd", "mit Schalter");
   eq(checkoutCurrency("gbp"), "gbp", "Pfund mit Schalter (19.12.2026)");
