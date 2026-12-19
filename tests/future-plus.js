@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const plusPreview = require('./plus-
     await p.goto(BASE + '/app/?lang=de'); await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('geldkompass.v3') || '{}'); S.mode = 'own'; S.onboarded = 1; localStorage.setItem('geldkompass.v3', JSON.stringify(S)); localStorage.setItem('gk-tour', JSON.stringify({ off: 1, done: 1 })); });
     await p.goto(BASE + '/app/?lang=de&f=1#future'); await p.waitForTimeout(4300);
     const r = await p.evaluate(() => ({ nav: !!document.querySelector('#navGroups [data-page="future"]'), page: document.querySelector('.page.on').id, cur: (document.querySelector('#pdDlg .pdst[aria-current] b') || {}).textContent, src: (document.querySelector('#pdDlg iframe') || {}).src }));
-    if (r.nav || r.page !== 'p-overview' || r.cur !== 'Schneeball-Prognose' || !/plus-demo\.de\.html#snow$/.test(r.src || '')) bad.push('Ohne Plus: ' + JSON.stringify(r));
+    if (r.nav || r.page !== 'p-overview' || r.cur !== 'Schneeball-Prognose (Max)' || !/plus-demo\.de\.html#snow$/.test(r.src || '')) bad.push('Ohne Plus: ' + JSON.stringify(r));
     await p.close(); }
   const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   if (await plusPreview(p)) {

@@ -1,10 +1,12 @@
-import {MARKETS,currencyForCountry,OFFER_TIMEZONE,PROFESSIONAL_EUR_OFFER_AMOUNT,OFFER_DISCOUNT_PAYMENTS} from '/whitelabel-policy.mjs';
+import {MARKETS,ANNUAL_PRICES,currencyForCountry,OFFER_TIMEZONE,PROFESSIONAL_EUR_OFFER_AMOUNT,OFFER_DISCOUNT_PAYMENTS} from '/whitelabel-policy.mjs';
 const EN=document.documentElement.lang==='en', select=document.getElementById('wlCurrency'), box=document.getElementById('wlOffer'), note=document.getElementById('wlCountryNote');
 const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel-offer';
 const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
-let currentOffer=null,manual=false,expiry;
+let currentOffer=null,manual=false,expiry,interval='month';
+const intervalButtons=[...document.querySelectorAll('[data-wl-interval]')],intervalNote=document.getElementById('wlIntervalNote');
 const billing=window.GK_BILLING||{},account=window.GK_ACCOUNT_CONFIG||{};
 const PARTNER_REF_KEY='gk-wl-partner-ref';
+function partnerCampaignCode(){try{const v=String(localStorage.getItem('gk-wl-partner-campaign')||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(v)?v:null;}catch{return null;}}
 function partnerRefCode(){
  if(!billing.whitelabelPartnerPilotEnabled)return null;
  const valid=v=>{const s=String(v||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(s)?s:null;};
@@ -26,23 +28,35 @@ function offerTexts(o){
  return {title:o.title[EN?'en':'de'],badge:o.badge[EN?'en':'de'],
   banner:o.title[EN?'en':'de']+': '+(EN?'€39 for the first month only, then currently €79 per month. Valid until '+end+' ('+zone+'). Includes applicable indirect taxes.':'39 € nur im ersten Monat, danach derzeit 79 € pro Monat. Gültig bis '+end+' ('+zone+'). Einschließlich anfallender indirekter Steuern.')};
 }
+// Jahreslizenz gibt es nur in Währungen mit festgelegtem Jahrespreis (derzeit EUR); die Aktion gilt nie für Jahreslizenzen.
+function yearlyPrice(plan,cur){return cur!=='EUR'&&!billing.usdEnabled?0:ANNUAL_PRICES[cur]?.[plan]||0;}
 function render(){
- const cur=select.value,o=currentOffer,live=!!(o&&cur==='EUR');
- document.querySelectorAll('[data-wl-price]').forEach(el=>{const plan=el.dataset.wlPrice,i=['professional','business','agency'].indexOf(plan);const regular=money(i<0?0:MARKETS[cur][i],cur);
-  const card=el.parentElement;card.querySelector('.eb-offer-badge')?.remove();card.querySelector('.eb-offer-note')?.remove();card.querySelector('.eb-sale')?.remove();card.classList.remove('eb-on-sale');
+ const cur=select.value,yearlyOk=!!yearlyPrice('professional',cur);
+ if(!yearlyOk)interval='month';
+ const yearly=interval==='year',o=currentOffer,live=!!(o&&cur==='EUR'&&!yearly);
+ intervalButtons.forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.wlInterval===interval));if(b.dataset.wlInterval==='year')b.disabled=!yearlyOk;});
+ if(intervalNote)intervalNote.textContent=yearly?(EN?'Annual licence: one subscription, billed once a year. Cancel any time at the end of the billing period.':'Jahreslizenz: ein Abo, einmal pro Jahr abgerechnet. Zum Ende des Abrechnungszeitraums jederzeit kündbar.'):(yearlyOk?'':(EN?'Annual licences are currently available in EUR.':'Jahreslizenzen gibt es derzeit in EUR.'));
+ document.querySelectorAll('[data-wl-price]').forEach(el=>{const plan=el.dataset.wlPrice,i=['professional','business','agency'].indexOf(plan);
+  const useYear=yearly&&yearlyPrice(plan,cur)>0;
+  const regular=money(i<0?0:(useYear?yearlyPrice(plan,cur):MARKETS[cur][i]),cur);
+  const card=el.parentElement;card.querySelector('.eb-offer-badge')?.remove();card.querySelector('.eb-offer-note')?.remove();card.querySelector('.eb-sale')?.remove();card.querySelector('.eb-year-note')?.remove();card.classList.remove('eb-on-sale');
+  const sub=card.querySelector('.eb-subprice[data-sub-month]');if(sub)sub.textContent=useYear?sub.dataset.subYear:sub.dataset.subMonth;
   if(plan==='professional'&&live){
    const t=offerTexts(o);el.textContent='';const old=document.createElement('s');old.textContent=regular;const now=document.createElement('strong');now.textContent=money(o.amount,cur);el.append(old,' ',now);
    const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);const pct=Math.round((1-o.amount/o.regularAmount)*100),sale=document.createElement('div');sale.className='eb-sale';sale.setAttribute('aria-hidden','true');sale.innerHTML='<b>SALE</b><span>−'+pct+' %</span>';card.append(sale);card.classList.add('eb-on-sale');
    const note=document.createElement('p');note.className='eb-offer-note';note.textContent=EN?'for the first month only, then '+regular+' per month':'nur im ersten Monat, danach '+regular+' pro Monat';el.after(note);
-  }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
- // Wise (EUR): Einmalzahlung für 12 Monate zum festen Jahrespreis.
- document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise;
-  const total=plan==='professional'?89995:219995; // Jahrespreis laut PREISLISTE (,95)
-  btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
- document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
+  }else{
+   el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;
+   if(useYear){
+    const perYear=yearlyPrice(plan,cur),perMonth=MARKETS[cur][i],saved=perMonth*12-perYear,note=document.createElement('p');note.className='eb-year-note eb-offer-note';
+    note.textContent=EN?'About '+money(Math.round(perYear/12),cur)+' per month · '+money(saved,cur)+' less than twelve monthly payments':'Rund '+money(Math.round(perYear/12),cur)+' pro Monat · '+money(saved,cur)+' weniger als zwölf Monatszahlungen';el.after(note);
+   }
+  }});
+ document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur+(yearly&&a.dataset.wlInquiry!=='agency'?' · '+(EN?'annual':'jährlich'):''));});
  box.hidden=!live;
  if(live)box.textContent=offerTexts(o).banner;
 }
+intervalButtons.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;interval=b.dataset.wlInterval==='year'?'year':'month';render();}));
 async function refresh(){
  clearTimeout(expiry);currentOffer=null;render();
  try{
@@ -59,43 +73,26 @@ async function refresh(){
 select.addEventListener('change',()=>{manual=true;render();});
 render();refresh();
 // Country preselection from the browser's own time zone (no request, nothing stored). The site runs on GitHub Pages, so there is no server-side country.
-const ZONES={'Europe/London':'GB','Europe/Belfast':'GB','Europe/Guernsey':'GB','Europe/Jersey':'GB','Europe/Isle_of_Man':'GB','Europe/Zurich':'CH','Europe/Berlin':'DE','Europe/Busingen':'DE','Europe/Vienna':'AT','Europe/Luxembourg':'LU','Asia/Dubai':'AE','America/Toronto':'CA','America/Vancouver':'CA','America/Edmonton':'CA','America/Winnipeg':'CA','America/Halifax':'CA','America/St_Johns':'CA','America/Regina':'CA','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Phoenix':'US','America/Anchorage':'US','Pacific/Honolulu':'US'};
+const ZONES={'Europe/London':'GB','Europe/Belfast':'GB','Europe/Guernsey':'GB','Europe/Jersey':'GB','Europe/Isle_of_Man':'GB','Europe/Zurich':'CH','Europe/Berlin':'DE','Europe/Busingen':'DE','Europe/Vienna':'AT','Europe/Luxembourg':'LU','Europe/Paris':'FR','Europe/Madrid':'ES','Africa/Ceuta':'ES','Atlantic/Canary':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL','Europe/Brussels':'BE','Europe/Dublin':'IE','Europe/Lisbon':'PT','Atlantic/Madeira':'PT','Atlantic/Azores':'PT','Europe/Warsaw':'PL','Europe/Prague':'CZ','Europe/Bratislava':'SK','Europe/Budapest':'HU','Europe/Ljubljana':'SI','Europe/Zagreb':'HR','Europe/Bucharest':'RO','Europe/Sofia':'BG','Europe/Athens':'GR','Asia/Nicosia':'CY','Asia/Famagusta':'CY','Europe/Nicosia':'CY','Europe/Valletta':'MT','Europe/Copenhagen':'DK','Europe/Stockholm':'SE','Europe/Helsinki':'FI','Europe/Mariehamn':'FI','Europe/Tallinn':'EE','Europe/Riga':'LV','Europe/Vilnius':'LT'};
 let zone='';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch{}
-const country=ZONES[zone];
-if(country){
- if(!manual)select.value=currencyForCountry(country);
- note.textContent=EN?'Currency suggested by your region; you can change it at any time. Other countries default to EUR.':'Währung nach Region vorausgewählt; jederzeit änderbar. Für andere Länder gilt EUR als Standard.';render();
-}else note.textContent=EN?'Default: EUR. Choose your preferred billing currency.':'Standard: EUR. Wähle deine gewünschte Abrechnungswährung.';
+const country=ZONES[zone]; // Unbekannte Zone = „alle anderen“ = USD (Dan, 19.12.2026)
+if(!manual)select.value=currencyForCountry(country);
+note.textContent=EN?'Currency suggested by your region (EUR in the EU, GBP in the UK, CHF in Switzerland, USD elsewhere); you can change it at any time.':'Währung nach Region vorausgewählt (EUR in der EU, GBP in UK, CHF in der Schweiz, sonst USD); jederzeit änderbar.';render();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 
 async function token(){const r=authClient?await authClient.auth.getSession().catch(()=>null):null;return r?.data?.session?.access_token||null;}
 function status(text,error=false){let el=document.getElementById('wlCheckoutStatus');if(!el){el=document.createElement('p');el.id='wlCheckoutStatus';el.setAttribute('aria-live','polite');document.getElementById('ebPricing')?.after(el);}el.textContent=text;el.dataset.error=String(error);}
-// Bestellung ist gespeichert: erst Betrag und Referenz zeigen, dann zu Wise.
-function wiseOrder(data){
- document.getElementById('wlWiseOrder')?.remove();status('');
- const panel=document.createElement('div');panel.id='wlWiseOrder';panel.setAttribute('role','status');
- const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;panel.append(el);return el;};
- add('h3',EN?'Your order is saved':'Deine Bestellung ist gespeichert');
- add('p',(EN?'Amount: ':'Betrag: ')+new Intl.NumberFormat(EN?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(data.amount_eur));
- add('p',(EN?'Payment reference: ':'Zahlungsreferenz: ')+data.reference).style.fontWeight='800';
- if(data.mode==='bank_transfer')add('p',data.beneficiary+' · IBAN '+data.iban+(data.bic?' · BIC '+data.bic:''));
- add('p',EN?'Enter this reference with your payment. If Wise offers no field for it, email it to kontakt@geld-kompass.com. Your licence is activated once the payment has been received and checked.':'Gib diese Referenz bei der Zahlung an. Bietet Wise dafür kein Feld, sende sie an kontakt@geld-kompass.com. Deine Lizenz wird nach geprüftem Zahlungseingang freigeschaltet.');
- if(/^https:\/\/(wise\.com|pay\.wise\.com)\//.test(data.url||'')){const a=add('a',EN?'Continue to Wise':'Weiter zu Wise');a.className='eb-cta';a.href=data.url;a.target='_blank';a.rel='noopener noreferrer';}
- (document.getElementById('wlWiseSlot')||document.body).append(panel);panel.scrollIntoView({block:'nearest'});
-}
-async function buy(plan,provider){
+async function buy(plan){
  const access=await token();
- // Stripe: ohne Konto zahlen, das Konto entsteht danach. Wise braucht vorab ein Konto für die Bestellung.
- if(!access&&provider==='wise'){location.href='/konto/?lang='+(EN?'en':'de')+'&next=whitelabel';return;}
- const currency=provider==='wise'?'EUR':select.value,interval=provider==='wise'?'year':'month';
+ // Ohne Konto zahlen: das Konto entsteht danach.
+ const currency=select.value;
  status(EN?'Opening secure checkout…':'Sichere Kasse wird geöffnet …');
- const partnerRef=provider==='stripe'?partnerRefCode():null;
- const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+(provider==='wise'?'wise-checkout':'whitelabel-checkout'),{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access&&provider!=='wise'?{claim_hash:await claimHash()}:{}),...(partnerRef?{partner_ref:partnerRef}:{})})});
+ const partnerRef=partnerRefCode();
+ const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'whitelabel-checkout',{method:'POST',headers:{apikey:billing.apikey||publishableKey,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},body:JSON.stringify({plan,currency,interval,lang:EN?'en':'de',...(!access?{claim_hash:await claimHash()}:{}),...(partnerRef?{partner_ref:partnerRef,partner_campaign:partnerCampaignCode()}:{})})});
  const data=await r.json().catch(()=>({}));
  if(!r.ok){status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);return;}
  if(data.already){status(EN?'Your licence is already active.':'Deine Lizenz ist bereits aktiv.');return;}
- if(provider==='wise'&&data.reference){wiseOrder(data);return;}
- const url=data.url||data.paymentUrl;
+ const url=data.url;
  if(url&&/^https:\/\//.test(url)){location.href=url;return;}
  status(EN?'Checkout is currently unavailable.':'Die Kasse ist derzeit nicht verfügbar.',true);
 }
@@ -103,11 +100,8 @@ if(billing.whitelabelCheckoutEnabled){
  document.querySelectorAll('[data-wl-inquiry="professional"],[data-wl-inquiry="business"]').forEach(a=>{
   const button=document.createElement('button');button.type='button';button.className=a.className;button.dataset.wlInquiry=a.dataset.wlInquiry;
   button.textContent=EN?'Buy licence':'Lizenz kaufen';a.replaceWith(button);
-  button.addEventListener('click',async()=>{button.disabled=true;try{await buy(button.dataset.wlInquiry,'stripe');}catch{status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);}finally{button.disabled=false;}});
+  button.addEventListener('click',async()=>{button.disabled=true;try{await buy(button.dataset.wlInquiry);}catch{status(EN?'Checkout is currently unavailable. Please try again later.':'Die Kasse ist derzeit nicht verfügbar. Bitte versuche es später erneut.',true);}finally{button.disabled=false;}});
  });
-}
-if(billing.whitelabelWiseEnabled){
- document.addEventListener('click',e=>{const a=e.target.closest('[data-wise="professional"],[data-wise="business"]');if(!a)return;e.preventDefault();buy(a.dataset.wise,'wise');},true);
 }
 
 async function licenseCall(access,body){
@@ -131,6 +125,8 @@ function licensePanel(data,access){
  panel.replaceChildren();
  const heading=document.createElement('h2');heading.textContent=EN?'Your white-label licence':'Deine White-Label-Lizenz';panel.append(heading);
  const info=document.createElement('p');info.textContent=`${data.license.plan==='business'?'Business':'Professional'} · ${data.license.status} · ${data.license.currency} · ${data.domains.length}/${data.license.domainLimit} ${EN?'domains':'Domains'}`;panel.append(info);
+ const end=data.license.currentPeriodEnd?new Date(data.license.currentPeriodEnd):null;
+ if(end&&!Number.isNaN(end.getTime())){const when=document.createElement('p'),day=new Intl.DateTimeFormat(EN?'en-GB':'de-DE',{day:'numeric',month:'long',year:'numeric'}).format(end);when.id='wlLicenseTerm';const term=data.license.interval==='year'?(EN?'Annual licence':'Jahreslizenz'):(EN?'Monthly licence':'Monatslizenz');when.textContent=term+' · '+(data.license.cancelAtPeriodEnd?(EN?'ends on '+day:'endet am '+day):(EN?'renews on '+day:'verlängert sich am '+day));panel.append(when);}
  if(data.license.provider==='stripe'){
   const portal=document.createElement('button');portal.type='button';portal.className='eb-cta';portal.textContent=EN?'Manage payment and subscription':'Zahlung und Abo verwalten';portal.addEventListener('click',async()=>{portal.disabled=true;try{const r=await fetch((billing.functions||'https://cwznthfefbeglamnwyry.supabase.co/functions/v1/')+'billing-portal',{method:'POST',headers:{apikey:billing.apikey||publishableKey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({lang:EN?'en':'de',returnTo:'whitelabel'})}),data=await r.json().catch(()=>({}));if(!r.ok||!/^https:\/\//.test(data.url||''))throw new Error();location.href=data.url;}catch{portal.disabled=false;status(EN?'Subscription management is currently unavailable.':'Die Abo-Verwaltung ist derzeit nicht erreichbar.',true);}});panel.append(portal);
  }

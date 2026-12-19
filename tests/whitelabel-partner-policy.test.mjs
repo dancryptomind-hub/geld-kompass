@@ -18,6 +18,9 @@ import {
   normalizePartnerCode,
   partnerDemoLink,
   partnerTierProgress,
+  partnerStageNumber,
+  canReferWhiteLabel,
+  WHITELABEL_MIN_TIER_INDEX,
   simulatePartnerEarnings,
   tierForCustomerRank,
   validatePartnerTiers,
@@ -26,20 +29,20 @@ import {
 // 1) Staffelgrenzen exakt gemäß Spezifikation
 assert.equal(validatePartnerTiers(PARTNER_TIERS), true);
 const expected = [
-  [1, 1000], [4, 1000],
-  [5, 1200], [9, 1200],
-  [10, 1500], [19, 1500],
-  [20, 1800], [39, 1800],
-  [40, 2000], [100, 2000],
+  [1, 1000], [25, 1000],
+  [26, 1200], [50, 1200],
+  [51, 1500], [100, 1500],
+  [101, 1800], [250, 1800],
+  [251, 2000], [400, 2000],
 ];
 for (const [rank, bps] of expected) {
   assert.equal(tierForCustomerRank(rank).rateBps, bps, `rank ${rank} should be ${bps} bps`);
 }
 assert.equal(partnerTierProgress(0).activeTier.rateBps, 1000);
-assert.equal(partnerTierProgress(0).customersUntilNextTier, 5);
-assert.equal(partnerTierProgress(4).activeTier.rateBps, 1200);
-assert.equal(partnerTierProgress(4).customersUntilNextTier, 6);
-assert.equal(partnerTierProgress(40).nextTier, null);
+assert.equal(partnerTierProgress(0).customersUntilNextTier, 26);
+assert.equal(partnerTierProgress(26).activeTier.rateBps, 1200);
+assert.equal(partnerTierProgress(26).customersUntilNextTier, 25);
+assert.equal(partnerTierProgress(251).nextTier, null);
 
 // 2) Exakte Berechnung in kleinsten Währungseinheiten ohne Umsatzsteuer
 assert.deepEqual(extractInvoiceNetMinor({ status: 'paid', amount_paid: 3900, total_taxes: [{ amount: 623 }] }), {
@@ -100,19 +103,21 @@ assert.equal(progB.nextTier, null);
 // 7) 12-Monats-Provisionsrechner (3-Monats-Deckel, nicht-rückwirkende Staffel & Option-B-Vergleich)
 const simStd = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: false });
 assert.equal(simStd.schedule.length, 12);
-// Monat 1: 2 Kunden @ 10 % = 2.000 Cent; Monat 2: 4 Kunden @ 10 % = 4.000 Cent; Monat 3: 4@10% + 2@12% = 6.400 Cent; Monat 4: Monat-1-Kohorte läuft nach 3 Monaten aus!
+// Neue Wachstumsleiter: 24 Kunden in 12 Monaten bleiben alle bei 10 %. Monat 4: Monat-1-Kohorte läuft nach 3 Monaten aus!
 assert.equal(simStd.schedule[0].monthlyCommissionMinor, 2000);
 assert.equal(simStd.schedule[1].monthlyCommissionMinor, 4000);
-assert.equal(simStd.schedule[2].monthlyCommissionMinor, 6400);
+assert.equal(simStd.schedule[2].monthlyCommissionMinor, 6000);
 assert.equal(simStd.schedule[3].activePayingCustomers, 6);
-assert.equal(simStd.schedule[3].monthlyCommissionMinor, 6800); // Kohorte 2 (2@10%=2000) + Kohorte 3 (2@12%=2400) + Kohorte 4 (2@12%=2400)
+assert.equal(simStd.schedule[3].monthlyCommissionMinor, 6000); // Kohorten 2, 3, 4 je 2 @ 10 %
+const simEdge = simulatePartnerEarnings({ startConfirmedCount: 24, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 1, partnerLevelUnlocked: false });
+assert.equal(simEdge.schedule[0].monthlyCommissionMinor, 2200); // Kunde #25 @ 10 % + Kunde #26 @ 12 %, nie rückwirkend
 const simOptB = simulatePartnerEarnings({ startConfirmedCount: 0, newCustomersPerMonth: 2, netMonthlyMinor: 10000, months: 12, partnerLevelUnlocked: true });
 assert.equal(simOptB.schedule[0].monthlyCommissionMinor, 4000); // 2 @ 20 %
 assert.equal(simOptB.schedule[2].monthlyCommissionMinor, 12000); // 6 @ 20 %
 assert.equal(simOptB.finalRateBps, 2000);
 
 // 8) Teilnahmebedingungen (/partner-bedingungen/), pg_cron-Migration & OWASP-sicherer CSV-Export
-assert.equal(PARTNER_TERMS_VERSION, '2026-12');
+assert.equal(PARTNER_TERMS_VERSION, '2026-12-j');
 assert.equal(PARTNER_TERMS_URLS.de, '/partner-bedingungen/');
 assert.equal(PARTNER_TERMS_URLS.en, '/partner-bedingungen/?lang=en');
 const termsHtml = fs.readFileSync(new URL('../partner-bedingungen/index.html', import.meta.url), 'utf8');
@@ -156,3 +161,63 @@ assert.ok(monSql.includes('revoke all on function billing.get_billing_health_sum
 assert.ok(monSql.includes('billing.webhook_events') && monSql.includes('billing.whitelabel_partner_audit_log'), 'Webhook-/Audit-Quellen fehlen im Monitoring');
 
 console.log('OK: B2B-Partnerpilot Policy, Staffelgrenzen, Option-B-Freischaltung, 12-Monats-Simulator, Teilnahmebedingungen, pg_cron, Monitoring, CSV-Export, Cent-Rechnung, Feature-Flag (live) und SQL-RLS geprüft');
+
+// 9) Stufe 3 = White-Label freigeschaltet (Dan, 12.12.2026): ab 51 bestätigten Kunden oder durch Admin-Freischaltung
+assert.equal(partnerStageNumber(0), 1); assert.equal(partnerStageNumber(25), 1); assert.equal(partnerStageNumber(26), 2);
+assert.equal(partnerStageNumber(50), 2); assert.equal(partnerStageNumber(51), 3); assert.equal(partnerStageNumber(250), 4); assert.equal(partnerStageNumber(251), 5);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 50 }), false);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 51 }), true);
+assert.equal(canReferWhiteLabel({ confirmedCustomersCount: 3, adminUnlocked: true }), true);
+assert.equal(canReferWhiteLabel({}), false);
+assert.deepEqual([...PARTNER_POLICY.allowedPlans], ['plus', 'professional', 'business']);
+assert.equal(WHITELABEL_MIN_TIER_INDEX, 3);
+console.log('OK: Stufe 3 schaltet White-Label frei; Admin-Freischaltung ersetzt die Stufe.');
+
+// Kampagnen-Links
+{
+  const { normalizeCampaign, partnerCampaignLink } = await import('../whitelabel-partner-policy.mjs');
+  assert.equal(normalizeCampaign(' Instagram '), 'instagram');
+  for (const bad of ['', '-x', 'a b', 'a'.repeat(33), '<s>', null, undefined, 'ä']) assert.equal(normalizeCampaign(bad), null, String(bad));
+  assert.equal(partnerCampaignLink('beratung-nord', 'plus', 'insta'), 'https://geld-kompass.com/app/?ref=beratung-nord&c=insta');
+  assert.equal(partnerCampaignLink('beratung-nord', 'plus', null, 'en'), 'https://geld-kompass.com/app/?lang=en&ref=beratung-nord');
+  assert.equal(partnerCampaignLink('beratung-nord', 'whitelabel', 'blog', 'en'), 'https://geld-kompass.com/en/embed/?ref=beratung-nord&c=blog');
+  assert.throws(() => partnerCampaignLink('beratung-nord', 'plus', 'bad name'), /invalid_campaign/);
+  assert.throws(() => partnerCampaignLink('<x>', 'plus', 'a'), /invalid_partner_code/);
+  console.log('Kampagnen-Links: Namen geprüft, Links für App und White-Label, DE/EN.');
+}
+
+// Auszahlungswährungen und -länder
+{
+  const { PAYOUT_CURRENCIES, CONNECT_COUNTRIES, payoutRoute } = await import('../whitelabel-partner-policy.mjs');
+  assert.deepEqual([...PAYOUT_CURRENCIES], ['EUR', 'GBP', 'USD']);
+  const sql = fs.readFileSync('supabase/migrations/20261217_partner_payout_currencies.sql', 'utf8');
+  assert.ok(sql.includes("array['EUR','GBP','USD']"), 'Datenbank-Standard = Programm-Liste');
+  for (const c of ['US', 'CA', 'GB', 'CH', 'DE', 'AT', 'FR', 'NO', 'LI', 'IS']) assert.equal(payoutRoute(c), 'connect', c);
+  for (const c of ['RU', 'AU', 'JP', 'SG', 'AE', 'TH', 'MX', 'HK', 'NZ', 'GI', '', null, undefined, 'XX']) assert.equal(payoutRoute(c), 'manual', String(c));
+  assert.equal(payoutRoute(' de '), 'connect');
+  assert.equal(new Set(CONNECT_COUNTRIES).size, CONNECT_COUNTRIES.length, 'keine Doppelten');
+  assert.equal(CONNECT_COUNTRIES.length, 34, 'US, CA, GB, CH + 27 EU + IS, LI, NO');
+  console.log('Auszahlung: nur EUR/GBP/USD, Stripe-Länder US/CA/GB/CH/EWR, sonst manuell auf Anfrage.');
+}
+
+// Einmalpakete (Plus 5/10 Jahre)
+{
+  const { oneTimeNetMinor, isOneTimeItem, isEligiblePayment, commissionBasisMinor, calculateCommissionMinor, PARTNER_POLICY } = await import('../whitelabel-partner-policy.mjs');
+  assert.deepEqual(['plus_5y', 'plus_10y', 'max_5y', 'max_10y', 'workbook', 'report'].map(isOneTimeItem), [true, true, true, true, true, true]);
+  for (const x of ['plus_yearly', 'max_yearly', 'plus_monthly', 'whitelabel_pro', '', null]) assert.equal(isOneTimeItem(x), false, String(x));
+  assert.equal(PARTNER_POLICY.maxPaidPayments.once, 1);
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 1 }), true);
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2 }), false, 'ein Einmalpaket zählt nur einmal');
+  assert.equal(isEligiblePayment({ interval: 'once', paymentNumber: 2, lifetime: true }), true, 'Schalter lebenslang bleibt Sache des Admins');
+  assert.equal(commissionBasisMinor(12272, 'once'), 12272, 'ganzer Netto-Betrag');
+  const r = oneTimeNetMinor({ amountMinor: 14900, taxMinor: 2379, feeMinor: 249 });
+  assert.deepEqual([r.grossMinor, r.taxMinor, r.feeMinor, r.netMinor, r.eligible], [14900, 2379, 249, 12272, true]);
+  assert.equal(calculateCommissionMinor(r.netMinor, 1500), 1841, '15 % von 122,72 € = 18,41 € (Beispiel aus dem Bericht)');
+  assert.equal(calculateCommissionMinor(oneTimeNetMinor({ amountMinor: 24900, taxMinor: 3976, feeMinor: 399 }).netMinor, 1500), 3079, '249 € → 30,79 €');
+  // absichtlich kaputt: Gebühr größer als der Rest, negative und fehlende Werte
+  assert.equal(oneTimeNetMinor({ amountMinor: 1000, taxMinor: 200, feeMinor: 5000 }).eligible, false);
+  assert.equal(oneTimeNetMinor({ amountMinor: 1000, taxMinor: -50, feeMinor: -9 }).netMinor, 1000);
+  assert.equal(oneTimeNetMinor({}).eligible, false);
+  assert.equal(oneTimeNetMinor({ amountMinor: 0 }).reason, 'zero_amount_paid');
+  console.log('Einmalpakete: Netto nach USt und Gebühr, einmalig, Beispiele 18,41 € und 30,79 € stimmen.');
+}

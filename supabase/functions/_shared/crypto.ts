@@ -89,8 +89,9 @@ export function paymentUri(asset: Asset, network: Network, address: string, amou
 }
 
 /** Kurse in Euro von Kraken (öffentlich, ohne Konto). */
-export async function eurRate(asset: Asset, fetcher: typeof fetch = fetch): Promise<number> {
-  const pair = asset === "BTC" ? "XBTEUR" : `${asset}EUR`;
+/** Kurs einer Münze in Euro oder Dollar (Kraken). */
+export async function assetRate(asset: Asset, currency: "eur" | "usd", fetcher: typeof fetch = fetch): Promise<number> {
+  const fiat = currency === "usd" ? "USD" : "EUR", pair = asset === "BTC" ? `XBT${fiat}` : `${asset}${fiat}`;
   const r = await fetcher(`https://api.kraken.com/0/public/Ticker?pair=${pair}`, { signal: AbortSignal.timeout(8000) });
   const j = await r.json() as { error?: string[]; result?: Record<string, { c?: string[] }> };
   if (j.error?.length || !j.result) throw new Error("rate_unavailable");
@@ -100,6 +101,8 @@ export async function eurRate(asset: Asset, fetcher: typeof fetch = fetch): Prom
   if (!ok) throw new Error("rate_implausible");
   return rate;
 }
+
+export const eurRate = (asset: Asset, fetcher: typeof fetch = fetch) => assetRate(asset, "eur", fetcher);
 
 /** Ein gefundener Eingang an unsere Adresse. key ist je Eingang eindeutig (Transaktion + Position). */
 export type Transfer = { key: string; asset: Asset; network: Network; units: bigint; time: number; confirmed: boolean; block?: number };

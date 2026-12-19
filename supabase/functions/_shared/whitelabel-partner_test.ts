@@ -22,6 +22,9 @@ import {
   type PayoutRecord,
   type ReferralRecord,
 } from "./whitelabel-partner.ts";
+import { oneTimeNetMinor } from "../../../whitelabel-partner-policy.mjs";
+import { bookWisePartnerPayment, bookWisePartnerRefund, wisePartnerParams, type WisePaymentRow } from "./wise-partner.ts";
+import { bookCryptoPartnerPayment, cryptoPartnerParams, cryptoPartnerProduct, type CryptoPaymentRow } from "./crypto-partner.ts";
 
 class InMemoryPartnerStore implements PartnerStore {
   partners = new Map<string, PartnerRecord>();
@@ -104,6 +107,14 @@ class InMemoryPartnerStore implements PartnerStore {
     if (this.ledger.some((e) => e.idempotencyKey === input.idempotencyKey)) {
       throw new Error("duplicate idempotency_key");
     }
+    if (
+      input.entryType === "invoice_commission" &&
+      this.ledger.some((e) =>
+        e.entryType === "invoice_commission" && e.referralId === input.referralId &&
+        (e.billingInterval || "month") === (input.billingInterval || "month") && e.billingMonthIndex === input.billingMonthIndex)
+    ) {
+      throw new Error("duplicate payment_number");
+    }
     const rec: LedgerEntryRecord = { ...input, id: "led_" + this.seq++, createdAt: new Date().toISOString() };
     this.ledger.push(rec);
     return rec;
@@ -129,8 +140,9 @@ class InMemoryPartnerStore implements PartnerStore {
     let count = 0;
     for (const r of due) {
       const p = this.partners.get(r.partnerId)!;
-      p.confirmedCustomersCount += 1;
-      const rank = p.confirmedCustomersCount;
+      const counts = r.countsForTier !== false;
+      if (counts) p.confirmedCustomersCount += 1;
+      const rank = counts ? p.confirmedCustomersCount : Math.max(1, p.confirmedCustomersCount);
       const recruited = await this.countRecruitedPartnerProgress(p.id, PARTNER_REFERRAL_UNLOCK.recruitedPartnerMinConfirmedCustomers);
       const lockedRateBps = effectiveTierForPartnerDeal({
         customerRank: rank,
@@ -139,7 +151,7 @@ class InMemoryPartnerStore implements PartnerStore {
         unlockPolicy: PARTNER_REFERRAL_UNLOCK,
       }).rateBps;
       r.status = "confirmed";
-      r.confirmedCustomerRank = rank;
+      r.confirmedCustomerRank = counts ? rank : null;
       r.lockedRateBps = lockedRateBps;
       r.confirmedAt = nowIso;
       for (const e of this.ledger) {
@@ -214,6 +226,7 @@ function setup() {
     stripeCustomerId: "cus_partner_alpha",
     status: "active",
     confirmedCustomersCount: 0,
+    whitelabelUnlocked: true,
     termsAcceptedAt: "2026-12-01T10:00:00Z",
   });
   store.addPartner({
@@ -225,6 +238,7 @@ function setup() {
     stripeCustomerId: "cus_partner_beta",
     status: "active",
     confirmedCustomersCount: 0,
+    whitelabelUnlocked: true,
     termsAcceptedAt: "2026-12-01T10:00:00Z",
   });
   return { store, engine: new PartnerPilotEngine(store, true) };
@@ -413,12 +427,12 @@ Deno.test("Stripe-Sandbox: Gastkauf EUR (spätere Kontoerstellung) + Bestandskon
   ]);
 });
 
-Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf nach dem 3. bezahlten Monat", async () => {
+Deno.test("Staffelgrenzen 1–251 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf nach dem 3. bezahlten Monat", async () => {
   const { store, engine } = setup();
   const baseMs = Date.parse("2026-01-01T00:00:00.000Z");
 
-  // 40 eindeutige Firmen nacheinander bestätigen
-  for (let i = 1; i <= 40; i++) {
+  // 255 eindeutige Kunden nacheinander bestätigen
+  for (let i = 1; i <= 255; i++) {
     const t0 = new Date(baseMs + i * 86400_000).toISOString();
     const t31 = new Date(baseMs + (i + 31) * 86400_000).toISOString();
     const subId = `sub_tier_${i}`;
@@ -450,17 +464,17 @@ Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf n
     assertEquals(await engine.confirmDue(t31), 1);
   }
 
-  // Exakte Staffelgrenzen prüfen: 1–4 -> 10 %, 5–9 -> 12 %, 10–19 -> 15 %, 20–39 -> 18 %, 40 -> 20 %
+  // Exakte Staffelgrenzen prüfen: 1–25 -> 10 %, 26–50 -> 12 %, 51–100 -> 15 %, 101–250 -> 18 %, ab 251 -> 20 %
   const rateOf = async (i: number) => (await store.findReferralBySubscription(`sub_tier_${i}`))?.lockedRateBps;
   assertEquals(await rateOf(1), 1000);
-  assertEquals(await rateOf(4), 1000);
-  assertEquals(await rateOf(5), 1200);
-  assertEquals(await rateOf(9), 1200);
-  assertEquals(await rateOf(10), 1500);
-  assertEquals(await rateOf(19), 1500);
-  assertEquals(await rateOf(20), 1800);
-  assertEquals(await rateOf(39), 1800);
-  assertEquals(await rateOf(40), 2000);
+  assertEquals(await rateOf(25), 1000);
+  assertEquals(await rateOf(26), 1200);
+  assertEquals(await rateOf(50), 1200);
+  assertEquals(await rateOf(51), 1500);
+  assertEquals(await rateOf(100), 1500);
+  assertEquals(await rateOf(101), 1800);
+  assertEquals(await rateOf(250), 1800);
+  assertEquals(await rateOf(251), 2000);
 
   // Nie rückwirkend: Monat 2 & Monat 3 von Firma #1 laufen weiterhin mit 10 % (nicht 20 %!), Monat 4 wird geblockt!
   const m2 = await engine.recordInvoicePaid({
@@ -503,7 +517,7 @@ Deno.test("Staffelgrenzen 1–40 (10/12/15/18/20 %) ohne Rückwirkung & Ablauf n
   assertEquals(m4.booked, false);
   assertEquals(m4.reason, "billing_month_cap_reached");
 
-  assertEquals(partnerTierProgress(40).nextTier, null);
+  assertEquals(partnerTierProgress(251).nextTier, null);
 });
 
 Deno.test("Teilerstattung, Vollerstattung in Prüffrist & Chargeback nach Bestätigung mit exakten Korrekturbuchungen", async () => {
@@ -931,6 +945,435 @@ Deno.test("Option B: 20-%-Freischaltung über qualifizierten geworbenen Partner 
   assertEquals(raw.includes("partner-beta"), false);
   assertEquals(raw.includes("beta-client"), false);
   assertEquals(raw.includes("alpha-deal2"), false);
+});
+
+// ---------- Jahreszahlung, lebenslange Provision, Gleichzeitigkeit (Dan, 11.12.2026) ----------
+const guestBase = (sub: string, cus: string, extra: { stripeEventId: string; partnerCodeRaw?: string }) => ({
+  partnerCodeRaw: "partner-alpha",
+  stripeSubscriptionId: sub,
+  stripeCustomerId: cus,
+  customerUserId: null,
+  customerEmail: `buchhaltung@${cus}.example`,
+  companyTaxId: null,
+  companyLabel: cus,
+  plan: "professional" as const,
+  livemode: false,
+  ...extra,
+});
+const paid = (id: string, amount: number, tax = 0) => ({ id, status: "paid", currency: "eur", amount_paid: amount, tax });
+
+Deno.test("Jahresabo: erste Jahreszahlung bringt Provision auf die ganze Netto-Rechnung, die Verlängerung nicht (Standard)", async () => {
+  const { store, engine } = setup();
+  const first = await engine.recordInvoicePaid({
+    ...guestBase("sub_year_1", "cus_year_1", { stripeEventId: "evt_y1" }),
+    interval: "year",
+    invoice: paid("in_y1", 89900),
+  });
+  assertEquals(first.booked, true);
+  assertEquals(first.entry?.billingInterval, "year");
+  assertEquals(first.entry?.billingMonthIndex, 1);
+  assertEquals(first.entry?.netMinor, 89900);
+  assertEquals(first.entry?.rateBps, 1000);
+  assertEquals(first.entry?.commissionMinor, 8990);
+  assertEquals(first.entry?.lifetime, false);
+  const renewal = await engine.recordInvoicePaid({
+    ...guestBase("sub_year_1", "cus_year_1", { stripeEventId: "evt_y1b" }),
+    interval: "year",
+    invoice: paid("in_y1b", 89900),
+  });
+  assertEquals(renewal.booked, false);
+  assertEquals(renewal.reason, "billing_month_cap_reached");
+  assertEquals(store.ledger.length, 1);
+});
+
+Deno.test("Lebenslange Provision: nur mit Schalter, jede bezahlte Rechnung zählt, Standardpartner bleiben begrenzt", async () => {
+  const { store, engine } = setup();
+  // Partner Beta bleibt Standard, Alpha bekommt den Schalter.
+  store.partners.get("partner-1")!.lifetimeCommission = true;
+  const book = (partnerCode: string, sub: string, cus: string, n: number) =>
+    engine.recordInvoicePaid({
+      ...guestBase(sub, cus, { stripeEventId: `evt_${sub}_${n}`, partnerCodeRaw: partnerCode }),
+      invoice: paid(`in_${sub}_${n}`, 7900),
+    });
+  const lifetimeResults: Awaited<ReturnType<typeof engine.recordInvoicePaid>>[] = [];
+  for (let n = 1; n <= 6; n++) lifetimeResults.push(await book("partner-alpha", "sub_life", "cus_life", n));
+  assertEquals(lifetimeResults.map((r) => r.booked), [true, true, true, true, true, true]);
+  assertEquals(lifetimeResults.map((r) => r.entry?.billingMonthIndex), [1, 2, 3, 4, 5, 6]);
+  assertEquals(lifetimeResults.map((r) => r.entry?.lifetime), [false, false, false, true, true, true]);
+  assertEquals(lifetimeResults[3].entry?.note, "Zahlung 4 (lebenslang)");
+  const standard: Awaited<ReturnType<typeof engine.recordInvoicePaid>>[] = [];
+  for (let n = 1; n <= 4; n++) standard.push(await book("partner-beta", "sub_std", "cus_std", n));
+  assertEquals(standard.map((r) => r.booked), [true, true, true, false]);
+  // Schalter wieder aus: weitere Rechnungen des Lebenslang-Kunden zählen nicht mehr, bereits gebuchte bleiben.
+  store.partners.get("partner-1")!.lifetimeCommission = false;
+  const after = await book("partner-alpha", "sub_life", "cus_life", 7);
+  assertEquals(after.booked, false);
+  assertEquals(store.ledger.filter((e) => e.referralId === lifetimeResults[0].entry!.referralId).length, 6);
+});
+
+Deno.test("Lebenslange Jahresprovision: jede Jahresverlängerung zählt; Erstattung und Chargeback buchen zurück", async () => {
+  const { store, engine } = setup();
+  store.partners.get("partner-1")!.lifetimeCommission = true;
+  const y1 = await engine.recordInvoicePaid({ ...guestBase("sub_ly", "cus_ly", { stripeEventId: "e1" }), interval: "year", invoice: { ...paid("in_ly1", 219900), charge: "ch_ly1" } });
+  const y2 = await engine.recordInvoicePaid({ ...guestBase("sub_ly", "cus_ly", { stripeEventId: "e2" }), interval: "year", invoice: { ...paid("in_ly2", 219900), charge: "ch_ly2" } });
+  assertEquals([y1.booked, y2.booked], [true, true]);
+  assertEquals(y2.entry?.lifetime, true);
+  assertEquals(y2.entry?.commissionMinor, 21990);
+  // Erstattung der zweiten Jahreszahlung: Provision dieser Rechnung wird komplett zurückgebucht, die erste bleibt.
+  const refund = await engine.recordRefundOrChargeback({
+    stripeEventId: "e3", livemode: false, kind: "refund", stripeInvoiceId: "in_ly2", stripeChargeId: "ch_ly2", stripeRefundId: "re_ly2", refundDeltaGrossMinor: 219900,
+  });
+  assertEquals(refund.adjusted, true);
+  assertEquals(refund.entry?.commissionMinor, -21990);
+  const dispute = await engine.recordRefundOrChargeback({
+    stripeEventId: "e4", livemode: false, kind: "chargeback", stripeInvoiceId: "in_ly1", stripeChargeId: "ch_ly1", stripeDisputeId: "dp_ly1", refundDeltaGrossMinor: 219900,
+  });
+  assertEquals(dispute.adjusted, true);
+  assertEquals(dispute.entry?.commissionMinor, -21990);
+  const net = store.ledger.reduce((sum, e) => sum + (e.status === "reversed" ? 0 : e.commissionMinor), 0);
+  assertEquals(net <= 0 ? net : 0, net);
+  assertEquals(store.ledger.filter((e) => e.entryType !== "invoice_commission").length, 2);
+});
+
+Deno.test("Gleichzeitigkeit: Checkout-Abschluss und bezahlte Rechnung gleichzeitig ergeben genau eine Empfehlung ohne Fehler", async () => {
+  const { store, engine } = setup();
+  const [lic, inv] = await Promise.all([
+    engine.confirmLicenseActivation({
+      ...guestBase("sub_race", "cus_race", { stripeEventId: "evt_cs_race" }),
+      licenseId: "lic_race", licenseActive: true, currency: "EUR", nowIso: "2026-12-01T10:00:00.000Z",
+    }),
+    engine.recordInvoicePaid({ ...guestBase("sub_race", "cus_race", { stripeEventId: "evt_inv_race" }), invoice: paid("in_race", 7900) }),
+  ]);
+  assertEquals(lic.confirmed, true);
+  assertEquals(inv.booked, true);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.ledger.length, 1);
+});
+
+Deno.test("Gleichzeitigkeit: dieselbe Rechnung doppelt und zwei Rechnungen zugleich zählen je genau einmal und nie doppelt nummeriert", async () => {
+  const { store, engine } = setup();
+  const same = await Promise.all([1, 2].map((i) => engine.recordInvoicePaid({ ...guestBase("sub_dup", "cus_dup", { stripeEventId: "evt_dup_" + i }), invoice: paid("in_dup", 7900) })));
+  assertEquals(same.filter((r) => r.booked).length, 1);
+  assertEquals(same.filter((r) => r.duplicate).length, 1);
+  const two = await Promise.all(["in_a", "in_b"].map((id, i) => engine.recordInvoicePaid({ ...guestBase("sub_dup", "cus_dup", { stripeEventId: "evt_two_" + i }), invoice: paid(id, 7900) })));
+  assertEquals(two.every((r) => r.booked), true);
+  const indexes = store.ledger.map((e) => e.billingMonthIndex).sort();
+  assertEquals(indexes, [1, 2, 3]);
+});
+
+Deno.test("Konkurrierende Empfehlung im Wettlauf: zweiter Partner verliert, ohne Fehler", async () => {
+  const { store, engine } = setup();
+  const [a, b] = await Promise.all([
+    engine.recordInvoicePaid({ ...guestBase("sub_comp", "cus_comp", { stripeEventId: "e_a", partnerCodeRaw: "partner-alpha" }), invoice: paid("in_comp_a", 7900) }),
+    engine.recordInvoicePaid({ ...guestBase("sub_comp2", "cus_comp", { stripeEventId: "e_b", partnerCodeRaw: "partner-beta" }), invoice: paid("in_comp_b", 7900) }),
+  ]);
+  assertEquals([a.booked, b.booked].filter(Boolean).length, 1);
+  assertEquals(store.referrals.size, 1);
+});
+
+Deno.test("Gleichzeitigkeit: zweiter Webhook liest die Empfehlung derselben Bestellung zu spät – Provision geht nicht verloren", async () => {
+  const { store, engine } = setup();
+  const lic = await engine.confirmLicenseActivation({
+    ...guestBase("sub_stale", "cus_stale", { stripeEventId: "evt_cs_stale" }),
+    licenseId: "lic_stale", licenseActive: true, currency: "EUR", nowIso: "2026-12-01T10:00:00.000Z",
+  });
+  assertEquals(lic.confirmed, true);
+  // Der zweite Webhook sieht die Empfehlung per Abo-Nummer noch nicht (veralteter Lesestand), findet sie aber über die Firma.
+  const original = store.findReferralBySubscription.bind(store);
+  let first = true;
+  store.findReferralBySubscription = async (sub: string) => {
+    if (first) { first = false; return null; }
+    return original(sub);
+  };
+  const inv = await engine.recordInvoicePaid({ ...guestBase("sub_stale", "cus_stale", { stripeEventId: "evt_inv_stale" }), invoice: paid("in_stale", 7900) });
+  assertEquals(inv.booked, true);
+  assertEquals(store.referrals.size, 1);
+  assertEquals(store.audit.filter((a) => a.eventType === "competing_referral_rejected").length, 0);
+});
+
+// ---------- App-Abo (Plus) im Partner-Programm und Sperre für White-Label unter Stufe 3 (Dan, 12.12.2026) ----------
+function setupLocked() {
+  const { store, engine } = setup();
+  store.addPartner({
+    id: "partner-3", userId: "user-partner-3", partnerCode: "partner-gamma", displayName: "Gamma Einsteiger", contactEmail: "gamma@einsteiger.example",
+    stripeCustomerId: null, status: "active", confirmedCustomersCount: 3, whitelabelUnlocked: false, termsAcceptedAt: "2026-12-01T10:00:00Z",
+  });
+  return { store, engine };
+}
+const plusInv = (id: string, amount: number) => ({ id, status: "paid", currency: "eur", amount_paid: amount, tax: 0 });
+const plusBase = (sub: string, cus: string, ev: string, code = "partner-gamma") => ({
+  stripeEventId: ev, livemode: false, partnerCodeRaw: code, stripeSubscriptionId: sub, stripeCustomerId: cus,
+  customerEmail: `${cus}@privat.example`, customerUserId: null, plan: "plus" as const,
+});
+
+Deno.test("App-Abo (Plus): Empfehlung ohne Freischaltung erlaubt; Monat 3 Zahlungen, Jahr die erste; Probezeit ohne Betrag zählt nicht", async () => {
+  const { store, engine } = setupLocked();
+  const trial = await engine.recordInvoicePaid({ ...plusBase("sub_pl1", "cus_pl1", "e0"), interval: "month", invoice: { id: "in_pl0", status: "paid", currency: "eur", amount_paid: 0, tax: 0 } });
+  assertEquals(trial.booked, false);
+  const res = [];
+  for (let n = 1; n <= 4; n++) res.push(await engine.recordInvoicePaid({ ...plusBase("sub_pl1", "cus_pl1", "e" + n), interval: "month", invoice: plusInv("in_pl" + n, 499) }));
+  assertEquals(res.map((r) => r.booked), [true, true, true, false]);
+  assertEquals(res[0].entry?.commissionMinor, 50); // 10 % von 4,99 € = 0,499 € -> 0,50 €
+  assertEquals(res[0].entry?.rateBps, 1000);
+  const y = await engine.recordInvoicePaid({ ...plusBase("sub_pl2", "cus_pl2", "ey"), interval: "year", invoice: plusInv("in_ply", 3900) });
+  assertEquals(y.booked, true);
+  assertEquals(y.entry?.commissionMinor, 390);
+  const y2 = await engine.recordInvoicePaid({ ...plusBase("sub_pl2", "cus_pl2", "ey2"), interval: "year", invoice: plusInv("in_ply2", 3900) });
+  assertEquals(y2.booked, false);
+  assertEquals(store.referrals.size, 2);
+  assertEquals([...store.referrals.values()].every((r) => r.plan === "plus"), true);
+});
+
+Deno.test("App-Abo (Plus): bestätigte Plus-Kunden zählen für die Stufe, ab Kunde 51 ist White-Label frei", async () => {
+  const { store, engine } = setupLocked();
+  const base = Date.parse("2026-01-01T00:00:00.000Z");
+  for (let i = 1; i <= 48; i++) { // Partner-3 startet mit 3 bestätigten, 48 Plus-Kunden dazu = 51
+    const t0 = new Date(base + i * 86400_000).toISOString();
+    await engine.confirmLicenseActivation({ ...plusBase(`sub_cnt_${i}`, `cus_cnt_${i}`, `ec_${i}`), licenseId: null, licenseActive: true, currency: "EUR", interval: "month", nowIso: t0 });
+    await engine.recordInvoicePaid({ ...plusBase(`sub_cnt_${i}`, `cus_cnt_${i}`, `ei_${i}`), interval: "month", invoice: plusInv(`in_cnt_${i}`, 499), paidAtIso: t0 });
+    assertEquals(await engine.confirmDue(new Date(base + (i + 31) * 86400_000).toISOString()), 1);
+  }
+  const partner = store.partners.get("partner-3")!;
+  assertEquals(partner.confirmedCustomersCount, 51);
+  const wl = await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" });
+  assertEquals(wl?.partnerCode, "partner-gamma");
+});
+
+Deno.test("White-Label-Sperre: unter Stufe 3 abgelehnt, mit Admin-Freischaltung oder ab Stufe 3 erlaubt, Plus immer erlaubt", async () => {
+  const { store, engine } = setupLocked();
+  // Kasse
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }), null);
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "business" }), null);
+  assertEquals((await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "plus" }))?.partnerCode, "partner-gamma");
+  assertEquals(store.audit.filter((a) => (a.details as { reason?: string })?.reason === "whitelabel_locked").length, 2);
+  // Webhook-Weg (Empfehlung kommt erst über Stripe-Daten)
+  const blocked = await engine.recordInvoicePaid({ ...plusBase("sub_wl_lock", "cus_wl_lock", "ew1"), plan: "professional", invoice: plusInv("in_wl_lock", 7900) });
+  assertEquals(blocked.booked, false);
+  assertEquals(blocked.reason, "whitelabel_locked");
+  assertEquals(store.referrals.size, 0);
+  assertEquals(store.ledger.length, 0);
+  // Admin-Freischaltung
+  store.partners.get("partner-3")!.whitelabelUnlocked = true;
+  const ok = await engine.recordInvoicePaid({ ...plusBase("sub_wl_ok", "cus_wl_ok", "ew2"), plan: "professional", invoice: plusInv("in_wl_ok", 7900) });
+  assertEquals(ok.booked, true);
+  // Ab Stufe 3 ohne Freischaltung
+  store.partners.get("partner-3")!.whitelabelUnlocked = false;
+  store.partners.get("partner-3")!.confirmedCustomersCount = 51;
+  assertEquals((await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }))?.partnerCode, "partner-gamma");
+  store.partners.get("partner-3")!.confirmedCustomersCount = 50;
+  assertEquals(await engine.validateCheckoutReferral({ rawPartnerCode: "partner-gamma", plan: "professional" }), null);
+});
+
+const cryptoRow = (over: Partial<CryptoPaymentRow> = {}): CryptoPaymentRow => ({
+  reference: "GKC-TEST0001", user_id: "11111111-1111-4111-8111-111111111111", email: "kunde@privat.example", item: "plus_yearly", plan: null, interval: null,
+  amount_cents: 3900, asset: "BTC", rate_eur: 91234.5, tx_key: "tx_abc123", paid_at: "2026-12-12T10:00:00Z", partner_code: "partner-gamma", ...over,
+});
+
+Deno.test("Krypto: Plus-Jahr wird wie Kartenzahlung gebucht, mit Transaktion, Münze und Kurs; zweiter Lauf bucht nichts doppelt", async () => {
+  const { store } = setupLocked();
+  const r1 = await bookCryptoPartnerPayment(cryptoRow(), store);
+  assertEquals(r1.booked, true);
+  assertEquals(r1.entry?.commissionMinor, 390);
+  assertEquals(r1.entry?.netMinor, 3900);
+  assertEquals(r1.entry?.paymentProvider, "crypto");
+  assertEquals(r1.entry?.paymentRef, "tx_abc123");
+  assertEquals(r1.entry?.fxAsset, "BTC");
+  assertEquals(r1.entry?.fxRateEur, 91234.5);
+  assertEquals(r1.entry?.isTest, false);
+  assertEquals(r1.entry?.status, "pending");
+  const again = await bookCryptoPartnerPayment(cryptoRow(), store);
+  assertEquals(again.booked, false);
+  assertEquals(again.duplicate, true);
+  assertEquals([...store.ledger.values()].length, 1);
+});
+
+Deno.test("Krypto: Plus-Jahr, Einmalkäufe (Pässe, Arbeitsbuch, Report) und White-Label zählen; fehlende Transaktion, fehlender Code oder Käufer ohne Kennung nicht", () => {
+  assertEquals(cryptoPartnerProduct({ item: "plus_5y", plan: null, interval: null }), { plan: "plus", interval: "once" }); // Einmalpaket zählt seit Dans Entscheidung
+  assertEquals(cryptoPartnerProduct({ item: "plus_10y", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  assertEquals(cryptoPartnerProduct({ item: "workbook", plan: null, interval: null }), { plan: "plus", interval: "once" }); // Dan 13.12.2026
+  assertEquals(cryptoPartnerProduct({ item: "report", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  assertEquals(cryptoPartnerProduct({ item: "unbekannt", plan: null, interval: null }), null);
+  assertEquals(cryptoPartnerProduct({ item: "wl", plan: "business", interval: "year" }), { plan: "business", interval: "year" });
+  assertEquals(cryptoPartnerParams(cryptoRow({ item: "report" }))?.base.onceNote, "Freiheits-Report");
+  assertEquals(cryptoPartnerParams(cryptoRow({ tx_key: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ partner_code: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null, email: null })), null);
+  assertEquals(cryptoPartnerParams(cryptoRow({ user_id: null }))?.base.customerUserId, null); // Gast mit E-Mail zählt
+});
+
+Deno.test("Krypto: Verlängerung derselben Monatslizenz zählt als nächste Zahlung (max. 3), Jahreslizenz nur die erste", async () => {
+  const { store } = setup();
+  const code = [...store.partners.values()].find((p) => p.status === "active" && p.whitelabelUnlocked)?.partnerCode || "partner-gamma";
+  const wl = (n: number, over: Partial<CryptoPaymentRow> = {}) => cryptoRow({ reference: "GKC-WL" + n, item: "wl", plan: "professional", interval: "month", amount_cents: 7900, tx_key: "tx_wl" + n, partner_code: code, ...over });
+  const res = [];
+  for (let n = 1; n <= 4; n++) res.push(await bookCryptoPartnerPayment(wl(n), store));
+  assertEquals(res.map((r) => r.booked), [true, true, true, false]);
+  assertEquals(res.slice(0, 3).map((r) => r.entry?.billingMonthIndex), [1, 2, 3]);
+  const y1 = await bookCryptoPartnerPayment(wl(5, { user_id: "22222222-2222-4222-8222-222222222222", interval: "year", amount_cents: 89900 }), store);
+  const y2 = await bookCryptoPartnerPayment(wl(6, { user_id: "22222222-2222-4222-8222-222222222222", interval: "year", amount_cents: 89900 }), store);
+  assertEquals([y1.booked, y2.booked], [true, false]);
+});
+
+Deno.test("Krypto: Erstattung bucht zurück und behält Herkunft; Betrag über der Zahlung ergibt nie mehr als die Provision", async () => {
+  const { store, engine } = setupLocked();
+  const b = await bookCryptoPartnerPayment(cryptoRow(), store);
+  const refund = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r1", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(refund.adjusted, true);
+  assertEquals(refund.entry?.commissionMinor, -(b.entry?.commissionMinor || 0));
+  assertEquals(refund.entry?.paymentProvider, "crypto");
+  assertEquals(refund.entry?.paymentRef, "tx_abc123");
+  const dup = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r1", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(dup.adjusted, false);
+  const over = await engine.recordRefundOrChargeback({
+    stripeEventId: "crypto-refund:GKC-TEST0001:r2", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-TEST0001",
+    stripeRefundId: "crypto-refund:GKC-TEST0001:r2", refundDeltaGrossMinor: 3900,
+  });
+  assertEquals(over.adjusted, false);
+});
+
+Deno.test("Einmalpaket Max 5/10 Jahre per Krypto: gleiche Provision wie die Plus-Pässe (Dan, 18.12.2026), Staffelsatz × Netto", async () => {
+  assertEquals(cryptoPartnerProduct({ item: "max_5y", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  assertEquals(cryptoPartnerProduct({ item: "max_10y", plan: null, interval: null }), { plan: "plus", interval: "once" });
+  const { store } = setupLocked();
+  const r5 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX5", item: "max_5y", amount_cents: 29900, tx_key: "tx_m5" }), store);
+  assertEquals(r5.booked, true); assertEquals(r5.entry?.billingInterval, "once"); assertEquals(r5.entry?.netMinor, 29900);
+  assertEquals(r5.entry?.commissionMinor, 2990); // 10 % von 299,00 € wie bei plus_5y 10 % von 149,00 €
+  const r10 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX10", item: "max_10y", amount_cents: 49900, tx_key: "tx_m10" }), store);
+  assertEquals(r10.booked, true); assertEquals(r10.entry?.commissionMinor, 4990);
+  assertEquals((await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-MAX5", item: "max_5y", amount_cents: 29900, tx_key: "tx_m5" }), store)).duplicate, true);
+});
+
+Deno.test("Einmalpaket (Plus 5/10 Jahre) per Krypto: einmalig Staffelsatz × Netto, je Kauf eigene Empfehlung, Wiederholung bucht nichts doppelt", async () => {
+  const { store, engine } = setupLocked();
+  const r5 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS5", item: "plus_5y", amount_cents: 14900, tx_key: "tx_p5" }), store);
+  assertEquals(r5.booked, true);
+  assertEquals(r5.entry?.billingInterval, "once");
+  assertEquals(r5.entry?.netMinor, 14900);
+  assertEquals(r5.entry?.commissionMinor, 1490); // 10 % von 149,00 €
+  assertEquals(r5.entry?.note, "Einmalpaket");
+  assertEquals((await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS5", item: "plus_5y", amount_cents: 14900, tx_key: "tx_p5" }), store)).duplicate, true);
+  // zweiter Kauf desselben Kunden (10 Jahre) = eigene Empfehlung, eigene Provision
+  const r10 = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-PASS10", item: "plus_10y", amount_cents: 24900, tx_key: "tx_p10" }), store);
+  assertEquals(r10.booked, true); assertEquals(r10.entry?.commissionMinor, 2490);
+  assertEquals(store.referrals.size, 2);
+  // Erstattung in der Frist: Minusbuchung gleicher Höhe
+  const refund = await engine.recordRefundOrChargeback({ stripeEventId: "e1", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-PASS5", stripeRefundId: "r1", refundDeltaGrossMinor: 14900 });
+  assertEquals(refund.entry?.commissionMinor, -1490);
+});
+
+Deno.test("Einmalpaket per Karte: Netto = bezahlt − USt − Stripe-Gebühr, Provision einmalig, Erstattung nimmt sie zurück", async () => {
+  const { store, engine } = setupLocked();
+  // 149 € brutto, 19 % USt = 23,79 €, Stripe-Gebühr 2,49 € → Netto 122,72 €; Satz 10 % → 12,27 €
+  const net = oneTimeNetMinor({ amountMinor: 14900, taxMinor: 2379, feeMinor: 249 });
+  assertEquals(net.netMinor, 12272);
+  const base = { stripeEventId: "evp1", livemode: false, partnerCodeRaw: "partner-gamma", stripeSubscriptionId: "pass:pi_1", stripeCustomerId: "pass-cust:pi_1", customerEmail: "k@privat.example", customerUserId: null, plan: "plus" as const, interval: "once" as const };
+  const inv = { id: "pi:pi_1", status: "paid", currency: "eur", amount_paid: 14900 - net.feeMinor, tax: net.taxMinor };
+  const a = await engine.recordInvoicePaid({ ...base, invoice: inv });
+  assertEquals(a.entry?.netMinor, 12272); assertEquals(a.entry?.commissionMinor, 1227);
+  const again = await engine.recordInvoicePaid({ ...base, stripeEventId: "evp2", invoice: inv });
+  assertEquals(again.duplicate, true);
+  const full = await engine.recordRefundOrChargeback({ stripeEventId: "evr", livemode: false, kind: "refund", stripeInvoiceId: "pi:pi_1", stripeRefundId: "re_1", refundDeltaGrossMinor: 14900 });
+  assertEquals(full.entry?.commissionMinor, -1227);
+});
+
+const wiseRow = (over: Partial<WisePaymentRow> = {}): WisePaymentRow => ({
+  reference: "GK-WISE-P5Y-1A2B3C4D", user_id: "11111111-1111-4111-8111-111111111111", email: "kunde@privat.example", item: "plus_5y", amount_cents: 14900, currency: "EUR",
+  wise_transfer_id: "WT123456", paid_at: "2026-12-12T10:00:00Z", partner_code: "partner-gamma", ...over,
+});
+
+Deno.test("Einmalpaket per Wise: Staffelsatz × Netto, einmalig, Wiederholung doppelt nichts, Teil- und Vollerstattung buchen zurück", async () => {
+  const { store } = setupLocked();
+  const r = await bookWisePartnerPayment(wiseRow(), store);
+  assertEquals(r.booked, true);
+  assertEquals(r.entry?.billingInterval, "once");
+  assertEquals(r.entry?.netMinor, 14900);
+  assertEquals(r.entry?.commissionMinor, 1490); // 10 % von 149,00 €
+  assertEquals(r.entry?.paymentProvider, "wise");
+  assertEquals(r.entry?.paymentRef, "WT123456");
+  assertEquals((await bookWisePartnerPayment(wiseRow(), store)).duplicate, true);
+  const r10 = await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-P10Y-AAAA1111", item: "plus_10y", amount_cents: 24900, wise_transfer_id: "WT999999" }), store);
+  assertEquals(r10.entry?.commissionMinor, 2490);
+  // Teilerstattung 50 %, dann Rest; je Schlüssel einmalig; mehr als der Rest bucht nichts
+  const half = await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r1", store);
+  assertEquals(half.entry?.commissionMinor, -745);
+  assertEquals((await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r1", store)).adjusted, false);
+  const rest = await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 7450, "r2", store);
+  assertEquals(rest.entry?.commissionMinor, -745);
+  assertEquals((await bookWisePartnerRefund("GK-WISE-P5Y-1A2B3C4D", 100, "r3", store)).adjusted, false);
+});
+
+Deno.test("Wise: nur Einmalkäufe in EUR mit Code, Käufer-Kennung und Überweisungsnummer zählen (absichtlich unzulässige Fälle)", async () => {
+  assertEquals(wisePartnerParams(wiseRow())?.base.interval, "once");
+  assertEquals(wisePartnerParams(wiseRow({ item: "plus_yearly" })), null);
+  assertEquals(wisePartnerParams(wiseRow({ item: "workbook" }))?.base.onceNote, "Arbeitsbuch");
+  assertEquals(wisePartnerParams(wiseRow({ partner_code: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ user_id: null, email: null })), null); // Gast ganz ohne Kennung: kein Selbstkauf-Schutz möglich
+  assertEquals(wisePartnerParams(wiseRow({ wise_transfer_id: null })), null);
+  assertEquals(wisePartnerParams(wiseRow({ currency: "GBP" })), null);
+  const { store } = setupLocked();
+  assertEquals((await bookWisePartnerPayment(wiseRow({ item: "plus_yearly" }), store)).booked, false);
+  assertEquals(store.referrals.size, 0);
+});
+
+Deno.test("Arbeitsbuch und Report: einmalig Staffelsatz × Netto je Weg (Karte, Krypto, Wise), Vermerk je Produkt, Erstattung bucht zurück", async () => {
+  const { store, engine } = setupLocked();
+  // Karte: Arbeitsbuch 9,99 € brutto, 19 % USt = 1,59 €, Stripe-Gebühr 0,40 € → Netto 8,00 €; 10 % → 0,80 €
+  const net = oneTimeNetMinor({ amountMinor: 999, taxMinor: 159, feeMinor: 40 });
+  assertEquals(net.netMinor, 800);
+  const base = { stripeEventId: "evw1", livemode: false, partnerCodeRaw: "partner-gamma", stripeSubscriptionId: "pass:pi_wb", stripeCustomerId: "pass-cust:pi_wb", customerEmail: "gast@privat.example", customerUserId: null, plan: "plus" as const, interval: "once" as const, onceNote: "Arbeitsbuch" };
+  const card = await engine.recordInvoicePaid({ ...base, invoice: { id: "pi:pi_wb", status: "paid", currency: "eur", amount_paid: 999 - net.feeMinor, tax: net.taxMinor } });
+  assertEquals(card.entry?.commissionMinor, 80); assertEquals(card.entry?.note, "Arbeitsbuch");
+  // Krypto: Report 14,99 € ohne USt/Gebühr → 1,50 € (10 % von 14,99 gerundet)
+  const c = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-REP1", item: "report", amount_cents: 1499, tx_key: "tx_rep1", user_id: null, email: "gast2@privat.example" }), store);
+  assertEquals(c.booked, true); assertEquals(c.entry?.note, "Freiheits-Report"); assertEquals(c.entry?.commissionMinor, 150);
+  // Wise: Arbeitsbuch 9,99 € → 1,00 €; Wiederholung bucht nichts doppelt
+  const w = await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-1A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTWB1" }), store);
+  assertEquals(w.booked, true); assertEquals(w.entry?.commissionMinor, 100); assertEquals(w.entry?.note, "Arbeitsbuch");
+  assertEquals((await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-1A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTWB1" }), store)).duplicate, true);
+  // Erstattung nimmt die Provision zurück
+  const rf = await bookWisePartnerRefund("GK-WISE-WB-1A2B3C4D", 999, "r1", store);
+  assertEquals(rf.entry?.commissionMinor, -100);
+  const cardRefund = await engine.recordRefundOrChargeback({ stripeEventId: "evw-r", livemode: false, kind: "refund", stripeInvoiceId: "pi:pi_wb", stripeRefundId: "re_wb", refundDeltaGrossMinor: 999 });
+  assertEquals(cardRefund.entry?.commissionMinor, -80);
+});
+
+Deno.test("Staffel: Abo, Pässe und White-Label geben Stufenpunkte, Arbeitsbuch und Report nur Provision (nie Stufenpunkte)", async () => {
+  const { store, engine } = setupLocked(); // Partner startet mit 3 bestätigten
+  const day0 = "2026-12-01T10:00:00.000Z", day31 = "2026-12-31T10:00:00.000Z";
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S1", item: "workbook", amount_cents: 999, tx_key: "tx_s1", user_id: null, email: "s1@privat.example", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S2", item: "report", amount_cents: 1499, tx_key: "tx_s2", user_id: null, email: "s2@privat.example", paid_at: day0 }), store);
+  await bookWisePartnerPayment(wiseRow({ reference: "GK-WISE-WB-2A2B3C4D", item: "workbook", amount_cents: 999, wise_transfer_id: "WTS3", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S3", item: "plus_5y", amount_cents: 14900, tx_key: "tx_s3", paid_at: day0 }), store);
+  await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-S4", item: "plus_yearly", amount_cents: 3900, tx_key: "tx_s4", user_id: "22222222-2222-4222-8222-222222222222", email: "s4@privat.example", paid_at: day0 }), store);
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 3);
+  await engine.confirmDue(day31);
+  // nur Paket (5 Jahre) und Jahresabo zählen: 3 + 2; die drei Arbeitsbuch/Report-Käufe bleiben ohne Stufenpunkt
+  assertEquals(store.partners.get("partner-3")!.confirmedCustomersCount, 5);
+  const addOns = [...store.referrals.values()].filter((r) => r.countsForTier === false);
+  assertEquals(addOns.length, 3);
+  for (const r of addOns) { assertEquals(r.status, "confirmed"); assertEquals(r.confirmedCustomerRank, null); assertEquals(r.lockedRateBps, 1000); }
+  // Provision gibt es trotzdem (freigegeben)
+  const approved = [...store.ledger.values()].filter((e: { status: string; note: string | null }) => e.status === "approved" && (e.note === "Arbeitsbuch" || e.note === "Freiheits-Report"));
+  assertEquals(approved.length, 3);
+});
+
+Deno.test("Dollar: Krypto-Kauf in USD wird in USD gebucht (Staffelsatz × Netto), Euro-Bestellungen bleiben Euro", async () => {
+  const { store, engine } = setupLocked();
+  const usd = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-USD1", item: "plus_5y", amount_cents: 16900, tx_key: "tx_usd1", currency: "usd", rate_eur: 97000 }), store);
+  assertEquals(usd.entry?.currency, "USD");
+  assertEquals(usd.entry?.commissionMinor, 1690); // 10 % von 169,00 $
+  const wb = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-USD2", item: "workbook", amount_cents: 1199, tx_key: "tx_usd2", currency: "usd", user_id: null, email: "g@privat.example" }), store);
+  assertEquals([wb.entry?.currency, wb.entry?.commissionMinor], ["USD", 120]);
+  const eur = await bookCryptoPartnerPayment(cryptoRow({ reference: "GKC-EUR1", item: "plus_5y", amount_cents: 14900, tx_key: "tx_eur1" }), store);
+  assertEquals(eur.entry?.currency, "EUR");
+  const rf = await engine.recordRefundOrChargeback({ stripeEventId: "usd-r", livemode: true, kind: "refund", stripeInvoiceId: "crypto:GKC-USD1", stripeRefundId: "usd-r", refundDeltaGrossMinor: 16900 });
+  assertEquals([rf.entry?.currency, rf.entry?.commissionMinor], ["USD", -1690]);
 });
 
 Deno.test("Gleichzeitiger Checkout und Rechnung: eine Empfehlung, beide Bestätigungen, keine Fehlermeldung", async () => {
