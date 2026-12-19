@@ -37,7 +37,7 @@ function render(){
   }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
  // Wise (EUR): Einmalzahlung für 12 Monate zum festen Jahrespreis.
  document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise;
-  const total=plan==='professional'?89900:219900; // Jahrespreis laut Preisliste vom 19.12.2026
+  const total=plan==='professional'?89995:219995; // Jahrespreis laut PREISLISTE (,95)
   btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
  document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
  box.hidden=!live;

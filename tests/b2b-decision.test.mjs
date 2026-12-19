@@ -55,12 +55,12 @@ test('numeric parser distinguishes missing, invalid and an explicit zero', () =>
 test('12-month calculation independently matches known hours, maintenance and regular EUR price', () => {
   assert.deepEqual(calculateCostComparison(cost), {
     status: 'valid', currency: 'EUR', developmentMinor: 100000,
-    maintenanceAnnualMinor: 240000, ownAnnualMinor: 340000, licenseAnnualMinor: 94800
+    maintenanceAnnualMinor: 240000, ownAnnualMinor: 340000, licenseAnnualMinor: 95940
   });
 });
 
 test('all fixed markets use regular prices for both plans, not EUR offer or conversion', () => {
-  const expected = { EUR: [94800, 238800], GBP: [94800, 238800], CHF: [94800, 238800], USD: [106800, 262800] };
+  const expected = { EUR: [95940, 239940], GBP: [95940, 239940], CHF: [95940, 239940], USD: [107940, 263940] };
   for (const [currency, [professional, business]] of Object.entries(expected)) {
     assert.equal(calculateCostComparison({ ...cost, currency }).licenseAnnualMinor, professional);
     assert.equal(calculateCostComparison({ ...cost, currency, plan: 'business' }).licenseAnnualMinor, business);
@@ -79,7 +79,7 @@ test('real zero hours or rate are valid, including all-zero inputs', () => {
   assert.equal(calculateCostComparison({ ...cost, maintenanceHours: 0 }).ownAnnualMinor, 100000);
   assert.equal(calculateCostComparison({ ...cost, hourlyRate: 0 }).ownAnnualMinor, 0);
   const zero = calculateCostComparison({ ...cost, developmentHours: '0', hourlyRate: '0', maintenanceHours: '0' });
-  assert.equal(zero.status, 'valid'); assert.equal(zero.ownAnnualMinor, 0); assert.equal(zero.licenseAnnualMinor, 94800);
+  assert.equal(zero.status, 'valid'); assert.equal(zero.ownAnnualMinor, 0); assert.equal(zero.licenseAnnualMinor, 95940);
 });
 
 test('Free is zero, individual agreement has no invented licence amount', () => {

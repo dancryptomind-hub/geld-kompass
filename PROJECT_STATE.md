@@ -301,4 +301,5 @@ Echte Laufzeitlücke gefunden: Supabase Edge1.79.1/Deno2.1.4 unterstützt node:h
 ## 2026-12-19 · Preise an PREISLISTE angeglichen (Claude Duet)
 - Plus-Checkout nutzt jetzt gk_plus_monthly_v2_eur (5,99 €) und gk_plus_yearly_v2_eur (49 €); alte Plus-Preise 4,99 €/39 € sind in Stripe archiviert. Bestehende Abos mit alten Keys bleiben erkannt.
 - CAD entfernt (Stripe-Preise archiviert), Kanada zahlt USD.
-- Preisquelle: DanAi/07_Meta/PREISLISTE.md. Offen: Dan will alle Preise auf ,95 umstellen (Rundung wird geklärt), danach neue Stripe-Preise + Code-Anpassung.
+- Alle Preise auf ,95 (Dan, aufgerundet): Stripe-Preise neu angelegt mit denselben lookup_keys; Code-Beträge (CATALOG, MARKETS, Wise, Krypto, Partner-Pilot), Arbeitsbuch-Texte und White-Label-Startwerte angepasst.
+- Preisquelle: DanAi/07_Meta/PREISLISTE.md. Offen: übrige Preistexte (Plus/Max-Seiten, Ratgeber, Academy) prüfen; Max-Preise in Stripe noch alt.

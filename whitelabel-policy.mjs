@@ -1,5 +1,5 @@
 // Confirmed fixed monthly market prices. Amounts are in currency minor units.
-export const MARKETS = Object.freeze({EUR:[7900,19900,39900],GBP:[7900,19900,39900],CHF:[7900,19900,39900],USD:[8900,21900,44900]});
+export const MARKETS = Object.freeze({EUR:[7995,19995,39995],GBP:[7995,19995,39995],CHF:[7995,19995,39995],USD:[8995,21995,44995]});
 // Angebotsfenster: EIN neuer Eintrag genügt, um eine weitere Aktion (z. B. Ostern) anzuzeigen. Beginn und Ende in UTC;
 // Anzeige und Ablauf richten sich nach der Zeit in Genf (Europe/Zurich, im Winter UTC+1, im Sommer UTC+2).
 export const OFFER_TIMEZONE='Europe/Zurich';

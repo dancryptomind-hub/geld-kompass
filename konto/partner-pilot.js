@@ -311,10 +311,10 @@
     // Interaktiver Provisionsrechner + 12-Monats-SVG-Diagramm (exakte Cent-Rechnung, 3-Monats-Deckel, Staffel/Option B)
     (function renderSimulator() {
       var WL_PRICES = {
-        EUR: { professional: 7900, business: 19900 },
-        GBP: { professional: 7900, business: 19900 },
-        CHF: { professional: 7900, business: 19900 },
-        USD: { professional: 8900, business: 21900 },
+        EUR: { professional: 7995, business: 19995 },
+        GBP: { professional: 7995, business: 19995 },
+        CHF: { professional: 7995, business: 19995 },
+        USD: { professional: 8995, business: 21995 },
       };
       var simTiers = (policy.tiers && policy.tiers.length) ? policy.tiers : [
         { minCustomers: 1, maxCustomers: 4, rateBps: 1000 },
