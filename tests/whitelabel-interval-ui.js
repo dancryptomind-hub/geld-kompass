@@ -11,7 +11,7 @@ module.exports = async function () {
   const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_laufzeit';
 
   async function open(path, now, license) {
-    const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 1000 } });
+    const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin', viewport: { width: 1100, height: 1000 } }); // Euro-Region (seit 19.12.2026 Währung nach Region)
     const p = await c.newPage();
     p.calls = []; p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message));

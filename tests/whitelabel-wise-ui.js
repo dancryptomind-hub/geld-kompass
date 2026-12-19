@@ -8,7 +8,7 @@ module.exports = async function () {
   const check = (ok, name) => { if (!ok) bad.push(name); };
   try {
     for (const path of ['/einbinden/', '/en/embed/']) {
-      const c = await b.newContext({ serviceWorkers: 'block' });
+      const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
       const p = await c.newPage();
       p.errs = [];
       p.on('pageerror', e => p.errs.push(e.message));

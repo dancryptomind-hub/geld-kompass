@@ -16,7 +16,7 @@ module.exports = async function () {
   const bad = [];
 
   async function embed(path, mode, extra = '') {
-    const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 800, height: 1400 } });
+    const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin', viewport: { width: 800, height: 1400 } });
     const p = await c.newPage();
     p.errs = []; p.asked = [];
     p.on('pageerror', e => p.errs.push(e.message));
@@ -66,7 +66,7 @@ module.exports = async function () {
       if (s.accent.toLowerCase() === '#ff0000') bad.push(mode + ': eigene Farbe ohne Lizenz');
     }
     for (const path of ['/einbinden/', '/en/embed/']) {
-      const c = await b.newContext({ serviceWorkers: 'block' });
+      const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
       const p = await c.newPage();
       await p.route('**/assets/supabase-*.js', r => r.fulfill({ contentType: 'text/javascript', body: "window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}})};" }));
       await p.route('https://cwznthfefbeglamnwyry.supabase.co/functions/v1/**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },

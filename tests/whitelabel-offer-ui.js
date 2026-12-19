@@ -11,7 +11,7 @@ module.exports = async function () {
   const check = (ok, name) => { if (!ok) bad.push(name); };
 
   async function open(url, start) {
-    const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 1000 } });
+    const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin', viewport: { width: 1100, height: 1000 } }); // Euro-Region (seit 19.12.2026 Währung nach Region)
     const p = await c.newPage();
     p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message));
@@ -76,7 +76,7 @@ module.exports = async function () {
     }
     // Angebots-Siegel darf auf dem Handy nicht über den Rand ragen (live gefunden: 3 px bei 320/390 px).
     for (const url of ['/einbinden/', '/en/embed/']) for (const width of [320, 390]) {
-      const c = await b.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } });
+      const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin', viewport: { width, height: 900 } });
       const p = await c.newPage();
       await p.clock.install({ time: new Date('2026-12-04T10:00:00Z') });
       await c.route('**/*', async r => { const u = r.request().url(); if (u.includes('/functions/v1/whitelabel-offer')) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(catalog(Date.parse('2026-12-04T10:00:00Z'))) }); return u.startsWith(base) ? r.continue() : r.abort(); });
@@ -89,7 +89,7 @@ module.exports = async function () {
       await c.close();
     }
     // Währung nach Region: GitHub Pages kennt kein Land, also entscheidet die Zeitzone des Browsers. UK-Besucher sehen Pfund.
-    for (const [tz, cur, url] of [['Europe/London', 'GBP', '/en/embed/'], ['Europe/London', 'GBP', '/einbinden/'], ['Europe/Zurich', 'CHF', '/en/embed/'], ['America/New_York', 'USD', '/en/embed/'], ['Europe/Berlin', 'EUR', '/einbinden/'], ['Asia/Bangkok', 'EUR', '/en/embed/']]) {
+    for (const [tz, cur, url] of [['Europe/London', 'GBP', '/en/embed/'], ['Europe/London', 'GBP', '/einbinden/'], ['Europe/Zurich', 'CHF', '/en/embed/'], ['America/New_York', 'USD', '/en/embed/'], ['Europe/Berlin', 'EUR', '/einbinden/'], ['Asia/Bangkok', 'USD', '/en/embed/'], ['America/Toronto', 'USD', '/en/embed/'], ['Europe/Paris', 'EUR', '/en/embed/']]) {
       const c = await b.newContext({ serviceWorkers: 'block', timezoneId: tz, viewport: { width: 1100, height: 1000 } });
       const p = await c.newPage(); const errs = []; const trace = [];
       p.on('pageerror', e => errs.push(e.message));

@@ -10,7 +10,7 @@ module.exports = async function () {
   const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_gast';
 
   async function open(path, signedIn, store, statusBody, reportedLicence) {
-    const c = await b.newContext({ serviceWorkers: 'block' });
+    const c = await b.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
     if (store) await c.addInitScript(st => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); } }, store);
     const p = await c.newPage();
     p.calls = []; p.errs = [];
