@@ -1,4 +1,4 @@
-import {MARKETS,currencyForCountry,OFFER_TIMEZONE,PROFESSIONAL_EUR_OFFER_AMOUNT,OFFER_DISCOUNT_PAYMENTS,annualPrepayAmount} from '/whitelabel-policy.mjs';
+import {MARKETS,currencyForCountry,OFFER_TIMEZONE,PROFESSIONAL_EUR_OFFER_AMOUNT,OFFER_DISCOUNT_PAYMENTS} from '/whitelabel-policy.mjs';
 const EN=document.documentElement.lang==='en', select=document.getElementById('wlCurrency'), box=document.getElementById('wlOffer'), note=document.getElementById('wlCountryNote');
 const endpoint='https://cwznthfefbeglamnwyry.supabase.co/functions/v1/whitelabel-offer';
 const publishableKey='sb_publishable_OAzhy63__bAdBHq7H7NqUA_RqxB_qhc';
@@ -35,9 +35,9 @@ function render(){
    const badge=document.createElement('span');badge.className='eb-offer-badge';badge.textContent=t.badge;card.prepend(badge);const pct=Math.round((1-o.amount/o.regularAmount)*100),sale=document.createElement('div');sale.className='eb-sale';sale.setAttribute('aria-hidden','true');sale.innerHTML='<b>SALE</b><span>−'+pct+' %</span>';card.append(sale);card.classList.add('eb-on-sale');
    const note=document.createElement('p');note.className='eb-offer-note';note.textContent=EN?'for the first month only, then '+regular+' per month':'nur im ersten Monat, danach '+regular+' pro Monat';el.after(note);
   }else el.textContent=(plan==='agency'?(EN?'from ':'ab '):'')+regular;});
- // Wise (EUR): Einmalzahlung für 12 Monate. Im Aktionsfenster gilt für Professional der Aktionspreis, den der Server berechnet.
- document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise,regular=MARKETS.EUR[plan==='professional'?0:1];
-  const total=annualPrepayAmount(regular,plan==='professional'&&currentOffer?currentOffer.amount:regular);
+ // Wise (EUR): Einmalzahlung für 12 Monate zum festen Jahrespreis.
+ document.querySelectorAll('[data-wise]').forEach(btn=>{const plan=btn.dataset.wise;
+  const total=plan==='professional'?89900:219900; // Jahrespreis laut Preisliste vom 19.12.2026
   btn.hidden=!billing.whitelabelWiseEnabled;btn.textContent=(EN?'Pay with Wise · ':'Mit Wise zahlen · ')+money(total,'EUR')+(EN?' for 12 months':' für 12 Monate');});
  document.querySelectorAll('a[data-wl-inquiry]').forEach(a=>{a.href='mailto:kontakt@geld-kompass.com?subject='+encodeURIComponent('White-Label '+a.dataset.wlInquiry+' · '+cur);});
  box.hidden=!live;

@@ -119,7 +119,7 @@ def page(lang):
 <script src="/crypto-pay.js?v20261203" defer></script>
 <script src="/assets/supabase-2.118.0.js"></script>
 <script src="/konto/config.js"></script>
-<script type="module" src="/whitelabel-pricing.js?v20261210a"></script>
+<script type="module" src="/whitelabel-pricing.js?v20261219"></script>
 <script>{js}</script>
 <script type="module" src="/b2b-decision.mjs"></script>
 <script src="/b2b-demo.js" defer></script>

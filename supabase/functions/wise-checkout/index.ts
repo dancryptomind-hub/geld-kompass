@@ -45,7 +45,7 @@ Deno.serve(handle(async (req) => {
   if (!instruction) throw new HttpError(503, "wise_not_configured");
 
   if(wl&&user){
-    const checkouts=await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state,provider_reference) values(${user.id},'wise',${String(body.plan)},'EUR',${found.item.amountCents},${body.plan==='professional'?(wl.interval==='year'?94800:7900):(wl.interval==='year'?238800:19900)},${wl.domainLimit},${wl.offerId},'pending',${reference}) returning id`;
+    const checkouts=await sql()`insert into billing.whitelabel_checkouts(user_id,provider,plan,currency,amount_cents,regular_amount_cents,domain_limit,offer_id,state,provider_reference) values(${user.id},'wise',${String(body.plan)},'EUR',${found.item.amountCents},${body.plan==='professional'?(wl.interval==='year'?89900:7900):(wl.interval==='year'?219900:19900)},${wl.domainLimit},${wl.offerId},'pending',${reference}) returning id`;
     await sql()`insert into billing.wise_payments(reference,user_id,item,amount_cents,currency,mode,status,lang,whitelabel_checkout_id,interval) values(${reference},${user.id},${found.key},${found.item.amountCents},'EUR',${instruction.mode},'pending',${lang},${checkouts[0].id},${wl.interval})`;
   }else await sql()`insert into billing.wise_payments (reference,user_id,item,amount_cents,currency,mode,status,lang) values(${reference},${user?.id??null},${found.key},${found.item.amountCents},${found.item.currency},${instruction.mode},'pending',${lang})`;
 
