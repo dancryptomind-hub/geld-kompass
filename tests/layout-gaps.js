@@ -59,6 +59,39 @@ const assert = require('node:assert/strict');
       }
     } finally { await p.close(); }
   }
+  // Property finance: production paths, standard page and branded embed.
+  require('./property-finance.js');
+  for (const [slug,lang,cur] of [
+    ['/rechner/immobilienfinanzierung-rechner/','de','EUR'],
+    ['/en/calculators/property-finance-calculator/','en','GBP']
+  ]) for (const [width,embed,theme] of [[390,true,'light'],[390,true,'dark'],[1280,false,'dark']]) {
+    const p=await b.newPage({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});
+    const base=process.env.BASE || 'http://localhost:8765';
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    try {
+      const response=await p.goto(base+slug+'?cur='+cur+(embed?'&embed=1&theme='+theme:''),{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200);
+      assert.equal(await p.locator('html').getAttribute('lang'),lang);
+      assert.equal(await p.locator('#gkCur').inputValue(),cur);
+      assert.equal(await p.locator('header.gk-chrome img.gk-logo').isVisible(),!embed);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),'property page horizontal overflow');
+      const fmt=await p.evaluate(([lang,cur])=>[200000,1000,666.67,333.33,-1200,0,-166.67,-40].map(n=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-GB',{style:'currency',currency:cur,minimumFractionDigits:2,maximumFractionDigits:2}).format(n)),[lang,cur]);
+      const ids=['loan','payment','interest','principal','cash1','cash-rented','stress-rented'];
+      assert.deepEqual(await Promise.all(ids.map(id=>p.locator('#'+id).innerText())),fmt.slice(0,7));
+      assert.equal(await p.locator('#rent-month').innerText(),'3');
+      assert.equal(await p.locator('#stress-month').innerText(),'6');
+      await p.locator('#propertyTax').fill('40');
+      assert.equal(await p.locator('#cash-rented').innerText(),fmt[7]);
+      await p.locator('#rentStart').fill('0');
+      assert.equal(await p.locator('#cash-rented').innerText(),'–');
+      await p.locator('#price').fill('invalid');
+      assert.equal(await p.locator('#property-error').isVisible(),true);
+      assert.equal(await p.locator('#property-results').isVisible(),false);
+      await p.locator('#price').fill('250000');
+      assert.equal(await p.locator('#property-results').isVisible(),true);
+      console.log('Property finance browser OK',lang,width,embed,theme);
+    } finally { await p.close(); }
+  }
   await b.close();
   if (bad.length) { console.error('Lücken zwischen Karten:\n' + bad.join('\n')); process.exit(1); }
   console.log('Layout: keine Lücken zwischen Kartenpaaren (1024/1440 px, DE/EN)');
