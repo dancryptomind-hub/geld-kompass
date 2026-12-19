@@ -71,6 +71,7 @@
 <div><span>Mortgage balance at end of projection</span><b id="remaining">–</b></div>
 <div><span>First-year cash flow</span><b id="year1">–</b></div>
 <div><span>Interest over the projection</span><b id="interest-total">–</b></div>
+<div><span>Time to fully repay</span><b id="payoff-base">–</b></div>
 <div><span>Cash flow in first rental month</span><b id="cash-rented">–</b></div>
 <div><span>First rental month</span><b id="rent-month">–</b></div>
 </div>
@@ -81,12 +82,13 @@
 <div><span>First rental month (stress)</span><b id="stress-month">–</b></div>
 <div><span>First-year cash flow (stress)</span><b id="stress-year1">–</b></div>
 <div><span>Balance at end of projection (stress)</span><b id="stress-remaining">–</b></div>
+<div><span>Time to fully repay (stress)</span><b id="payoff-stress">–</b></div>
 </div>
 <div class="property-scroll" tabindex="0" role="region" aria-label="Selected months compared">
 <table class="property-table"><caption>Selected months compared</caption><thead><tr><th scope="col">Month</th><th scope="col">Rent</th><th scope="col">Payment</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Mortgage balance</th><th scope="col">Cash flow</th><th scope="col">Cash flow (stress)</th></tr></thead><tbody id="property-rows"></tbody></table>
 </div>
 </section>
-<details><summary>How the model works</summary><p class="note">Initial payment = mortgage × (nominal interest rate + initial principal repayment rate) ÷ 12. Interest declines as the outstanding balance falls. The final payment is limited to the outstanding amount including that month’s interest. Both scenarios keep their respective interest rate fixed; refinancing is not modelled.</p><p class="note">Cash flow = rent received minus mortgage instalment, owner costs, property tax and any rental-income tax reserve. The tax reserve applies only when rent comes in. Property tax and other ongoing ownership costs apply even with no rent. Enter your own costs, taxes and reserves; no jurisdiction rules or tax deductions are calculated.</p><p class="note">The stress scenario starts with a higher interest rate and postpones rental income. No property appreciation, rent growth or FX conversion. Currency selection changes the unit only. An illustration, not mortgage or tax advice.</p></details>
+<details><summary>How the model works</summary><p class="note">Initial payment = mortgage × (nominal interest rate + initial principal repayment rate) ÷ 12. Interest declines as the outstanding balance falls. The final payment is limited to the outstanding amount including that month’s interest. Both scenarios keep their respective interest rate fixed; refinancing is not modelled.</p><p class="note">Cash flow = rent received minus mortgage instalment, owner costs, property tax and any rental-income tax reserve. The tax reserve applies only when rent comes in. Property tax and other ongoing ownership costs apply even with no rent. Enter your own costs, taxes and reserves; no jurisdiction rules or tax deductions are calculated.</p><p class="note">The stress scenario starts with a higher interest rate and postpones rental income. No property appreciation, rent growth or FX conversion. Currency selection changes the unit only. An illustration, not mortgage or tax advice.</p><p class="note">Time to fully repay is measured from mortgage start, independent of the selected projection, using an unchanged rate and regular repayment for up to 100 years. The stress scenario recalculates the initial payment, so its larger instalment can repay the loan sooner.</p></details>
 </section>
 </main>
 <footer class="gk-foot"><div class="wrap"><nav><a href="/en/calculators/">Calculators</a><a href="/en/guides/">Guides</a><a href="/en/embed/">Embed calculators</a><a href="/impressum/">Legal notice</a><a href="/datenschutz/">Privacy</a></nav><p>Money Compass Pro · © FreedomByDan</p></div></footer>
