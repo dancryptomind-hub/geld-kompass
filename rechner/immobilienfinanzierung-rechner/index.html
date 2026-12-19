@@ -29,6 +29,7 @@
 .property-calc #property-error{color:var(--bad)}
 .property-calc h2,.property-calc h3{margin-top:20px}
 @media(max-width:560px){.property-calc .grid{grid-template-columns:minmax(0,1fr)}}
+.property-calc .res b,main.wrap > h1{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -63,7 +64,7 @@
 <div><span>Kaufpreis inkl. Nebenkosten</span><b id="capital">–</b></div>
 <div><span>Eingesetztes Eigenkapital</span><b id="equity-used">–</b></div>
 <div><span>Darlehen</span><b id="loan">–</b></div>
-<div><span>Rate im ersten Monat</span><b id="payment">–</b></div>
+<div id="big"><span>Rate im ersten Monat</span><b id="payment">–</b></div>
 <div><span>Zinsen im ersten Monat</span><b id="interest">–</b></div>
 <div><span>Tilgung im ersten Monat</span><b id="principal">–</b></div>
 <div><span>Cashflow im ersten Monat</span><b id="cash1">–</b></div>
