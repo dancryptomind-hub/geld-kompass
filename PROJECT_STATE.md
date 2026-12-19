@@ -1,5 +1,9 @@
 # PROJECT_STATE.md — Geld-Kompass
 
+## 19.12.2026 · Immobilienfinanzierung (Entwurf)
+
+- `dot/property-finance-calculator`: getrennte DE-/EN-Rechner für Kredit, laufende Ausgaben, Mietbeginn, Steuerreserve und Stress-Szenario. Lokale Node-Modelltests bestanden; Browser-CI prüft beide Sprachen bei 390/1280 px. Kein Merge, keine Veröffentlichung. Nächster Schritt: grüne PR-Prüfungen und Abnahme der Vorschau.
+
 ## 15.12.2026 · App-Rechner
 
 - `codex/app-rechner-katalog` (`630835e`) ergänzt zehn Rechner in `/app/#calc` in DE/EN über vorhandene Rechner-Embeds. Der App-Währungsrechner mit TradingView deckt die Währungspaare ab. Der Dividenden-Kalender ist direkt verlinkt.
