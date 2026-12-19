@@ -31,8 +31,16 @@ async function rpcOnce<T>(url: string, network: Network, method: string, params:
 async function rpc<T>(network: Network, method: string, params: unknown[]): Promise<T> {
   const errors: string[] = [];
   for (const url of rpcUrls(network)) {
-    try { return await rpcOnce<T>(url, network, method, params); }
-    catch (e) { errors.push(`${new URL(url).host}: ${(e as Error)?.message}`); }
+    // Öffentliche Schnittstellen verteilen auf mehrere Knoten: gekürzte Historie oder Überlast
+    // ist oft nur ein Knoten, darum dieselbe Schnittstelle bis zu dreimal versuchen.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { return await rpcOnce<T>(url, network, method, params); }
+      catch (e) {
+        const msg = (e as Error)?.message || "";
+        errors.push(`${new URL(url).host}: ${msg}`);
+        if (!/pruned|_429|_5\d\d|timeout|timed out/i.test(msg)) break;
+      }
+    }
   }
   throw new Error(`${network}_all_rpcs_failed ${method} (${errors.join("; ")})`);
 }
@@ -44,7 +52,7 @@ export async function latestBlock(network: Exclude<Network, "bitcoin" | "solana"
 // BNB Chain hat sehr kurze Blockzeiten, darum größere Abschnitte; zu große Abschnitte werden halbiert.
 const CHUNK: Partial<Record<Network, number>> = { bsc: 5000 };
 const MIN_CHUNK = 250;
-const LOOKBACK: Partial<Record<Network, number>> = { bsc: 12_000 };
+const LOOKBACK: Partial<Record<Network, number>> = { bsc: 6_000 };
 const pad = (addr: string) => "0x" + addr.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
 /** ERC-20-Eingänge an unsere Adresse ab fromBlock. Gibt auch zurück, bis wohin sicher gelesen wurde. */
@@ -55,7 +63,7 @@ export async function evmTransfers(network: Exclude<Network, "bitcoin" | "solana
   const nowMs = Date.now();
   // Höchstens ~24 Stunden zurück, damit ein einzelner Lauf nicht ausufert. BNB Chain: öffentliche
   // Schnittstellen liefern nur die jüngste Log-Historie ("pruned history unavailable"), darum dort nur
-  // die letzten ~1,5 Stunden; das deckt das Zahlungsfenster (60 Minuten) ab, der Lauf kommt alle 2 Minuten.
+  // die letzten ~45 Minuten; der Lauf kommt alle 2 Minuten, eine Zahlung wird also viele Male gesehen.
   const start = Math.max(fromBlock, latest - (LOOKBACK[network] ?? 120_000));
   let chunk = CHUNK[network] ?? 2000;
   for (let from = start; from <= latest;) {
