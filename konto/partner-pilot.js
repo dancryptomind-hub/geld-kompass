@@ -485,7 +485,8 @@
 
       function fmtCompactMoney(minor, cur) {
         try {
-          return new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format((Number(minor) || 0) / 100);
+          const d = (Number(minor) || 0) % 100 ? 2 : 0;
+          return new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format((Number(minor) || 0) / 100);
         } catch (e) { return Math.round((Number(minor) || 0) / 100) + ' ' + cur; }
       }
 
