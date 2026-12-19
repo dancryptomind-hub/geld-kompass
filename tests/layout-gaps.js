@@ -1,5 +1,6 @@
 /* Prüft alle App-Seiten auf Lücken: Karten nebeneinander müssen am Computer gleich hoch sein (Dans Vorgabe 04.11.2026). */
 const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
 (async () => {
   const b = await chromium.launch(); const bad = [];
   for (const w of [1024, 1440]) for (const lang of ['de', 'en']) {
@@ -16,7 +17,49 @@ const { chromium } = require('playwright');
     }
     await p.close();
   }
+  // Exercise the actual unlisted ARIVA entry points with the canonical shell and real embeds.
+  for (const width of [390, 1280]) for (const colorScheme of ['light', 'dark']) {
+    const p = await b.newPage({viewport:{width,height:900},colorScheme,serviceWorkers:'block'});
+    const base = process.env.BASE || 'http://localhost:8765';
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    try {
+      for (const key of ['notgroschen','schneeball-lawine']) {
+        const url = base+'/partner-demo/ariva/'+key+'/';
+        const response = await p.goto(url,{waitUntil:'domcontentloaded'});
+        assert.equal(response.status(),200,url);
+        await p.waitForFunction(() => document.querySelector('header.gk-chrome img.gk-logo')?.naturalWidth > 0);
+        assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),'noindex,follow');
+        assert.ok(await p.locator('main.wrap > section.card iframe').isVisible());
+        assert.equal(await p.locator('footer.gk-foot').count(),1);
+        assert.equal(await p.locator('main section.card').evaluate(el=>getComputedStyle(el).borderRadius),'20px');
+        assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--gk-gold').trim().toLowerCase()),'#e3b55a');
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),url+' horizontal overflow '+width);
+        const frame = p.frameLocator('iframe[data-gk]');
+        await frame.locator('#big').waitFor({state:'visible'});
+        assert.equal(await frame.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--bg').trim().toLowerCase()),colorScheme==='light'?'#f6f3ec':'#0e1730');
+        assert.ok(await frame.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1),url+' iframe horizontal overflow '+width);
+        if (key==='notgroschen') {
+          await frame.locator('#cost').fill('1400');
+          await frame.locator('#mon').selectOption('3');
+          assert.match(await frame.locator('#big').innerText(),/4[.\s]200/);
+          await frame.locator('#mon').selectOption('4');
+          assert.match(await frame.locator('#big').innerText(),/5[.\s]600/);
+        } else {
+          await frame.locator('#b1').fill('800'); await frame.locator('#r1').fill('8'); await frame.locator('#m1').fill('40');
+          await frame.locator('#b2').fill('2000'); await frame.locator('#r2').fill('20'); await frame.locator('#m2').fill('70');
+          await frame.locator('#b3').fill('0'); await frame.locator('#b4').fill('0');
+          await frame.locator('#budget').fill('200');
+          const before=await frame.locator('#res').innerText(); assert.match(before,/Lawine: Zinsen/);
+          await frame.locator('#budget').fill('260');
+          assert.notEqual(await frame.locator('#res').innerText(),before);
+          await frame.locator('#budget').fill('50');
+          assert.match(await frame.locator('#big').innerText(),/Budget zu niedrig/);
+        }
+        console.log('ARIVA preview OK '+key+' '+width+'px '+colorScheme);
+      }
+    } finally { await p.close(); }
+  }
   await b.close();
   if (bad.length) { console.error('Lücken zwischen Karten:\n' + bad.join('\n')); process.exit(1); }
   console.log('Layout: keine Lücken zwischen Kartenpaaren (1024/1440 px, DE/EN)');
-})();
+})().catch(error=>{ console.error(error); process.exit(1); });
